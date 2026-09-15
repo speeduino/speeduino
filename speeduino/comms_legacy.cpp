@@ -86,8 +86,8 @@ TESTABLE_STATIC void sendValuesLegacy(Stream &serial, const statuses &current)
   int bytestosend = 114;
 
   bytestosend -= writeLegacyU16(serial, current.secl);
-  bytestosend -= writeLegacyU16(serial, fuelSchedule1.pw);
-  bytestosend -= writeLegacyU16(serial, fuelSchedule2.pw);
+  bytestosend -= writeLegacyU16(serial, fuelSchedules[0].pw);
+  bytestosend -= writeLegacyU16(serial, fuelSchedules[1].pw);
   bytestosend -= writeLegacyU16(serial, current.RPM);
   bytestosend -= writeLegacyS16(serial, current.advance * INT16_C(10));
   bytestosend -= writeLegacyU8(serial, current.nSquirts);

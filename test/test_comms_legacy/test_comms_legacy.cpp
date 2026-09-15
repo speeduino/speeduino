@@ -56,8 +56,8 @@ static void test_sendValuesLegacy(void)
   current.advance1 = 20;
   current.advance2 = 21;
 
-  fuelSchedule1.pw = 0x1234U;
-  fuelSchedule2.pw = 0x5678U;
+  fuelSchedules[0].pw = 0x1234U;
+  fuelSchedules[1].pw = 0x5678U;
 
   StreamFake<120> serial;
   sendValuesLegacy(serial, current);
@@ -582,8 +582,8 @@ static void test_legacySerialCommand_a_complete_request(void)
   serialStatusFlag = SERIAL_INACTIVE;
   currentStatus.secl = 0x5AU;
   currentStatus.RPM = 0x9ABCU;
-  fuelSchedule1.pw = 0x1234U;
-  fuelSchedule2.pw = 0x5678U;
+  fuelSchedules[0].pw = 0x1234U;
+  fuelSchedules[1].pw = 0x5678U;
 
   legacySerialCommand('a', serial);
 
