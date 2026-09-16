@@ -76,38 +76,38 @@ static void assert_primary_per_tooth_schedule(uint8_t sparkMode, uint16_t endToo
     decoderState.ignitionEndTeeth[0] = endTooth;
     
     stopIgnitionSchedulers();
-    ignitionSchedule1._status = PENDING;
-    ignitionSchedule1._counter = 100;
-    ignitionSchedule1._compare = 100;
-    ignitionSchedule1.chargeAngle = 600;
+    ignitionSchedules[0]._status = PENDING;
+    ignitionSchedules[0]._counter = 100;
+    ignitionSchedules[0]._compare = 100;
+    ignitionSchedules[0].chargeAngle = 600;
 
     page2.perToothIgn = false;
     page4.triggerAngle = 0;
     page2.nCylinders = 4;
     current.advance = 20;
     decoders::fourg63::triggerPrimary(1800, current, decoderState, page2, page4);
-    TEST_ASSERT_EQUAL(100, ignitionSchedule1._compare);
+    TEST_ASSERT_EQUAL(100, ignitionSchedules[0]._compare);
 
     page2.perToothIgn = true;
     page4.triggerAngle = 1;
     page2.nCylinders = 4;
     current.advance = 20;
     decoders::fourg63::triggerPrimary(1800, current, decoderState, page2, page4);
-    TEST_ASSERT_EQUAL(100, ignitionSchedule1._compare);
+    TEST_ASSERT_EQUAL(100, ignitionSchedules[0]._compare);
 
     page2.perToothIgn = true;
     page4.triggerAngle = 0;
     page2.nCylinders = 3;
     current.advance = 20;
     decoders::fourg63::triggerPrimary(1800, current, decoderState, page2, page4);
-    TEST_ASSERT_EQUAL(100, ignitionSchedule1._compare);
+    TEST_ASSERT_EQUAL(100, ignitionSchedules[0]._compare);
 
     page2.perToothIgn = true;
     page4.triggerAngle = 0;
     page2.nCylinders = 4;
     current.advance = 0;
     decoders::fourg63::triggerPrimary(1800, current, decoderState, page2, page4);
-    TEST_ASSERT_EQUAL(100, ignitionSchedule1._compare);
+    TEST_ASSERT_EQUAL(100, ignitionSchedules[0]._compare);
 
     page2.perToothIgn = true;
     page4.triggerAngle = 0;
@@ -116,7 +116,7 @@ static void assert_primary_per_tooth_schedule(uint8_t sparkMode, uint16_t endToo
     decoderState.toothCurrentCount = page2.nCylinders;
     decoders::fourg63::triggerPrimary(1800, current, decoderState, page2, page4);
 
-    TEST_ASSERT_NOT_EQUAL(100, ignitionSchedule1._compare);
+    TEST_ASSERT_NOT_EQUAL(100, ignitionSchedules[0]._compare);
 }
 
 static void assert_secondary_primary_pin_sync(uint8_t cylinderCount, uint16_t toothCount, bool primaryHigh, SyncStatus expectedSyncStatus)

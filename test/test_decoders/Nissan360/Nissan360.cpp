@@ -16,33 +16,33 @@ void test_setEndTeeth_channel1()
   page4.sparkMode = IGN_MODE_WASTED;
 
   page4.triggerAngle = 0; //No trigger offset
-  assert_setEndTeeth(171, decoderState, ignitionSchedule1, 0, -10, page4);
-  assert_setEndTeeth(176, decoderState, ignitionSchedule1, 0, 0, page4);
-  assert_setEndTeeth(158, decoderState, ignitionSchedule1, 0, -35, page4);
+  assert_setEndTeeth(171, decoderState, ignitionSchedules[0], 0, -10, page4);
+  assert_setEndTeeth(176, decoderState, ignitionSchedules[0], 0, 0, page4);
+  assert_setEndTeeth(158, decoderState, ignitionSchedules[0], 0, -35, page4);
 
   page4.triggerAngle = 90;
-  assert_setEndTeeth(126, decoderState, ignitionSchedule1, 0, -10, page4);
+  assert_setEndTeeth(126, decoderState, ignitionSchedules[0], 0, -10, page4);
 
   page4.triggerAngle = 180;
-  assert_setEndTeeth(81, decoderState, ignitionSchedule1, 0, -10, page4);
+  assert_setEndTeeth(81, decoderState, ignitionSchedules[0], 0, -10, page4);
 
   page4.triggerAngle = 270;
-  assert_setEndTeeth(36, decoderState, ignitionSchedule1, 0, -10, page4);
+  assert_setEndTeeth(36, decoderState, ignitionSchedules[0], 0, -10, page4);
 
   page4.triggerAngle = 360;
-  assert_setEndTeeth(351, decoderState, ignitionSchedule1, 0, -10, page4);
+  assert_setEndTeeth(351, decoderState, ignitionSchedules[0], 0, -10, page4);
 
   page4.triggerAngle = -90;
-  assert_setEndTeeth(216, decoderState, ignitionSchedule1, 0, -10, page4);
+  assert_setEndTeeth(216, decoderState, ignitionSchedules[0], 0, -10, page4);
 
   page4.triggerAngle = -180;
-  assert_setEndTeeth(261, decoderState, ignitionSchedule1, 0, -10, page4);
+  assert_setEndTeeth(261, decoderState, ignitionSchedules[0], 0, -10, page4);
 
   page4.triggerAngle = -270;
-  assert_setEndTeeth(306, decoderState, ignitionSchedule1, 0, -10, page4);
+  assert_setEndTeeth(306, decoderState, ignitionSchedules[0], 0, -10, page4);
 
   page4.triggerAngle = -360;
-  assert_setEndTeeth(351, decoderState, ignitionSchedule1, 0, -10, page4);
+  assert_setEndTeeth(351, decoderState, ignitionSchedules[0], 0, -10, page4);
 }
 
 static void test_getCrankAngle(void)

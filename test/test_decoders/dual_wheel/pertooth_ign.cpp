@@ -30,49 +30,49 @@ static void test_perToothIgn_wasted()
     page4.sparkMode = IGN_MODE_WASTED;
 
     page4.triggerAngle = 0; //No trigger offset
-    assert_setEndTeeth(5, ignitionSchedule1, 0, -20, decoderState, page4);
-    assert_setEndTeeth(6, ignitionSchedule1, 0, 0, decoderState, page4);
-    assert_setEndTeeth(7, ignitionSchedule1, 0, 30, decoderState, page4);
+    assert_setEndTeeth(5, ignitionSchedules[0], 0, -20, decoderState, page4);
+    assert_setEndTeeth(6, ignitionSchedules[0], 0, 0, decoderState, page4);
+    assert_setEndTeeth(7, ignitionSchedules[0], 0, 30, decoderState, page4);
 
     page4.triggerAngle = 90;
-    assert_setEndTeeth(2, ignitionSchedule1, 0, -20, decoderState, page4);
-    assert_setEndTeeth(3, ignitionSchedule1, 0, 0, decoderState, page4);
-    assert_setEndTeeth(4, ignitionSchedule1, 0, 30, decoderState, page4);
+    assert_setEndTeeth(2, ignitionSchedules[0], 0, -20, decoderState, page4);
+    assert_setEndTeeth(3, ignitionSchedules[0], 0, 0, decoderState, page4);
+    assert_setEndTeeth(4, ignitionSchedules[0], 0, 30, decoderState, page4);
 
     page4.triggerAngle = 180;
-    assert_setEndTeeth(12, ignitionSchedule1, 0, -20, decoderState, page4);
-    assert_setEndTeeth(12, ignitionSchedule1, 0, 0, decoderState, page4);
-    assert_setEndTeeth(1, ignitionSchedule1, 0, 30, decoderState, page4);
+    assert_setEndTeeth(12, ignitionSchedules[0], 0, -20, decoderState, page4);
+    assert_setEndTeeth(12, ignitionSchedules[0], 0, 0, decoderState, page4);
+    assert_setEndTeeth(1, ignitionSchedules[0], 0, 30, decoderState, page4);
 
     page4.triggerAngle = 270;
-    assert_setEndTeeth(9, ignitionSchedule1, 0, -20, decoderState, page4);
-    assert_setEndTeeth(9, ignitionSchedule1, 0, 0, decoderState, page4);
-    assert_setEndTeeth(10, ignitionSchedule1, 0, 30, decoderState, page4);
+    assert_setEndTeeth(9, ignitionSchedules[0], 0, -20, decoderState, page4);
+    assert_setEndTeeth(9, ignitionSchedules[0], 0, 0, decoderState, page4);
+    assert_setEndTeeth(10, ignitionSchedules[0], 0, 30, decoderState, page4);
 
     page4.triggerAngle = 360;
-    assert_setEndTeeth(6, ignitionSchedule1, 0, -20, decoderState, page4);
-    assert_setEndTeeth(6, ignitionSchedule1, 0, 0, decoderState, page4);
-    assert_setEndTeeth(7, ignitionSchedule1, 0, 30, decoderState, page4);
+    assert_setEndTeeth(6, ignitionSchedules[0], 0, -20, decoderState, page4);
+    assert_setEndTeeth(6, ignitionSchedules[0], 0, 0, decoderState, page4);
+    assert_setEndTeeth(7, ignitionSchedules[0], 0, 30, decoderState, page4);
 
     page4.triggerAngle = -90;
-    assert_setEndTeeth(8, ignitionSchedule1, 0, -20, decoderState, page4);
-    assert_setEndTeeth(9, ignitionSchedule1, 0, 0, decoderState, page4);
-    assert_setEndTeeth(10, ignitionSchedule1, 0, 30, decoderState, page4);
+    assert_setEndTeeth(8, ignitionSchedules[0], 0, -20, decoderState, page4);
+    assert_setEndTeeth(9, ignitionSchedules[0], 0, 0, decoderState, page4);
+    assert_setEndTeeth(10, ignitionSchedules[0], 0, 30, decoderState, page4);
 
     page4.triggerAngle = -180;
-    assert_setEndTeeth(11, ignitionSchedule1, 0, -20, decoderState, page4);
-    assert_setEndTeeth(12, ignitionSchedule1, 0, 0, decoderState, page4);
-    assert_setEndTeeth(1, ignitionSchedule1, 0, 30, decoderState, page4);
+    assert_setEndTeeth(11, ignitionSchedules[0], 0, -20, decoderState, page4);
+    assert_setEndTeeth(12, ignitionSchedules[0], 0, 0, decoderState, page4);
+    assert_setEndTeeth(1, ignitionSchedules[0], 0, 30, decoderState, page4);
 
     page4.triggerAngle = -270;
-    assert_setEndTeeth(2, ignitionSchedule1, 0, -20, decoderState, page4);
-    assert_setEndTeeth(3, ignitionSchedule1, 0, 0, decoderState, page4);
-    assert_setEndTeeth(4, ignitionSchedule1, 0, 30, decoderState, page4);
+    assert_setEndTeeth(2, ignitionSchedules[0], 0, -20, decoderState, page4);
+    assert_setEndTeeth(3, ignitionSchedules[0], 0, 0, decoderState, page4);
+    assert_setEndTeeth(4, ignitionSchedules[0], 0, 30, decoderState, page4);
 
     page4.triggerAngle = -360;
-    assert_setEndTeeth(5, ignitionSchedule1, 0, -20, decoderState, page4);
-    assert_setEndTeeth(6, ignitionSchedule1, 0, 0, decoderState, page4);
-    assert_setEndTeeth(7, ignitionSchedule1, 0, 30, decoderState, page4);
+    assert_setEndTeeth(5, ignitionSchedules[0], 0, -20, decoderState, page4);
+    assert_setEndTeeth(6, ignitionSchedules[0], 0, 0, decoderState, page4);
+    assert_setEndTeeth(7, ignitionSchedules[0], 0, 30, decoderState, page4);
 }
 
 static void test_perToothIgn_sequential()
@@ -83,9 +83,9 @@ static void test_perToothIgn_sequential()
     page4.TrigSpeed = CRANK_SPEED;
 
     page4.triggerAngle = 360;
-    assert_setEndTeeth(18, ignitionSchedule1, 0, -20, decoderState, page4);
-    assert_setEndTeeth(18, ignitionSchedule1, 0, 0, decoderState, page4);
-    assert_setEndTeeth(19, ignitionSchedule1, 0, 30, decoderState, page4);
+    assert_setEndTeeth(18, ignitionSchedules[0], 0, -20, decoderState, page4);
+    assert_setEndTeeth(18, ignitionSchedules[0], 0, 0, decoderState, page4);
+    assert_setEndTeeth(19, ignitionSchedules[0], 0, 30, decoderState, page4);
 }
 
 void testDualWheelPerToothIgn(void)

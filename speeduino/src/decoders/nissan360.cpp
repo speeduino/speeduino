@@ -205,15 +205,15 @@ static uint16_t __attribute__((noinline)) calcEndTooth_Nissan360(const IgnitionS
 
 void setEndTeeth(shared::state_t &decoderState, const config4 &page4)
 {
-  decoderState.ignitionEndTeeth[0] = calcEndTooth_Nissan360(ignitionSchedule1, page4);
+  decoderState.ignitionEndTeeth[0] = calcEndTooth_Nissan360(ignitionSchedules[0], page4);
 #if (IGN_CHANNELS >= 2)
-  decoderState.ignitionEndTeeth[1] = calcEndTooth_Nissan360(ignitionSchedule2, page4);
+  decoderState.ignitionEndTeeth[1] = calcEndTooth_Nissan360(ignitionSchedules[1], page4);
 #endif
 #if (IGN_CHANNELS >= 3)
-  decoderState.ignitionEndTeeth[2] = calcEndTooth_Nissan360(ignitionSchedule3, page4);
+  decoderState.ignitionEndTeeth[2] = calcEndTooth_Nissan360(ignitionSchedules[2], page4);
 #endif
 #if (IGN_CHANNELS >= 4)
-  decoderState.ignitionEndTeeth[3] = calcEndTooth_Nissan360(ignitionSchedule4, page4);
+  decoderState.ignitionEndTeeth[3] = calcEndTooth_Nissan360(ignitionSchedules[3], page4);
 #endif
 }
 

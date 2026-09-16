@@ -194,15 +194,15 @@ static void test_triggerSecondary_vvt_closed_loop(void)
 
 static void set_discharge_angles(uint16_t angle)
 {
-  ignitionSchedule1.dischargeAngle = angle;
+  ignitionSchedules[0].dischargeAngle = angle;
 #if (IGN_CHANNELS >= 2)
-  ignitionSchedule2.dischargeAngle = angle;
+  ignitionSchedules[1].dischargeAngle = angle;
 #endif
 #if (IGN_CHANNELS >= 3)
-  ignitionSchedule3.dischargeAngle = angle;
+  ignitionSchedules[2].dischargeAngle = angle;
 #endif
 #if (IGN_CHANNELS >= 4)
-  ignitionSchedule4.dischargeAngle = angle;
+  ignitionSchedules[3].dischargeAngle = angle;
 #endif
 }
 

@@ -416,10 +416,10 @@ static void assert_rover_setEndTeeth(int triggerAngle, uint8_t sparkMode, uint8_
   context.page4.sparkMode = sparkMode;
   context.page4.TrigSpeed = trigSpeed;
 
-  ignitionSchedule1.dischargeAngle = dischargeAngles[0];
-  ignitionSchedule2.dischargeAngle = dischargeAngles[1];
-  ignitionSchedule3.dischargeAngle = dischargeAngles[2];
-  ignitionSchedule4.dischargeAngle = dischargeAngles[3];
+  ignitionSchedules[0].dischargeAngle = dischargeAngles[0];
+  ignitionSchedules[1].dischargeAngle = dischargeAngles[1];
+  ignitionSchedules[2].dischargeAngle = dischargeAngles[2];
+  ignitionSchedules[3].dischargeAngle = dischargeAngles[3];
 
   context.setEndTeeth();
 
@@ -534,16 +534,16 @@ static void setup_perTooth(context_rovermems_t &context)
   context.current.rotationStatus = EngineRotationStatus::Running;
   context.current.startRevolutions = 99;
 
-  ignitionSchedule1._status = PENDING;
-  ignitionSchedule1._counter = 100;
-  ignitionSchedule1._compare = 100;
-  ignitionSchedule1.chargeAngle = 577;
+  ignitionSchedules[0]._status = PENDING;
+  ignitionSchedules[0]._counter = 100;
+  ignitionSchedules[0]._compare = 100;
+  ignitionSchedules[0].chargeAngle = 577;
 }
 
 static void assert_pertoothign(context_rovermems_t &context, uint16_t newCrankAngle)
 {
   context.triggerPrimary(calcNextTimePassPrimaryFilter(context.decoderState));
-  TEST_ASSERT_UINT32_WITHIN(10, ignitionSchedule1._counter + angleToTimerTicks(ignitionSchedule1.chargeAngle - newCrankAngle), ignitionSchedule1._compare);
+  TEST_ASSERT_UINT32_WITHIN(10, ignitionSchedules[0]._counter + angleToTimerTicks(ignitionSchedules[0].chargeAngle - newCrankAngle), ignitionSchedules[0]._compare);
 }
 
 static void assert_pertoothign360(context_rovermems_t &context)

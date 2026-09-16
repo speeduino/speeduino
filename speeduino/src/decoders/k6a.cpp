@@ -297,12 +297,12 @@ static uint16_t __attribute__((noinline)) calcEndTooth(const IgnitionSchedule &s
 
 void setEndTeeth(shared::state_t &decoderState, const config4 &page4)
 {
-  decoderState.ignitionEndTeeth[0] = calcEndTooth(ignitionSchedule1, decoderState, page4);
+  decoderState.ignitionEndTeeth[0] = calcEndTooth(ignitionSchedules[0], decoderState, page4);
 #if (IGN_CHANNELS >= 2)
-  decoderState.ignitionEndTeeth[1] = calcEndTooth(ignitionSchedule2, decoderState, page4);
+  decoderState.ignitionEndTeeth[1] = calcEndTooth(ignitionSchedules[1], decoderState, page4);
 #endif
 #if (IGN_CHANNELS >= 3)
-  decoderState.ignitionEndTeeth[2] = calcEndTooth(ignitionSchedule3, decoderState, page4);
+  decoderState.ignitionEndTeeth[2] = calcEndTooth(ignitionSchedules[2], decoderState, page4);
 #endif
 }
 

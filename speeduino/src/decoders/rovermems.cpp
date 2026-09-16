@@ -317,15 +317,15 @@ void setEndTeeth(shared::state_t &decoderState, const config4 &page4)
 
   if( (page4.sparkMode == IGN_MODE_SEQUENTIAL) && (page4.TrigSpeed == CRANK_SPEED) ) { toothAdder = 36; }
 
-  tempIgnitionEndTooth[1] = calcEndTooth(ignitionSchedule1, toothAdder, page4);
+  tempIgnitionEndTooth[1] = calcEndTooth(ignitionSchedules[0], toothAdder, page4);
 #if (IGN_CHANNELS >= 2)
-  tempIgnitionEndTooth[2] = calcEndTooth(ignitionSchedule2, toothAdder, page4);
+  tempIgnitionEndTooth[2] = calcEndTooth(ignitionSchedules[1], toothAdder, page4);
 #endif
 #if (IGN_CHANNELS >= 3)
-  tempIgnitionEndTooth[3] = calcEndTooth(ignitionSchedule3, toothAdder, page4);
+  tempIgnitionEndTooth[3] = calcEndTooth(ignitionSchedules[2], toothAdder, page4);
 #endif
 #if (IGN_CHANNELS >= 4)
-  tempIgnitionEndTooth[4] = calcEndTooth(ignitionSchedule4, toothAdder, page4);
+  tempIgnitionEndTooth[4] = calcEndTooth(ignitionSchedules[3], toothAdder, page4);
 #endif
 
   // take into account the missing teeth on the Rover flywheels

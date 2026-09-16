@@ -15,7 +15,7 @@ void checkPerToothTiming(const statuses &current, const state_t &decoderState, c
     #define ADJUST_IF_CURRENT(channelNum) \
       if ( (currentTooth == decoderState.ignitionEndTeeth[channelNum-1]) ) \
       { \
-        adjustCrankAngle(current, ignitionSchedule ## channelNum, crankAngle); \
+        adjustCrankAngle(current, ignitionSchedules[channelNum-1], crankAngle); \
       } \
       else
 

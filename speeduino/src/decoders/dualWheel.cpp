@@ -135,27 +135,27 @@ namespace dual_wheel {
         byte toothAdder = 0;
         if( (page4.sparkMode == IGN_MODE_SEQUENTIAL) && (page4.TrigSpeed == CRANK_SPEED) ) { toothAdder = page4.triggerTeeth; }
 
-        decoderState.ignitionEndTeeth[0] = calcEndTooth(ignitionSchedule1, toothAdder, decoderState, page4);
+        decoderState.ignitionEndTeeth[0] = calcEndTooth(ignitionSchedules[0], toothAdder, decoderState, page4);
         #if (IGN_CHANNELS >= 2)
-        decoderState.ignitionEndTeeth[1] = calcEndTooth(ignitionSchedule2, toothAdder, decoderState, page4);
+        decoderState.ignitionEndTeeth[1] = calcEndTooth(ignitionSchedules[1], toothAdder, decoderState, page4);
         #endif
         #if (IGN_CHANNELS >= 3)
-        decoderState.ignitionEndTeeth[2] = calcEndTooth(ignitionSchedule3, toothAdder, decoderState, page4);
+        decoderState.ignitionEndTeeth[2] = calcEndTooth(ignitionSchedules[2], toothAdder, decoderState, page4);
         #endif
         #if (IGN_CHANNELS >= 4)
-        decoderState.ignitionEndTeeth[3] = calcEndTooth(ignitionSchedule4, toothAdder, decoderState, page4);
+        decoderState.ignitionEndTeeth[3] = calcEndTooth(ignitionSchedules[3], toothAdder, decoderState, page4);
         #endif
         #if IGN_CHANNELS >= 5
-        decoderState.ignitionEndTeeth[4] = calcEndTooth(ignitionSchedule5, toothAdder, decoderState, page4);
+        decoderState.ignitionEndTeeth[4] = calcEndTooth(ignitionSchedules[4], toothAdder, decoderState, page4);
         #endif
         #if IGN_CHANNELS >= 6
-        decoderState.ignitionEndTeeth[5] = calcEndTooth(ignitionSchedule6, toothAdder, decoderState, page4);
+        decoderState.ignitionEndTeeth[5] = calcEndTooth(ignitionSchedules[5], toothAdder, decoderState, page4);
         #endif
         #if IGN_CHANNELS >= 7
-        decoderState.ignitionEndTeeth[6] = calcEndTooth(ignitionSchedule7, toothAdder, decoderState, page4);
+        decoderState.ignitionEndTeeth[6] = calcEndTooth(ignitionSchedules[6], toothAdder, decoderState, page4);
         #endif
         #if IGN_CHANNELS >= 8
-        decoderState.ignitionEndTeeth[7] = calcEndTooth(ignitionSchedule8, toothAdder, decoderState, page4);
+        decoderState.ignitionEndTeeth[7] = calcEndTooth(ignitionSchedules[7], toothAdder, decoderState, page4);
         #endif
     }
 

@@ -123,27 +123,27 @@ void setEndTeeth(shared::state_t &decoderState, const config4 &page4)
   byte toothAdder = 0;
   if( (page4.sparkMode == IGN_MODE_SEQUENTIAL) && (page4.TrigSpeed == CRANK_SPEED) ) { toothAdder = page4.triggerTeeth; }
 
-  decoderState.ignitionEndTeeth[0] = calcEndTeeth_Renix(ignitionSchedule1, toothAdder, decoderState, page4);
+  decoderState.ignitionEndTeeth[0] = calcEndTeeth_Renix(ignitionSchedules[0], toothAdder, decoderState, page4);
 #if (IGN_CHANNELS >= 2)
-  decoderState.ignitionEndTeeth[1] = calcEndTeeth_Renix(ignitionSchedule2, toothAdder, decoderState, page4);
+  decoderState.ignitionEndTeeth[1] = calcEndTeeth_Renix(ignitionSchedules[1], toothAdder, decoderState, page4);
 #endif
 #if (IGN_CHANNELS >= 3)
-  decoderState.ignitionEndTeeth[2] = calcEndTeeth_Renix(ignitionSchedule3, toothAdder, decoderState, page4);
+  decoderState.ignitionEndTeeth[2] = calcEndTeeth_Renix(ignitionSchedules[2], toothAdder, decoderState, page4);
 #endif
 #if (IGN_CHANNELS >= 4)
-  decoderState.ignitionEndTeeth[3] = calcEndTeeth_Renix(ignitionSchedule4, toothAdder, decoderState, page4);
+  decoderState.ignitionEndTeeth[3] = calcEndTeeth_Renix(ignitionSchedules[3], toothAdder, decoderState, page4);
 #endif
 #if IGN_CHANNELS >= 5
-  decoderState.ignitionEndTeeth[4] = calcEndTeeth_Renix(ignitionSchedule5, toothAdder, decoderState, page4);
+  decoderState.ignitionEndTeeth[4] = calcEndTeeth_Renix(ignitionSchedules[4], toothAdder, decoderState, page4);
 #endif
 #if IGN_CHANNELS >= 6
-  decoderState.ignitionEndTeeth[5] = calcEndTeeth_Renix(ignitionSchedule6, toothAdder, decoderState, page4);
+  decoderState.ignitionEndTeeth[5] = calcEndTeeth_Renix(ignitionSchedules[5], toothAdder, decoderState, page4);
 #endif
 #if IGN_CHANNELS >= 7
-  decoderState.ignitionEndTeeth[6] = calcEndTeeth_Renix(ignitionSchedule7, toothAdder, decoderState, page4);
+  decoderState.ignitionEndTeeth[6] = calcEndTeeth_Renix(ignitionSchedules[6], toothAdder, decoderState, page4);
 #endif
 #if IGN_CHANNELS >= 8
-  decoderState.ignitionEndTeeth[7] = calcEndTeeth_Renix(ignitionSchedule8, toothAdder, decoderState, page4);
+  decoderState.ignitionEndTeeth[7] = calcEndTeeth_Renix(ignitionSchedules[7], toothAdder, decoderState, page4);
 #endif
 }
 
