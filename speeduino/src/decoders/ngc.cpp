@@ -1,3 +1,4 @@
+#include <iterator>
 #include "ngc.h"
 #include "shared/perToothIgnition.h"
 #include "shared/rev_time_calcs.h"
@@ -282,7 +283,7 @@ uint32_t getRevolutionTime(const statuses &current, const shared::state_t &decod
   return revolutionTime;
 }
 
-static uint16_t __attribute__((noinline)) calcSetEndTeeth_NGC_SkipMissing(uint16_t toothNum) {
+static uint16_t skipMissingTeeth(uint16_t toothNum) {
   if(toothNum == 17U || toothNum == 18U) { return 16U; } // These are missing teeth, so set the next one before instead
   if(toothNum == 35U || toothNum == 36U) { return 34U; } // These are missing teeth, so set the next one before instead
   if(toothNum == 53U || toothNum == 54U) { return 52U; } // These are missing teeth, so set the next one before instead
@@ -292,35 +293,27 @@ static uint16_t __attribute__((noinline)) calcSetEndTeeth_NGC_SkipMissing(uint16
   // LCOV_EXCL_STOP
 }
 
-static uint16_t __attribute__((noinline)) calcSetEndTeeth_NGC(IgnitionSchedule &schedule, uint8_t toothAdder, const shared::state_t &decoderState, const config4 &page4) {
-  int16_t tempEndTooth = decoderState.toothNumFromScheduleAngles(page4, schedule);
-  return calcSetEndTeeth_NGC_SkipMissing(decoders::shared::clampToToothCount(page4, tempEndTooth - 1, toothAdder));
+static inline uint8_t calcToothAdder(const config4 &page4) 
+{
+  uint8_t toothAdder = 0;
+  if( (page4.sparkMode == IGN_MODE_SEQUENTIAL) && (page4.TrigSpeed == CRANK_SPEED) )
+  {
+    toothAdder = page4.triggerTeeth; 
+  }
+  return toothAdder;
 }
 
 void setEndTeeth(shared::state_t &decoderState, const config4 &page4)
 {
-  byte toothAdder = 0;
-  if( (page4.sparkMode == IGN_MODE_SEQUENTIAL) && (page4.TrigSpeed == CRANK_SPEED) ) { toothAdder = page4.triggerTeeth; }
+  byte toothAdder = calcToothAdder(page4);
   
-  decoderState.ignitionEndTeeth[0] = calcSetEndTeeth_NGC(ignitionSchedules[0], toothAdder, decoderState, page4);
-#if (IGN_CHANNELS >= 2)
-  decoderState.ignitionEndTeeth[1] = calcSetEndTeeth_NGC(ignitionSchedules[1], toothAdder, decoderState, page4);
-#endif
-#if (IGN_CHANNELS >= 3)
-  decoderState.ignitionEndTeeth[2] = calcSetEndTeeth_NGC(ignitionSchedules[2], toothAdder, decoderState, page4);
-#endif
-#if (IGN_CHANNELS >= 4)
-  decoderState.ignitionEndTeeth[3] = calcSetEndTeeth_NGC(ignitionSchedules[3], toothAdder, decoderState, page4);
-#endif
-#if IGN_CHANNELS >= 6
-  decoderState.ignitionEndTeeth[4] = calcSetEndTeeth_NGC(ignitionSchedules[4], toothAdder, decoderState, page4);
-  decoderState.ignitionEndTeeth[5] = calcSetEndTeeth_NGC(ignitionSchedules[5], toothAdder, decoderState, page4);
-#endif
-
-#if IGN_CHANNELS >= 8
-  decoderState.ignitionEndTeeth[6] = calcSetEndTeeth_NGC(ignitionSchedules[6], toothAdder, decoderState, page4);
-  decoderState.ignitionEndTeeth[7] = calcSetEndTeeth_NGC(ignitionSchedules[7], toothAdder, decoderState, page4);
-#endif
+  auto calculator = [toothAdder, &decoderState, &page4](const IgnitionSchedule & schedule) __attribute__((noinline)) { 
+    int16_t tempEndTooth = decoderState.toothNumFromScheduleAngles(page4, schedule);
+    return skipMissingTeeth(decoders::shared::clampToToothCount(page4, tempEndTooth - 1, toothAdder));
+  };
+  (void)std::transform( std::begin(ignitionSchedules), std::end(ignitionSchedules),
+                        std::begin(decoderState.ignitionEndTeeth),
+                        calculator);  
 }
 
 

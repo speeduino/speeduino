@@ -1,4 +1,5 @@
-#include "vmax.h"
+#include <iterator>
+#include "renix.h"
 #include "shared/perToothIgnition.h"
 #include "scheduler_ignition_controller.h"
 
@@ -112,39 +113,28 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
   } 
 }
 
-static uint16_t __attribute__((noinline)) calcEndTeeth_Renix(const IgnitionSchedule &schedule, uint8_t toothAdder, const shared::state_t &decoderState, const config4 &page4) {
-  int16_t tempEndTooth = decoderState.toothNumFromScheduleAngles(page4, schedule) - 1;
-  // Clamp to tooth count
-  return decoderState.clampToActualTeeth(page4, decoders::shared::clampToToothCount(page4, tempEndTooth, toothAdder), toothAdder);
+static inline uint8_t calcToothAdder(const config4 &page4) 
+{
+  uint8_t toothAdder = 0;
+  if( (page4.sparkMode == IGN_MODE_SEQUENTIAL) && (page4.TrigSpeed == CRANK_SPEED) )
+  {
+    toothAdder = page4.triggerTeeth; 
+  }
+  return toothAdder;
 }
 
 void setEndTeeth(shared::state_t &decoderState, const config4 &page4)
 {
-  byte toothAdder = 0;
-  if( (page4.sparkMode == IGN_MODE_SEQUENTIAL) && (page4.TrigSpeed == CRANK_SPEED) ) { toothAdder = page4.triggerTeeth; }
+  byte toothAdder = calcToothAdder(page4);
 
-  decoderState.ignitionEndTeeth[0] = calcEndTeeth_Renix(ignitionSchedules[0], toothAdder, decoderState, page4);
-#if (IGN_CHANNELS >= 2)
-  decoderState.ignitionEndTeeth[1] = calcEndTeeth_Renix(ignitionSchedules[1], toothAdder, decoderState, page4);
-#endif
-#if (IGN_CHANNELS >= 3)
-  decoderState.ignitionEndTeeth[2] = calcEndTeeth_Renix(ignitionSchedules[2], toothAdder, decoderState, page4);
-#endif
-#if (IGN_CHANNELS >= 4)
-  decoderState.ignitionEndTeeth[3] = calcEndTeeth_Renix(ignitionSchedules[3], toothAdder, decoderState, page4);
-#endif
-#if IGN_CHANNELS >= 5
-  decoderState.ignitionEndTeeth[4] = calcEndTeeth_Renix(ignitionSchedules[4], toothAdder, decoderState, page4);
-#endif
-#if IGN_CHANNELS >= 6
-  decoderState.ignitionEndTeeth[5] = calcEndTeeth_Renix(ignitionSchedules[5], toothAdder, decoderState, page4);
-#endif
-#if IGN_CHANNELS >= 7
-  decoderState.ignitionEndTeeth[6] = calcEndTeeth_Renix(ignitionSchedules[6], toothAdder, decoderState, page4);
-#endif
-#if IGN_CHANNELS >= 8
-  decoderState.ignitionEndTeeth[7] = calcEndTeeth_Renix(ignitionSchedules[7], toothAdder, decoderState, page4);
-#endif
+  auto calculator = [toothAdder, &decoderState, &page4](const IgnitionSchedule & schedule) __attribute__((noinline)) { 
+    int16_t tempEndTooth = decoderState.toothNumFromScheduleAngles(page4, schedule) - 1;
+    // Clamp to tooth count
+    return decoderState.clampToActualTeeth(page4, decoders::shared::clampToToothCount(page4, tempEndTooth, toothAdder), toothAdder);
+  };
+  (void)std::transform( std::begin(ignitionSchedules), std::end(ignitionSchedules),
+                        std::begin(decoderState.ignitionEndTeeth),
+                        calculator);
 }
 
 }
