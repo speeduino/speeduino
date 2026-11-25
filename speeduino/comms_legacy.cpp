@@ -104,10 +104,10 @@ TESTABLE_STATIC void sendValuesLegacy(Stream &serial, const statuses &current)
   bytestosend -= writeLegacyU16(serial, current.O2_2);
   bytestosend -= writeLegacyU8(serial, 99); // send dummy data as we don't have knock
   bytestosend -= writeLegacyU8(serial, 99); // send dummy data as we don't have knock
-  bytestosend -= writeLegacyU16(serial, current.egoCorrection * UINT16_C(10)); // egocor1
-  bytestosend -= writeLegacyU16(serial, current.egoCorrection * UINT16_C(10)); // egocor2
-  bytestosend -= writeLegacyU16(serial, current.iatCorrection * UINT16_C(10)); 
-  bytestosend -= writeLegacyU16(serial, current.wueCorrection * UINT16_C(10)); 
+  bytestosend -= writeLegacyU16(serial, current.fuelCorrections.closedLoopAFR * UINT16_C(10)); // egocor1
+  bytestosend -= writeLegacyU16(serial, current.fuelCorrections.closedLoopAFR * UINT16_C(10)); // egocor2
+  bytestosend -= writeLegacyU16(serial, current.fuelCorrections.iat * UINT16_C(10)); 
+  bytestosend -= writeLegacyU16(serial, current.fuelCorrections.wue * UINT16_C(10)); 
   bytestosend -= writeLegacyU8(serial, 99); // accelEnrich
   bytestosend -= writeLegacyU8(serial, 99); // accelEnrich
   bytestosend -= writeLegacyU8(serial, 99); // tpsFuelCut
