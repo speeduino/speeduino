@@ -119,17 +119,17 @@ TESTABLE_STATIC void sendValuesLegacy(Stream &serial, const statuses &current)
   bytestosend -= serial.write(99); // knock
   bytestosend -= serial.write(99); // knock
 
-  temp = current.egoCorrection * 10;
+  temp = current.fuelCorrections.closedLoopAFR * 10;
   bytestosend -= serial.write(temp>>8); // egocor1
   bytestosend -= serial.write(temp); // egocor1
   bytestosend -= serial.write(temp>>8); // egocor2
   bytestosend -= serial.write(temp); // egocor2
 
-  temp = current.iatCorrection * 10;
+  temp = current.fuelCorrections.iat * 10;
   bytestosend -= serial.write(temp>>8); // aircor
   bytestosend -= serial.write(temp); // aircor
 
-  temp = current.wueCorrection * 10;
+  temp = current.fuelCorrections.wue * 10;
   bytestosend -= serial.write(temp>>8); // warmcor
   bytestosend -= serial.write(temp); // warmcor
 
