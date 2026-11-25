@@ -140,7 +140,7 @@ TESTABLE_STATIC void sendValuesLegacy(Stream &serial, const statuses &current)
   bytestosend -= serial.write(99); // baroCorrection
   bytestosend -= serial.write(99); // baroCorrection
 
-  temp = current.corrections * 10;
+  temp = current.totalFuelCorrectionPct * 10;
   bytestosend -= serial.write(temp>>8); // gammaEnrich
   bytestosend -= serial.write(temp); // gammaEnrich
 
