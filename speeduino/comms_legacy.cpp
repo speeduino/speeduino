@@ -114,7 +114,7 @@ TESTABLE_STATIC void sendValuesLegacy(Stream &serial, const statuses &current)
   bytestosend -= writeLegacyU8(serial, 99); // tpsFuelCut
   bytestosend -= writeLegacyU8(serial, 99); // baroCorrection
   bytestosend -= writeLegacyU8(serial, 99); // baroCorrection
-  bytestosend -= writeLegacyU16(serial, current.corrections * UINT16_C(10)); 
+  bytestosend -= writeLegacyU16(serial, current.totalFuelCorrectionPct * UINT16_C(10)); 
   bytestosend -= writeLegacyU16(serial, current.VE * UINT16_C(10)); 
   bytestosend -= writeLegacyU16(serial, current.VE2 * UINT16_C(10)); 
   bytestosend -= writeLegacyU8(serial, 99); // iacstep
