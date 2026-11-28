@@ -1,0 +1,122 @@
+#include <array>
+#include "../test_utils.h"
+#include "statuses.h"
+#include "scheduler_fuel_controller.h"
+#include "logger.h"
+
+extern void sendValuesLegacy(Stream &serial, const statuses &current);
+
+template <uint16_t BufferSize>
+class LegacyTestStream : public Stream
+{
+public:
+  std::array<uint8_t, BufferSize> bytes;
+  uint16_t index=0;
+
+  size_t write(uint8_t value) override
+  {
+    bytes[index] = value;
+    ++index;
+    return 1;
+  }
+
+  int available() override { return 0; }
+  int read() override { return -1; }
+  int peek() override { return -1; }
+  void flush() override {}
+};
+
+static void testSendValuesLegacy(void)
+{
+  statuses current;
+  current.secl = 0x5AU;
+  current.RPM = 1234U;
+  current.advance = 25;
+  current.nSquirts = 3U;
+  current.afrTarget = 147U;
+  current.baro = 101U;
+  current.MAP = 240U;
+  current.IAT = 35U;
+  current.coolant = 90U;
+  current.TPS = 75U;
+  current.battery10 = 145U;
+  current.O2 = 128U;
+  current.O2_2 = 129U;
+  current.egoCorrection = 105U;
+  current.iatCorrection = 110U;
+  current.wueCorrection = 115U;
+  current.corrections = 98U;
+  current.VE = 82U;
+  current.VE2 = 83U;
+  current.tpsDOT = -123;
+  current.mapDOT = 456;
+  current.dwell = 15U;
+  current.fuelLoad = 287U;
+  current.advance1 = 20;
+  current.advance2 = 21;
+
+  fuelSchedule1.pw = 0x1234U;
+  fuelSchedule2.pw = 0x5678U;
+
+  LegacyTestStream<120> serial;
+  sendValuesLegacy(serial, current);
+
+  TEST_ASSERT_EQUAL_UINT16(114U, serial.index);
+  TEST_ASSERT_EQUAL_UINT8(0x00U, serial.bytes[0]);
+  TEST_ASSERT_EQUAL_UINT8(0x5AU, serial.bytes[1]);
+  TEST_ASSERT_EQUAL_UINT8(0x12U, serial.bytes[2]);
+  TEST_ASSERT_EQUAL_UINT8(0x34U, serial.bytes[3]);
+  TEST_ASSERT_EQUAL_UINT8(0x56U, serial.bytes[4]);
+  TEST_ASSERT_EQUAL_UINT8(0x78U, serial.bytes[5]);
+  TEST_ASSERT_EQUAL_UINT8(0x04U, serial.bytes[6]);
+  TEST_ASSERT_EQUAL_UINT8(0xD2U, serial.bytes[7]);
+  TEST_ASSERT_EQUAL_UINT8(0x00U, serial.bytes[8]);
+  TEST_ASSERT_EQUAL_UINT8(0xFAU, serial.bytes[9]);
+  TEST_ASSERT_EQUAL_UINT8(3U, serial.bytes[10]);
+  TEST_ASSERT_EQUAL_UINT8(buildEngineStatus(current), serial.bytes[11]);
+  TEST_ASSERT_EQUAL_UINT8(147U, serial.bytes[12]);
+  TEST_ASSERT_EQUAL_UINT8(147U, serial.bytes[13]);
+  TEST_ASSERT_EQUAL_UINT8(99U, serial.bytes[14]);
+  TEST_ASSERT_EQUAL_UINT8(99U, serial.bytes[15]);
+
+  TEST_ASSERT_EQUAL_UINT8(0x03U, serial.bytes[16]);
+  TEST_ASSERT_EQUAL_UINT8(0xF2U, serial.bytes[17]);
+  TEST_ASSERT_EQUAL_UINT8(0x09U, serial.bytes[18]);
+  TEST_ASSERT_EQUAL_UINT8(0x60U, serial.bytes[19]);
+  TEST_ASSERT_EQUAL_UINT8(0x01U, serial.bytes[20]);
+  TEST_ASSERT_EQUAL_UINT8(0x5EU, serial.bytes[21]);
+  TEST_ASSERT_EQUAL_UINT8(0x03U, serial.bytes[22]);
+  TEST_ASSERT_EQUAL_UINT8(0x84U, serial.bytes[23]);
+  TEST_ASSERT_EQUAL_UINT8(0x02U, serial.bytes[24]);
+  TEST_ASSERT_EQUAL_UINT8(0xEEU, serial.bytes[25]);
+
+  TEST_ASSERT_EQUAL_UINT8(0xFFU, serial.bytes[58]);
+  TEST_ASSERT_EQUAL_UINT8(0x85U, serial.bytes[59]);
+  TEST_ASSERT_EQUAL_UINT8(0x01U, serial.bytes[60]);
+  TEST_ASSERT_EQUAL_UINT8(0xC8U, serial.bytes[61]);
+  TEST_ASSERT_EQUAL_UINT8(0x00U, serial.bytes[62]);
+  TEST_ASSERT_EQUAL_UINT8(0x96U, serial.bytes[63]);
+  TEST_ASSERT_EQUAL_UINT8(99U, serial.bytes[64]);
+  TEST_ASSERT_EQUAL_UINT8(99U, serial.bytes[65]);
+  TEST_ASSERT_EQUAL_UINT8(0x36U, serial.bytes[66]);
+  TEST_ASSERT_EQUAL_UINT8(99U, serial.bytes[67]);
+  TEST_ASSERT_EQUAL_UINT8(99U, serial.bytes[68]);
+  TEST_ASSERT_EQUAL_UINT8(99U, serial.bytes[69]);
+  TEST_ASSERT_EQUAL_UINT8(0x00U, serial.bytes[70]);
+  TEST_ASSERT_EQUAL_UINT8(0xC8U, serial.bytes[71]);
+  TEST_ASSERT_EQUAL_UINT8(0x00U, serial.bytes[72]);
+  TEST_ASSERT_EQUAL_UINT8(0xD2U, serial.bytes[73]);
+
+  for (size_t i = 74; i < serial.index; ++i)
+  {
+    TEST_ASSERT_EQUAL_UINT8(99U, serial.bytes[i]);
+  }
+}
+
+void testLegacyComms(void)
+{
+  SET_UNITY_FILENAME()
+  {
+    RUN_TEST(testSendValuesLegacy);
+  }
+}

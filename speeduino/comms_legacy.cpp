@@ -51,6 +51,8 @@ static bool isMap(void) {
 #pragma GCC optimize ("Os") 
 #endif
 
+// LCOV_EXCL_START
+// Exclude debug helpers
 template <typename axis_t, typename value_t, uint8_t sizeT>
 static void print2dTable(Stream &serial, axis_t (&axis)[sizeT], value_t (&values)[sizeT]) {
   for (uint8_t x = 0U; x < sizeT; ++x)
@@ -58,6 +60,132 @@ static void print2dTable(Stream &serial, axis_t (&axis)[sizeT], value_t (&values
     serial.print(axis[x]);
     serial.print(", ");
     serial.println(values[x]);
+  }
+}
+// LCOV_EXCL_STOP
+
+TESTABLE_STATIC void sendValuesLegacy(Stream &serial, const statuses &current)
+{
+  uint16_t temp;
+  int bytestosend = 114;
+
+  bytestosend -= serial.write(current.secl>>8);
+  bytestosend -= serial.write(current.secl);
+  bytestosend -= serial.write(fuelSchedule1.pw>>8);
+  bytestosend -= serial.write(fuelSchedule1.pw);
+  bytestosend -= serial.write(fuelSchedule2.pw>>8);
+  bytestosend -= serial.write(fuelSchedule2.pw);
+  bytestosend -= serial.write(current.RPM>>8);
+  bytestosend -= serial.write(current.RPM);
+
+  temp = current.advance * 10;
+  bytestosend -= serial.write(temp>>8);
+  bytestosend -= serial.write(temp);
+
+  bytestosend -= serial.write(current.nSquirts);
+  bytestosend -= serial.write(buildEngineStatus(current));
+  bytestosend -= serial.write(current.afrTarget);
+  bytestosend -= serial.write(current.afrTarget); // send twice so afrtgt1 == afrtgt2
+  bytestosend -= serial.write(99); // send dummy data as we don't have wbo2_en1
+  bytestosend -= serial.write(99); // send dummy data as we don't have wbo2_en2
+
+  temp = current.baro * 10;
+  bytestosend -= serial.write(temp>>8);
+  bytestosend -= serial.write(temp);
+
+  temp = current.MAP * 10;
+  bytestosend -= serial.write(temp>>8);
+  bytestosend -= serial.write(temp);
+
+  temp = current.IAT * 10;
+  bytestosend -= serial.write(temp>>8);
+  bytestosend -= serial.write(temp);
+
+  temp = current.coolant * 10;
+  bytestosend -= serial.write(temp>>8);
+  bytestosend -= serial.write(temp);
+
+  temp = current.TPS * 10;
+  bytestosend -= serial.write(temp>>8);
+  bytestosend -= serial.write(temp);
+
+  bytestosend -= serial.write(current.battery10>>8);
+  bytestosend -= serial.write(current.battery10);
+  bytestosend -= serial.write(current.O2>>8);
+  bytestosend -= serial.write(current.O2);
+  bytestosend -= serial.write(current.O2_2>>8);
+  bytestosend -= serial.write(current.O2_2);
+
+  bytestosend -= serial.write(99); // knock
+  bytestosend -= serial.write(99); // knock
+
+  temp = current.egoCorrection * 10;
+  bytestosend -= serial.write(temp>>8); // egocor1
+  bytestosend -= serial.write(temp); // egocor1
+  bytestosend -= serial.write(temp>>8); // egocor2
+  bytestosend -= serial.write(temp); // egocor2
+
+  temp = current.iatCorrection * 10;
+  bytestosend -= serial.write(temp>>8); // aircor
+  bytestosend -= serial.write(temp); // aircor
+
+  temp = current.wueCorrection * 10;
+  bytestosend -= serial.write(temp>>8); // warmcor
+  bytestosend -= serial.write(temp); // warmcor
+
+  bytestosend -= serial.write(99); // accelEnrich
+  bytestosend -= serial.write(99); // accelEnrich
+  bytestosend -= serial.write(99); // tpsFuelCut
+  bytestosend -= serial.write(99); // tpsFuelCut
+  bytestosend -= serial.write(99); // baroCorrection
+  bytestosend -= serial.write(99); // baroCorrection
+
+  temp = current.corrections * 10;
+  bytestosend -= serial.write(temp>>8); // gammaEnrich
+  bytestosend -= serial.write(temp); // gammaEnrich
+
+  temp = current.VE * 10;
+  bytestosend -= serial.write(temp>>8); // ve1
+  bytestosend -= serial.write(temp); // ve1
+  temp = current.VE2 * 10;
+  bytestosend -= serial.write(temp>>8); // ve2
+  bytestosend -= serial.write(temp); // ve2
+
+  bytestosend -= serial.write(99); // iacstep
+  bytestosend -= serial.write(99); // iacstep
+  bytestosend -= serial.write(99); // cold_adv_deg
+  bytestosend -= serial.write(99); // cold_adv_deg
+
+  temp = current.tpsDOT;
+  bytestosend -= serial.write(temp>>8); // TPSdot
+  bytestosend -= serial.write(temp); // TPSdot
+
+  temp = current.mapDOT;
+  bytestosend -= serial.write(temp >> 8); // MAPdot
+  bytestosend -= serial.write(temp); // MAPdot
+
+  temp = current.dwell * 10U;
+  bytestosend -= serial.write(temp>>8); // dwell
+  bytestosend -= serial.write(temp); // dwell
+
+  bytestosend -= serial.write(99); // MAF
+  bytestosend -= serial.write(99); // MAF
+  bytestosend -= serial.write(current.fuelLoad*10); // fuelload
+  bytestosend -= serial.write(99); // fuelcor
+  bytestosend -= serial.write(99); // fuelcor
+  bytestosend -= serial.write(99); // portStatus
+
+  temp = current.advance1 * 10;
+  bytestosend -= serial.write(temp>>8);
+  bytestosend -= serial.write(temp);
+  temp = current.advance2 * 10;
+  bytestosend -= serial.write(temp>>8);
+  bytestosend -= serial.write(temp);
+
+  for(int i = 0; i < bytestosend; i++)
+  {
+    // send dummy data to fill remote's buffer
+    serial.write(99);
   }
 }
 
@@ -82,7 +210,7 @@ void legacySerialCommand(void)
       {
         primarySerial.read(); //Ignore the first value, it's always 0
         primarySerial.read(); //Ignore the second value, it's always 6
-        sendValuesLegacy();
+        sendValuesLegacy(primarySerial, currentStatus);
         serialStatusFlag = SERIAL_INACTIVE;
       }
       break;
@@ -212,11 +340,14 @@ void legacySerialCommand(void)
       stopCompositeLogger();
       break;
 
+// LCOV_EXCL_START
+// Exclude debug helpers
     case 'L': // List the contents of current page in human readable form
       #ifndef SMALL_FLASH_MODE
       sendPageASCII();
       #endif
       break;
+// LCOV_EXCL_STOP
 
     case 'm': //Send the current free memory
       currentStatus.freeRAM = freeRam();
@@ -492,6 +623,8 @@ void legacySerialCommand(void)
       break;
 
 
+// LCOV_EXCL_START
+// Exclude debug helpers
     case '?':
     #ifndef SMALL_FLASH_MODE
       primarySerial.println
@@ -523,12 +656,11 @@ void legacySerialCommand(void)
          "? - Displays this help page"
        ));
      #endif
+// LCOV_EXCL_STOP
 
       break;
 
     default:
-      //Serial.println(F("Err: Unknown cmd"));
-      //while(primarySerial.available() && primarySerial.peek()!='A') { primarySerial.read(); }
       serialStatusFlag = SERIAL_INACTIVE;
       break;
   }
@@ -761,130 +893,12 @@ void sendValues(uint16_t offset, uint16_t packetLength, byte cmd, Stream &target
   currentStatus.vssUiRefresh = false;
 }
 
+// LCOV_EXCL_START
 void sendValuesLegacy(void)
 {
-  uint16_t temp;
-  int bytestosend = 114;
-
-  bytestosend -= primarySerial.write(currentStatus.secl>>8);
-  bytestosend -= primarySerial.write(currentStatus.secl);
-  bytestosend -= primarySerial.write(fuelSchedule1.pw>>8);
-  bytestosend -= primarySerial.write(fuelSchedule1.pw);
-  bytestosend -= primarySerial.write(fuelSchedule2.pw>>8);
-  bytestosend -= primarySerial.write(fuelSchedule2.pw);
-  bytestosend -= primarySerial.write(currentStatus.RPM>>8);
-  bytestosend -= primarySerial.write(currentStatus.RPM);
-
-  temp = currentStatus.advance * 10;
-  bytestosend -= primarySerial.write(temp>>8);
-  bytestosend -= primarySerial.write(temp);
-
-  bytestosend -= primarySerial.write(currentStatus.nSquirts);
-  bytestosend -= primarySerial.write(buildEngineStatus(currentStatus));
-  bytestosend -= primarySerial.write(currentStatus.afrTarget);
-  bytestosend -= primarySerial.write(currentStatus.afrTarget); // send twice so afrtgt1 == afrtgt2
-  bytestosend -= primarySerial.write(99); // send dummy data as we don't have wbo2_en1
-  bytestosend -= primarySerial.write(99); // send dummy data as we don't have wbo2_en2
-
-  temp = currentStatus.baro * 10;
-  bytestosend -= primarySerial.write(temp>>8);
-  bytestosend -= primarySerial.write(temp);
-
-  temp = currentStatus.MAP * 10;
-  bytestosend -= primarySerial.write(temp>>8);
-  bytestosend -= primarySerial.write(temp);
-
-  temp = currentStatus.IAT * 10;
-  bytestosend -= primarySerial.write(temp>>8);
-  bytestosend -= primarySerial.write(temp);
-
-  temp = currentStatus.coolant * 10;
-  bytestosend -= primarySerial.write(temp>>8);
-  bytestosend -= primarySerial.write(temp);
-
-  temp = currentStatus.TPS * 10;
-  bytestosend -= primarySerial.write(temp>>8);
-  bytestosend -= primarySerial.write(temp);
-
-  bytestosend -= primarySerial.write(currentStatus.battery10>>8);
-  bytestosend -= primarySerial.write(currentStatus.battery10);
-  bytestosend -= primarySerial.write(currentStatus.O2>>8);
-  bytestosend -= primarySerial.write(currentStatus.O2);
-  bytestosend -= primarySerial.write(currentStatus.O2_2>>8);
-  bytestosend -= primarySerial.write(currentStatus.O2_2);
-
-  bytestosend -= primarySerial.write(99); // knock
-  bytestosend -= primarySerial.write(99); // knock
-
-  temp = currentStatus.egoCorrection * 10;
-  bytestosend -= primarySerial.write(temp>>8); // egocor1
-  bytestosend -= primarySerial.write(temp); // egocor1
-  bytestosend -= primarySerial.write(temp>>8); // egocor2
-  bytestosend -= primarySerial.write(temp); // egocor2
-
-  temp = currentStatus.iatCorrection * 10;
-  bytestosend -= primarySerial.write(temp>>8); // aircor
-  bytestosend -= primarySerial.write(temp); // aircor
-
-  temp = currentStatus.wueCorrection * 10;
-  bytestosend -= primarySerial.write(temp>>8); // warmcor
-  bytestosend -= primarySerial.write(temp); // warmcor
-
-  bytestosend -= primarySerial.write(99); // accelEnrich
-  bytestosend -= primarySerial.write(99); // accelEnrich
-  bytestosend -= primarySerial.write(99); // tpsFuelCut
-  bytestosend -= primarySerial.write(99); // tpsFuelCut
-  bytestosend -= primarySerial.write(99); // baroCorrection
-  bytestosend -= primarySerial.write(99); // baroCorrection
-
-  temp = currentStatus.corrections * 10;
-  bytestosend -= primarySerial.write(temp>>8); // gammaEnrich
-  bytestosend -= primarySerial.write(temp); // gammaEnrich
-
-  temp = currentStatus.VE * 10;
-  bytestosend -= primarySerial.write(temp>>8); // ve1
-  bytestosend -= primarySerial.write(temp); // ve1
-  temp = currentStatus.VE2 * 10;
-  bytestosend -= primarySerial.write(temp>>8); // ve2
-  bytestosend -= primarySerial.write(temp); // ve2
-
-  bytestosend -= primarySerial.write(99); // iacstep
-  bytestosend -= primarySerial.write(99); // iacstep
-  bytestosend -= primarySerial.write(99); // cold_adv_deg
-  bytestosend -= primarySerial.write(99); // cold_adv_deg
-
-  temp = currentStatus.tpsDOT;
-  bytestosend -= primarySerial.write(temp>>8); // TPSdot
-  bytestosend -= primarySerial.write(temp); // TPSdot
-
-  temp = currentStatus.mapDOT;
-  bytestosend -= primarySerial.write(temp >> 8); // MAPdot
-  bytestosend -= primarySerial.write(temp); // MAPdot
-
-  temp = currentStatus.dwell * 10U;
-  bytestosend -= primarySerial.write(temp>>8); // dwell
-  bytestosend -= primarySerial.write(temp); // dwell
-
-  bytestosend -= primarySerial.write(99); // MAF
-  bytestosend -= primarySerial.write(99); // MAF
-  bytestosend -= primarySerial.write(currentStatus.fuelLoad*10); // fuelload
-  bytestosend -= primarySerial.write(99); // fuelcor
-  bytestosend -= primarySerial.write(99); // fuelcor
-  bytestosend -= primarySerial.write(99); // portStatus
-
-  temp = currentStatus.advance1 * 10;
-  bytestosend -= primarySerial.write(temp>>8);
-  bytestosend -= primarySerial.write(temp);
-  temp = currentStatus.advance2 * 10;
-  bytestosend -= primarySerial.write(temp>>8);
-  bytestosend -= primarySerial.write(temp);
-
-  for(int i = 0; i < bytestosend; i++)
-  {
-    // send dummy data to fill remote's buffer
-    primarySerial.write(99);
-  }
+  sendValuesLegacy(primarySerial, currentStatus);
 }
+// LCOV_EXCL_STOP
 
 namespace {
 
@@ -948,6 +962,8 @@ void sendPage(void)
   }
 }
 
+// LCOV_EXCL_START
+// Exclude debug helpers
 namespace {
 
   /// Prints each element in the memory byte range (*first, *last).
@@ -1142,7 +1158,7 @@ void sendPageASCII(void)
         break;
   }
 }
-
+// LCOV_EXCL_STOP
 
 /** Send 256 tooth log entries to primarySerial.
  * if useChar is true, the values are sent as chars to be printed out by a terminal emulator
