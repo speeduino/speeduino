@@ -1,5 +1,7 @@
 #include <array>
 #include "../test_utils.h"
+#include "comms_legacy.h"
+#include "globals.h"
 #include "statuses.h"
 #include "scheduler_fuel_controller.h"
 #include "logger.h"
@@ -26,7 +28,7 @@ public:
   void flush() override {}
 };
 
-static void testSendValuesLegacy(void)
+static void test_sendValuesLegacy(void)
 {
   statuses current;
   current.secl = 0x5AU;
@@ -113,10 +115,36 @@ static void testSendValuesLegacy(void)
   }
 }
 
+static uint8_t testLogValue(uint16_t offset)
+{
+  return static_cast<uint8_t>(offset + 0x10U);
+}
+
+static void test_sendValues(void)
+{
+  LegacyTestStream<8> serial;
+  SerialStatus status = SERIAL_COMMAND_INPROGRESS_LEGACY;
+  firstCommsRequest = true;
+  currentStatus.secl = 42U;
+  currentStatus.vssUiRefresh = true;
+
+  sendValues(4U, 3U, 0x31U, serial, status, testLogValue);
+
+  TEST_ASSERT_EQUAL_UINT16(3U, serial.index);
+  TEST_ASSERT_EQUAL_UINT8(0x14U, serial.bytes[0]);
+  TEST_ASSERT_EQUAL_UINT8(0x15U, serial.bytes[1]);
+  TEST_ASSERT_EQUAL_UINT8(0x16U, serial.bytes[2]);
+  TEST_ASSERT_EQUAL(SERIAL_INACTIVE, status);
+  TEST_ASSERT_FALSE(firstCommsRequest);
+  TEST_ASSERT_EQUAL_UINT8(0U, currentStatus.secl);
+  TEST_ASSERT_FALSE(currentStatus.vssUiRefresh);
+}
+
 void testLegacyComms(void)
 {
   SET_UNITY_FILENAME()
   {
-    RUN_TEST(testSendValuesLegacy);
+    RUN_TEST(test_sendValuesLegacy);
+    RUN_TEST(test_sendValues);
   }
 }

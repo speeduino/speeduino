@@ -815,7 +815,12 @@ void legacySerialHandler(byte cmd, Stream &targetPort, SerialStatus &targetStatu
   }
 }
 
-void sendValues(uint16_t offset, uint16_t packetLength, byte cmd, Stream &targetPort, SerialStatus &targetStatusFlag) { sendValues(offset, packetLength, cmd, targetPort, targetStatusFlag, &getTSLogEntry); } //Defaults to using the standard TS log function
+// LCOV_EXCL_START
+void sendValues(uint16_t offset, uint16_t packetLength, byte cmd, Stream &targetPort, SerialStatus &targetStatusFlag)
+{
+   sendValues(offset, packetLength, cmd, targetPort, targetStatusFlag, &getTSLogEntry); //Defaults to using the standard TS log function
+}
+// LCOV_EXCL_STOP
 
 /** Send a status record back to tuning/logging SW.
  * This will "live" information from @ref currentStatus struct.
@@ -884,7 +889,6 @@ void sendValues(uint16_t offset, uint16_t packetLength, byte cmd, Stream &target
       inProgressLength = packetLength - x - 1;
       return;
     }
-    
   }
 
   targetStatusFlag = SERIAL_INACTIVE;
