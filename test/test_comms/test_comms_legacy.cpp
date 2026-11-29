@@ -6,6 +6,8 @@
 #include "statuses.h"
 #include "scheduler_fuel_controller.h"
 #include "logger.h"
+#include "pages.h"
+#include "page_crc.h"
 
 extern void sendValuesLegacy(Stream &serial, const statuses &current);
 
@@ -14,7 +16,10 @@ class LegacyTestStream : public Stream
 {
 public:
   std::array<uint8_t, BufferSize> bytes;
+  std::array<uint8_t, BufferSize> inputBytes{};
   uint16_t index=0;
+  uint16_t inputIndex=0;
+  uint16_t inputLength=0;
   int writable=1024;
 
   size_t write(uint8_t value) override
@@ -34,12 +39,30 @@ public:
     return size;
   }
 
+  // size_t print(const __FlashStringHelper *value) override
+  // {
+  //   const char *text = reinterpret_cast<const char *>(value);
+  //   size_t length = 0U;
+  //   while (text[length] != '\0') { ++length; }
+  //   return write(reinterpret_cast<const uint8_t *>(text), length);
+  // }
+
   int availableForWrite() override { return writable; }
-  int available() override { return 0; }
-  int read() override { return -1; }
-  int peek() override { return -1; }
+  int available() override { return inputLength - inputIndex; }
+  int read() override { return inputIndex < inputLength ? inputBytes[inputIndex++] : -1; }
+  int peek() override { return inputIndex < inputLength ? inputBytes[inputIndex] : -1; }
   void flush() override {}
 };
+
+static SerialStatus selectPageOne(void)
+{
+  LegacyTestStream<7> input;
+  input.inputBytes = {0U, 1U, 0U, 0U, 1U, 0U, 0xA1U};
+  input.inputLength = 7U;
+  SerialStatus status = SERIAL_INACTIVE;
+  legacySerialHandler('M', input, status);
+  return status;
+}
 
 static void test_sendValuesLegacy(void)
 {
@@ -155,6 +178,7 @@ static void test_sendValues(void)
 
 static void test_sendPage(void)
 {
+  TEST_ASSERT_EQUAL(SERIAL_INACTIVE, selectPageOne());
   configPage2.aseTaperTime = 0xA1U;
   configPage2.aeColdPct = 0xB2U;
   configPage2.reqFuel = 0xC3U;
@@ -170,6 +194,93 @@ static void test_sendPage(void)
   TEST_ASSERT_EQUAL_UINT8(0xA1U, serial.bytes[0]);
   TEST_ASSERT_EQUAL_UINT8(0xB2U, serial.bytes[1]);
   TEST_ASSERT_EQUAL_UINT8(0xC3U, serial.bytes[24]);
+}
+
+static void test_legacySerialHandler_chunk_write(void)
+{
+  TEST_ASSERT_EQUAL(SERIAL_INACTIVE, selectPageOne());
+  TEST_ASSERT_EQUAL_UINT8(0xA1U, configPage2.aseTaperTime);
+}
+
+static void test_legacySerialHandler_b_and_B(void)
+{
+  for (byte cmd : { 'b', 'B' })
+  {
+    LegacyTestStream<2> input;
+    input.inputBytes = {0U, veSetPage};
+    input.inputLength = 2U;
+    SerialStatus status = SERIAL_INACTIVE;
+
+    legacySerialHandler(cmd, input, status);
+
+    TEST_ASSERT_EQUAL(SERIAL_INACTIVE, status);
+  }
+}
+
+static void test_legacySerialHandler_d(void)
+{
+  for (uint16_t offset = 0U; offset < getPageSize(veSetPage); ++offset)
+  {
+    setPageValue(veSetPage, offset, static_cast<byte>('X' + (offset & 0x1FU)));
+  }
+
+  LegacyTestStream<4> output;
+  output.inputBytes = {0U, veSetPage};
+  output.inputLength = 2U;
+  SerialStatus status = SERIAL_INACTIVE;
+
+  legacySerialHandler('d', output, status);
+
+  const uint32_t crc = calculatePageCRC32(veSetPage);
+  TEST_ASSERT_EQUAL(SERIAL_INACTIVE, status);
+  TEST_ASSERT_EQUAL_UINT16(4U, output.index);
+  TEST_ASSERT_EQUAL_UINT8((crc >> 24) & 0xFFU, output.bytes[0]);
+  TEST_ASSERT_EQUAL_UINT8((crc >> 16) & 0xFFU, output.bytes[1]);
+  TEST_ASSERT_EQUAL_UINT8((crc >> 8) & 0xFFU, output.bytes[2]);
+  TEST_ASSERT_EQUAL_UINT8(crc & 0xFFU, output.bytes[3]);
+}
+
+static void test_legacySerialHandler_M(void)
+{
+  LegacyTestStream<9> input;
+  input.inputBytes = {0U, veSetPage, 0U, 0U, 3U, 0U, 0x11U, 0x22U, 0x33U};
+  input.inputLength = 9U;
+  SerialStatus status = SERIAL_INACTIVE;
+
+  legacySerialHandler('M', input, status);
+
+  TEST_ASSERT_EQUAL(SERIAL_INACTIVE, status);
+  TEST_ASSERT_EQUAL_UINT8(0x11U, getPageValue(veSetPage, 0U));
+  TEST_ASSERT_EQUAL_UINT8(0x22U, getPageValue(veSetPage, 1U));
+  TEST_ASSERT_EQUAL_UINT8(0x33U, getPageValue(veSetPage, 2U));
+}
+
+static void test_legacySerialHandler_p(void)
+{
+  setPageValue(veSetPage, 24U, 0xC3U);
+  LegacyTestStream<6> input;
+  input.inputBytes = {0U, veSetPage, 24U, 0U, 1U, 0U};
+  input.inputLength = 6U;
+  SerialStatus status = SERIAL_INACTIVE;
+
+  legacySerialHandler('p', input, status);
+
+  TEST_ASSERT_EQUAL(SERIAL_INACTIVE, status);
+  TEST_ASSERT_EQUAL_UINT16(1U, input.index);
+  TEST_ASSERT_EQUAL_UINT8(0xC3U, input.bytes[0]);
+}
+
+static void test_legacySerialHandler_r(void)
+{
+  LegacyTestStream<6> input;
+  input.inputBytes = {0U, 0x30U, 0U, 0U, 3U, 0U};
+  input.inputLength = 6U;
+  SerialStatus status = SERIAL_INACTIVE;
+
+  legacySerialHandler('r', input, status);
+
+  TEST_ASSERT_EQUAL(SERIAL_INACTIVE, status);
+  TEST_ASSERT_EQUAL_UINT16(3U, input.index);
 }
 
 static void test_sendToothLog_legacy_full(void)
@@ -282,6 +393,12 @@ void testLegacyComms(void)
   {
     RUN_TEST(test_sendValuesLegacy);
     RUN_TEST(test_sendValues);
+    RUN_TEST(test_legacySerialHandler_b_and_B);
+    RUN_TEST(test_legacySerialHandler_d);
+    RUN_TEST(test_legacySerialHandler_chunk_write);
+    RUN_TEST(test_legacySerialHandler_M);
+    RUN_TEST(test_legacySerialHandler_p);
+    RUN_TEST(test_legacySerialHandler_r);
     RUN_TEST(test_sendPage);
     RUN_TEST(test_sendToothLog_legacy_full);
     RUN_TEST(test_sendToothLog_legacy_empty);
