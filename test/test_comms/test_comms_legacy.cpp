@@ -160,6 +160,47 @@ static void test_sendPage(void)
   TEST_ASSERT_EQUAL_UINT8(0xC3U, serial.bytes[24]);
 }
 
+static void test_sendToothLog_legacy_full(void)
+{
+  LegacyTestStream<sizeof(toothHistory)> serial;
+  toothHistory[0] = 0xAABBCCDDUL;
+  toothHistory[1] = 0x12345678UL;
+  toothHistoryIndex = 2U;
+  currentStatus.isToothLog1Full = true;
+
+  Stream * const previousPrimarySerial = pPrimarySerial;
+  pPrimarySerial = &serial;
+  sendToothLog_legacy(1U);
+  pPrimarySerial = previousPrimarySerial;
+
+  TEST_ASSERT_EQUAL_UINT16(4U, serial.index);
+  TEST_ASSERT_EQUAL_UINT8(0x12U, serial.bytes[0]);
+  TEST_ASSERT_EQUAL_UINT8(0x34U, serial.bytes[1]);
+  TEST_ASSERT_EQUAL_UINT8(0x56U, serial.bytes[2]);
+  TEST_ASSERT_EQUAL_UINT8(0x78U, serial.bytes[3]);
+  TEST_ASSERT_FALSE(currentStatus.isToothLog1Full);
+  TEST_ASSERT_EQUAL_UINT16(0U, toothHistoryIndex);
+  TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
+}
+
+static void test_sendToothLog_legacy_empty(void)
+{
+  LegacyTestStream<sizeof(toothHistory)> serial;
+  currentStatus.isToothLog1Full = false;
+
+  Stream * const previousPrimarySerial = pPrimarySerial;
+  pPrimarySerial = &serial;
+  sendToothLog_legacy(0U);
+  pPrimarySerial = previousPrimarySerial;
+
+  TEST_ASSERT_EQUAL_UINT16(sizeof(toothHistory), serial.index);
+  for (uint16_t i = 0U; i < serial.index; ++i)
+  {
+    TEST_ASSERT_EQUAL_UINT8(0U, serial.bytes[i]);
+  }
+  TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
+}
+
 void testLegacyComms(void)
 {
   SET_UNITY_FILENAME()
@@ -167,5 +208,7 @@ void testLegacyComms(void)
     RUN_TEST(test_sendValuesLegacy);
     RUN_TEST(test_sendValues);
     RUN_TEST(test_sendPage);
+    RUN_TEST(test_sendToothLog_legacy_full);
+    RUN_TEST(test_sendToothLog_legacy_empty);
   }
 }
