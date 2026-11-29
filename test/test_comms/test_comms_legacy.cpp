@@ -25,6 +25,15 @@ public:
     return 1;
   }
 
+  size_t write(const uint8_t *buffer, size_t size) override
+  {
+    for (size_t i = 0U; i < size; ++i)
+    {
+      write(buffer[i]);
+    }
+    return size;
+  }
+
   int availableForWrite() override { return writable; }
   int available() override { return 0; }
   int read() override { return -1; }
