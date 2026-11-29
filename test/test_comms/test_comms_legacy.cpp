@@ -15,14 +15,17 @@ class LegacyTestStream : public Stream
 public:
   std::array<uint8_t, BufferSize> bytes;
   uint16_t index=0;
+  int writable=1024;
 
   size_t write(uint8_t value) override
   {
     bytes[index] = value;
     ++index;
+    if (writable > 0) { --writable; }
     return 1;
   }
 
+  int availableForWrite() override { return writable; }
   int available() override { return 0; }
   int read() override { return -1; }
   int peek() override { return -1; }
@@ -201,6 +204,69 @@ static void test_sendToothLog_legacy_empty(void)
   TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
 }
 
+static void test_sendCompositeLog_legacy_resume(void)
+{
+  LegacyTestStream<5U * TOOTH_LOG_SIZE> serial;
+  serial.writable = 5;
+  toothHistory[0] = 0x01020304UL;
+  toothHistory[1] = 0x11223344UL;
+  compositeLogHistory[0] = 0xA5U;
+  compositeLogHistory[1] = 0x5AU;
+  toothHistoryIndex = 2U;
+  currentStatus.isToothLog1Full = true;
+
+  Stream * const previousPrimarySerial = pPrimarySerial;
+  pPrimarySerial = &serial;
+  sendCompositeLog_legacy(0U);
+  const uint16_t partialWriteCount = serial.index;
+  const byte resumeOffset = logItemsTransmitted;
+  const SerialStatus partialStatus = serialStatusFlag;
+  const bool partialLogFull = currentStatus.isToothLog1Full;
+  const uint16_t partialToothHistoryIndex = toothHistoryIndex;
+
+  serial.writable = 5;
+  sendCompositeLog_legacy(resumeOffset);
+  pPrimarySerial = previousPrimarySerial;
+
+  TEST_ASSERT_EQUAL_UINT16(5U, partialWriteCount);
+  TEST_ASSERT_EQUAL(1U, resumeOffset);
+  TEST_ASSERT_EQUAL(SERIAL_TRANSMIT_COMPOSITE_INPROGRESS_LEGACY, partialStatus);
+  TEST_ASSERT_TRUE(partialLogFull);
+  TEST_ASSERT_EQUAL_UINT16(2U, partialToothHistoryIndex);
+  TEST_ASSERT_EQUAL_UINT16(10U, serial.index);
+  TEST_ASSERT_EQUAL_UINT8(0x01U, serial.bytes[0]);
+  TEST_ASSERT_EQUAL_UINT8(0x02U, serial.bytes[1]);
+  TEST_ASSERT_EQUAL_UINT8(0x03U, serial.bytes[2]);
+  TEST_ASSERT_EQUAL_UINT8(0x04U, serial.bytes[3]);
+  TEST_ASSERT_EQUAL_UINT8(0xA5U, serial.bytes[4]);
+  TEST_ASSERT_EQUAL_UINT8(0x11U, serial.bytes[5]);
+  TEST_ASSERT_EQUAL_UINT8(0x22U, serial.bytes[6]);
+  TEST_ASSERT_EQUAL_UINT8(0x33U, serial.bytes[7]);
+  TEST_ASSERT_EQUAL_UINT8(0x44U, serial.bytes[8]);
+  TEST_ASSERT_EQUAL_UINT8(0x5AU, serial.bytes[9]);
+  TEST_ASSERT_FALSE(currentStatus.isToothLog1Full);
+  TEST_ASSERT_EQUAL_UINT16(0U, toothHistoryIndex);
+  TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
+}
+
+static void test_sendCompositeLog_legacy_empty(void)
+{
+  LegacyTestStream<5U * TOOTH_LOG_SIZE> serial;
+  currentStatus.isToothLog1Full = false;
+
+  Stream * const previousPrimarySerial = pPrimarySerial;
+  pPrimarySerial = &serial;
+  sendCompositeLog_legacy(0U);
+  pPrimarySerial = previousPrimarySerial;
+
+  TEST_ASSERT_EQUAL_UINT16(5U * TOOTH_LOG_SIZE, serial.index);
+  for (uint16_t i = 0U; i < serial.index; ++i)
+  {
+    TEST_ASSERT_EQUAL_UINT8(0U, serial.bytes[i]);
+  }
+  TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
+}
+
 void testLegacyComms(void)
 {
   SET_UNITY_FILENAME()
@@ -210,5 +276,7 @@ void testLegacyComms(void)
     RUN_TEST(test_sendPage);
     RUN_TEST(test_sendToothLog_legacy_full);
     RUN_TEST(test_sendToothLog_legacy_empty);
+    RUN_TEST(test_sendCompositeLog_legacy_resume);
+    RUN_TEST(test_sendCompositeLog_legacy_empty);
   }
 }
