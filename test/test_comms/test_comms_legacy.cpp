@@ -1,5 +1,6 @@
 #include <array>
 #include "../test_utils.h"
+#include "comms.h"
 #include "comms_legacy.h"
 #include "globals.h"
 #include "statuses.h"
@@ -140,11 +141,31 @@ static void test_sendValues(void)
   TEST_ASSERT_FALSE(currentStatus.vssUiRefresh);
 }
 
+static void test_sendPage(void)
+{
+  configPage2.aseTaperTime = 0xA1U;
+  configPage2.aeColdPct = 0xB2U;
+  configPage2.reqFuel = 0xC3U;
+
+  LegacyTestStream<sizeof(configPage2)> serial;
+  Stream * const previousPrimarySerial = pPrimarySerial;
+  pPrimarySerial = &serial;
+  sendPage();
+  pPrimarySerial = previousPrimarySerial;
+
+  TEST_ASSERT_EQUAL_UINT16(sizeof(configPage2), serial.index);
+  TEST_ASSERT_EQUAL_MEMORY(&configPage2, serial.bytes.data(), sizeof(configPage2));
+  TEST_ASSERT_EQUAL_UINT8(0xA1U, serial.bytes[0]);
+  TEST_ASSERT_EQUAL_UINT8(0xB2U, serial.bytes[1]);
+  TEST_ASSERT_EQUAL_UINT8(0xC3U, serial.bytes[24]);
+}
+
 void testLegacyComms(void)
 {
   SET_UNITY_FILENAME()
   {
     RUN_TEST(test_sendValuesLegacy);
     RUN_TEST(test_sendValues);
+    RUN_TEST(test_sendPage);
   }
 }
