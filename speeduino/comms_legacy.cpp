@@ -595,6 +595,8 @@ void legacySerialCommand(void)
       }
       break;
 
+// LCOV_EXCL_START
+// Exclude debug helpers
     case 'Z': //Totally non-standard testing function. Will be removed once calibration testing is completed. This function takes 1.5kb of program space! :S
     #ifndef SMALL_FLASH_MODE
       primarySerial.println(F("Coolant"));
@@ -608,6 +610,7 @@ void legacySerialCommand(void)
       primarySerial.flush();
     #endif
       break;
+// LCOV_EXCL_STOP
 
     case 'z': //Send 256 tooth log entries to a terminal emulator
       sendToothLog_legacy(0); //Sends tooth log values as chars
@@ -621,7 +624,6 @@ void legacySerialCommand(void)
         serialStatusFlag = SERIAL_INACTIVE;
       }
       break;
-
 
 // LCOV_EXCL_START
 // Exclude debug helpers
@@ -656,13 +658,14 @@ void legacySerialCommand(void)
          "? - Displays this help page"
        ));
      #endif
+      break;
 // LCOV_EXCL_STOP
 
-      break;
-
+// LCOV_EXCL_START
     default:
       serialStatusFlag = SERIAL_INACTIVE;
       break;
+// LCOV_EXCL_STOP
   }
 }
 
@@ -777,9 +780,11 @@ void legacySerialHandler(byte cmd, Stream &targetPort, SerialStatus &targetStatu
       }
       break;
 
+    // LCOV_EXCL_START
     case 'Q': // send code version
       targetPort.print(F("speeduino 202504-dev"));
       break;
+    // LCOV_EXCL_STOP
 
     case 'r': //New format for the optimised OutputChannels
       targetStatusFlag = SERIAL_COMMAND_INPROGRESS_LEGACY;
@@ -809,9 +814,11 @@ void legacySerialHandler(byte cmd, Stream &targetPort, SerialStatus &targetStatu
       }
       break;
 
+    // LCOV_EXCL_START
     case 'S': // send code version
       targetPort.print(F("Speeduino 2025.04-dev"));
       break;
+    // LCOV_EXCL_STOP
   }
 }
 
