@@ -12,6 +12,8 @@
 extern void sendValuesLegacy(Stream &serial, const statuses &current);
 extern void sendToothLog_legacy(Stream &serial, byte startOffset);
 extern void sendCompositeLog_legacy(Stream &serial, byte startOffset);
+extern void sendPage(Stream &serial, uint8_t pageNum);
+
 template <uint16_t BufferSize>
 class LegacyTestStream : public Stream
 {
@@ -179,16 +181,12 @@ static void test_sendValues(void)
 
 static void test_sendPage(void)
 {
-  TEST_ASSERT_EQUAL(SERIAL_INACTIVE, selectPageOne());
   configPage2.aseTaperTime = 0xA1U;
   configPage2.aeColdPct = 0xB2U;
   configPage2.reqFuel = 0xC3U;
 
   LegacyTestStream<sizeof(configPage2)> serial;
-  Stream * const previousPrimarySerial = pPrimarySerial;
-  pPrimarySerial = &serial;
-  sendPage();
-  pPrimarySerial = previousPrimarySerial;
+  sendPage(serial, 1);
 
   TEST_ASSERT_EQUAL_UINT16(sizeof(configPage2), serial.index);
   TEST_ASSERT_EQUAL_MEMORY(&configPage2, serial.bytes.data(), sizeof(configPage2));

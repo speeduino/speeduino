@@ -189,6 +189,74 @@ TESTABLE_STATIC void sendValuesLegacy(Stream &serial, const statuses &current)
   }
 }
 
+namespace {
+
+  void send_raw_entity(Stream &serial, const page_iterator_t &iter)
+  {
+    serial.write((byte *)iter.entity.pRaw, iter.entity.size);
+  }
+
+  struct send_table_entity_visitor {
+      Stream &serial_;
+      send_table_entity_visitor(Stream &serial)
+      : serial_(serial)
+      {
+      }
+
+      template <typename TTable>
+      void visit(TTable &table) {
+        serial_.write(table.values.data(), table.values.size());
+        serial_.write(table.axisX.data(), table.axisX.size());
+        serial_.write(table.axisY.data(), table.axisY.size());
+      }
+  };
+  void send_table_entity(Stream &serial, const page_iterator_t &iter)
+  {
+    send_table_entity_visitor visitor(serial);
+    visitTable3d<send_table_entity_visitor, void>(*iter.entity.pTable, iter.entity.table_key, visitor);     
+  }
+
+  void send_entity(Stream &serial, const page_iterator_t &iter)
+  {
+    switch (iter.entity.type)
+    {
+    case EntityType::Raw:
+      return send_raw_entity(serial, iter);
+      break;
+
+    case EntityType::Table:
+      return send_table_entity(serial, iter);
+      break;
+    
+    case EntityType::NoEntity:
+      // No-op
+      break;
+
+    default:
+      abort();
+      break;
+    }
+  }
+}
+
+/** Pack the data within the current page (As set with the 'P' command) into a buffer and send it.
+ * 
+ * Creates a page iterator by @ref page_begin() (See: pages.cpp). Sends page given in @ref currentPage.
+ * 
+ * Note that some translation of the data is required to lay it out in the way Megasquirt / TunerStudio expect it.
+ * Data is sent in binary format, as defined by in each page in the speeduino.ini.
+ */
+TESTABLE_STATIC void sendPage(Stream &serial, uint8_t pageNum)
+{
+  page_iterator_t iter = page_begin(pageNum);
+
+  while (iter.entity.type!=EntityType::End)
+  {
+    send_entity(serial, iter);
+    iter = advance(iter);
+  }
+}
+
 /** Processes the incoming data on the serial buffer based on the command sent.
 Can be either data for a new command or a continuation of data for command that is already in progress:
 - cmdPending = If a command has started but is waiting on further data to complete
@@ -545,7 +613,7 @@ void legacySerialCommand(void)
       break;
 
     case 'V': // send VE table and constants in binary
-      sendPage();
+      sendPage(primarySerial, currentPage);
       break;
 
     case 'W': // receive new VE obr constant at 'W'+<offset>+<newbyte>
@@ -910,68 +978,6 @@ void sendValuesLegacy(void)
   sendValuesLegacy(primarySerial, currentStatus);
 }
 // LCOV_EXCL_STOP
-
-namespace {
-
-  void send_raw_entity(const page_iterator_t &iter)
-  {
-    primarySerial.write((byte *)iter.entity.pRaw, iter.entity.size);
-  }
-
-  struct send_table_entity_visitor {
-      template <typename TTable>
-      void visit(TTable &table) {
-        primarySerial.write(table.values.data(), table.values.size());
-        primarySerial.write(table.axisX.data(), table.axisX.size());
-        primarySerial.write(table.axisY.data(), table.axisY.size());
-      }
-  };
-  void send_table_entity(const page_iterator_t &iter)
-  {
-    send_table_entity_visitor visitor;
-    visitTable3d<send_table_entity_visitor, void>(*iter.entity.pTable, iter.entity.table_key, visitor);     
-  }
-
-  void send_entity(const page_iterator_t &iter)
-  {
-    switch (iter.entity.type)
-    {
-    case EntityType::Raw:
-      return send_raw_entity(iter);
-      break;
-
-    case EntityType::Table:
-      return send_table_entity(iter);
-      break;
-    
-    case EntityType::NoEntity:
-      // No-op
-      break;
-
-    default:
-      abort();
-      break;
-    }
-  }
-}
-
-/** Pack the data within the current page (As set with the 'P' command) into a buffer and send it.
- * 
- * Creates a page iterator by @ref page_begin() (See: pages.cpp). Sends page given in @ref currentPage.
- * 
- * Note that some translation of the data is required to lay it out in the way Megasquirt / TunerStudio expect it.
- * Data is sent in binary format, as defined by in each page in the speeduino.ini.
- */
-void sendPage(void)
-{
-  page_iterator_t iter = page_begin(currentPage);
-
-  while (iter.entity.type!=EntityType::End)
-  {
-    send_entity(iter);
-    iter = advance(iter);
-  }
-}
 
 // LCOV_EXCL_START
 // Exclude debug helpers
