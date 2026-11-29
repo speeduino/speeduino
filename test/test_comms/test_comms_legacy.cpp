@@ -10,7 +10,8 @@
 #include "page_crc.h"
 
 extern void sendValuesLegacy(Stream &serial, const statuses &current);
-
+extern void sendToothLog_legacy(Stream &serial, byte startOffset);
+extern void sendCompositeLog_legacy(Stream &serial, byte startOffset);
 template <uint16_t BufferSize>
 class LegacyTestStream : public Stream
 {
@@ -291,10 +292,7 @@ static void test_sendToothLog_legacy_full(void)
   toothHistoryIndex = 2U;
   currentStatus.isToothLog1Full = true;
 
-  Stream * const previousPrimarySerial = pPrimarySerial;
-  pPrimarySerial = &serial;
-  sendToothLog_legacy(1U);
-  pPrimarySerial = previousPrimarySerial;
+  sendToothLog_legacy(serial, 1U);
 
   TEST_ASSERT_EQUAL_UINT16(4U, serial.index);
   TEST_ASSERT_EQUAL_UINT8(0x12U, serial.bytes[0]);
@@ -311,10 +309,7 @@ static void test_sendToothLog_legacy_empty(void)
   LegacyTestStream<sizeof(toothHistory)> serial;
   currentStatus.isToothLog1Full = false;
 
-  Stream * const previousPrimarySerial = pPrimarySerial;
-  pPrimarySerial = &serial;
-  sendToothLog_legacy(0U);
-  pPrimarySerial = previousPrimarySerial;
+  sendToothLog_legacy(serial, 0U);
 
   TEST_ASSERT_EQUAL_UINT16(sizeof(toothHistory), serial.index);
   for (uint16_t i = 0U; i < serial.index; ++i)
@@ -335,9 +330,7 @@ static void test_sendCompositeLog_legacy_resume(void)
   toothHistoryIndex = 2U;
   currentStatus.isToothLog1Full = true;
 
-  Stream * const previousPrimarySerial = pPrimarySerial;
-  pPrimarySerial = &serial;
-  sendCompositeLog_legacy(0U);
+  sendCompositeLog_legacy(serial, 0U);
   const uint16_t partialWriteCount = serial.index;
   const byte resumeOffset = logItemsTransmitted;
   const SerialStatus partialStatus = serialStatusFlag;
@@ -345,8 +338,7 @@ static void test_sendCompositeLog_legacy_resume(void)
   const uint16_t partialToothHistoryIndex = toothHistoryIndex;
 
   serial.writable = 5;
-  sendCompositeLog_legacy(resumeOffset);
-  pPrimarySerial = previousPrimarySerial;
+  sendCompositeLog_legacy(serial, resumeOffset);
 
   TEST_ASSERT_EQUAL_UINT16(5U, partialWriteCount);
   TEST_ASSERT_EQUAL(1U, resumeOffset);
@@ -374,10 +366,7 @@ static void test_sendCompositeLog_legacy_empty(void)
   LegacyTestStream<5U * TOOTH_LOG_SIZE> serial;
   currentStatus.isToothLog1Full = false;
 
-  Stream * const previousPrimarySerial = pPrimarySerial;
-  pPrimarySerial = &serial;
-  sendCompositeLog_legacy(0U);
-  pPrimarySerial = previousPrimarySerial;
+  sendCompositeLog_legacy(serial, 0U);
 
   TEST_ASSERT_EQUAL_UINT16(5U * TOOTH_LOG_SIZE, serial.index);
   for (uint16_t i = 0U; i < serial.index; ++i)

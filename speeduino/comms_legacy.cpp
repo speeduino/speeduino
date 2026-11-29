@@ -1171,11 +1171,7 @@ void sendPageASCII(void)
 }
 // LCOV_EXCL_STOP
 
-/** Send 256 tooth log entries to primarySerial.
- * if useChar is true, the values are sent as chars to be printed out by a terminal emulator
- * if useChar is false, the values are sent as a 2 byte integer which is readable by TunerStudios tooth logger
-*/
-void sendToothLog_legacy(byte startOffset) /* Blocking */
+TESTABLE_STATIC void sendToothLog_legacy(Stream &serial, byte startOffset) /* Blocking */
 {
   //We need TOOTH_LOG_SIZE number of records to send to TunerStudio. If there aren't that many in the buffer then we just return and wait for the next call
   if (currentStatus.isToothLog1Full) //Sanity check. Flagging system means this should always be true
@@ -1183,10 +1179,10 @@ void sendToothLog_legacy(byte startOffset) /* Blocking */
       serialStatusFlag = SERIAL_TRANSMIT_TOOTH_INPROGRESS_LEGACY; 
       for (uint8_t x = startOffset; x < _countof(toothHistory); ++x)
       {
-        primarySerial.write(toothHistory[x] >> 24);
-        primarySerial.write(toothHistory[x] >> 16);
-        primarySerial.write(toothHistory[x] >> 8);
-        primarySerial.write(toothHistory[x]);
+        serial.write(toothHistory[x] >> 24);
+        serial.write(toothHistory[x] >> 16);
+        serial.write(toothHistory[x] >> 8);
+        serial.write(toothHistory[x]);
       }
       currentStatus.isToothLog1Full = false;
       serialStatusFlag = SERIAL_INACTIVE; 
@@ -1197,13 +1193,24 @@ void sendToothLog_legacy(byte startOffset) /* Blocking */
     //TunerStudio has timed out, send a LOG of all 0s
     for(uint16_t x = 0U; x < sizeof(toothHistory); ++x)
     {
-      primarySerial.write(static_cast<byte>(0x00)); //GCC9 fix
+      serial.write(static_cast<byte>(0x00)); //GCC9 fix
     }
     serialStatusFlag = SERIAL_INACTIVE; 
   } 
 }
 
-void sendCompositeLog_legacy(byte startOffset) /* Non-blocking */
+/** Send 256 tooth log entries to primarySerial.
+ * if useChar is true, the values are sent as chars to be printed out by a terminal emulator
+ * if useChar is false, the values are sent as a 2 byte integer which is readable by TunerStudios tooth logger
+*/
+// LCOV_EXCL_START
+void sendToothLog_legacy(byte startOffset) /* Blocking */
+{
+  sendToothLog_legacy(primarySerial, startOffset);
+}
+// LCOV_EXCL_STOP
+
+TESTABLE_STATIC void sendCompositeLog_legacy(Stream &serial, byte startOffset) /* Non-blocking */
 {
   if (currentStatus.isToothLog1Full) //Sanity check. Flagging system means this should always be true
   {
@@ -1212,7 +1219,7 @@ void sendCompositeLog_legacy(byte startOffset) /* Non-blocking */
       for (uint8_t x = startOffset; x < _countof(toothHistory); ++x)
       {
         //Check whether the tx buffer still has space
-        if(primarySerial.availableForWrite() < 4) 
+        if(serial.availableForWrite() < 4) 
         { 
           //tx buffer is full. Store the current state so it can be resumed later
           logItemsTransmitted = x;
@@ -1221,12 +1228,12 @@ void sendCompositeLog_legacy(byte startOffset) /* Non-blocking */
 
         uint32_t inProgressCompositeTime = toothHistory[x]; //This combined runtime (in us) that the log was going for by this record)
         
-        primarySerial.write(inProgressCompositeTime >> 24);
-        primarySerial.write(inProgressCompositeTime >> 16);
-        primarySerial.write(inProgressCompositeTime >> 8);
-        primarySerial.write(inProgressCompositeTime);
+        serial.write(inProgressCompositeTime >> 24);
+        serial.write(inProgressCompositeTime >> 16);
+        serial.write(inProgressCompositeTime >> 8);
+        serial.write(inProgressCompositeTime);
 
-        primarySerial.write(compositeLogHistory[x]); //The status byte (Indicates the trigger edge, whether it was a pri/sec pulse, the sync status)
+        serial.write(compositeLogHistory[x]); //The status byte (Indicates the trigger edge, whether it was a pri/sec pulse, the sync status)
       }
       currentStatus.isToothLog1Full = false;
       toothHistoryIndex = 0;
@@ -1237,17 +1244,26 @@ void sendCompositeLog_legacy(byte startOffset) /* Non-blocking */
     //TunerStudio has timed out, send a LOG of all 0s
     for(uint16_t x = 0U; x < (5U*_countof(toothHistory)); ++x)
     {
-      primarySerial.write(static_cast<byte>(0x00)); //GCC9 fix
+      serial.write(static_cast<byte>(0x00)); //GCC9 fix
     }
     serialStatusFlag = SERIAL_INACTIVE; 
   } 
 }
 
+// LCOV_EXCL_START
+void sendCompositeLog_legacy(byte startOffset) /* Non-blocking */
+{
+  sendCompositeLog_legacy(primarySerial, startOffset);
+}
+// LCOV_EXCL_STOP
+
+// LCOV_EXCL_START
 void testComm(void)
 {
   primarySerial.write(1);
   return;
 }
+// LCOV_EXCL_STOP
 
 #if defined(CORE_AVR)
 #pragma GCC pop_options
