@@ -4,8 +4,10 @@
 void runAllTests(void)
 {
   extern void testLegacyComms(void);
+  extern void testComms(void);
 
   testLegacyComms();
+  testComms();
 }
 
 TEST_HARNESS(runAllTests)

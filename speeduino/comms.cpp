@@ -41,10 +41,10 @@ A full copy of the license may be found in the projects root directory
 void processSerialCommand(void);
 
 /** @brief Should be called when ::serialStatusFlag == SERIAL_TRANSMIT_TOOTH_INPROGRESS, */
-static void sendToothLog(Stream &serial);
+TESTABLE_STATIC void sendToothLog(Stream &serial);
 
 /** @brief Should be called when ::serialStatusFlag == LOG_SEND_COMPOSITE */
-static void sendCompositeLog(Stream &serial);
+TESTABLE_STATIC void sendCompositeLog(Stream &serial);
 
 /// @defgroup group-serial-return-codes Serial return codes sent to TS
 /// @{
@@ -1120,7 +1120,7 @@ void processSerialCommand(void)
 /** 
  * 
 */
-static void sendToothLog(Stream &serial)
+TESTABLE_STATIC void sendToothLog(Stream &serial)
 {
   //We need TOOTH_LOG_SIZE number of records to send to TunerStudio. If there aren't that many in the buffer then we just return and wait for the next call
   if (currentStatus.isToothLog1Full == false) 
@@ -1169,7 +1169,7 @@ static void sendToothLog(Stream &serial)
   (void)serialWrite(serial, CRC32_val);
 }
 
-static void sendCompositeLog(Stream &serial)
+TESTABLE_STATIC void sendCompositeLog(Stream &serial)
 {
   if ( currentStatus.isToothLog1Full == false )
   {
