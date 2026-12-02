@@ -78,7 +78,6 @@ void legacySerialHandler(byte cmd, Stream &targetPort, SerialStatus &targetStatu
 void sendValues(uint16_t offset, uint16_t packetLength, byte cmd, Stream &targetPort, SerialStatus &targetStatusFlag);
 void sendValues(uint16_t offset, uint16_t packetLength, byte cmd, Stream &targetPort, SerialStatus &targetStatusFlag, uint8_t (*logFunction)(uint16_t));
 void sendValuesLegacy(void);
-void sendPage(void);
 void sendPageASCII(void);
 void testComm(void);
 void sendToothLog_legacy(byte startOffset);
