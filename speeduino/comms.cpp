@@ -157,7 +157,10 @@ void writeByteReliableBlocking(Stream &serial, byte value)
   // Some platforms (I'm looking at you Teensy 3.5) do not mimic the Arduino 1.0
   // contract which synchronously blocks. 
   // https://github.com/PaulStoffregen/cores/blob/master/teensy3/usb_primarySerial.c#L215
+  // LCOV_EXCL_BR_START
+  // Impossible to test?
   while (!serial.availableForWrite()) { /* Wait for the buffer to free up space */ }
+  // LCOV_EXCL_BR_STOP
   serial.write(value);
 }
 
