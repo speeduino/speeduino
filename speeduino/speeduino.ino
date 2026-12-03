@@ -223,7 +223,7 @@ BEGIN_LTO_ALWAYS_INLINE(void) loop(void)
       currentStatus.startRevolutions = 0;
       resetMAPcycleAndEvent();
       currentStatus.rpmDOT = 0;
-      initialiseCorrections();
+      resetCorrections(); //Not initialiseCorrections(): that also seeds battery10, discarding the battery reading
       ignitionCount = 0;
       if (configPage6.iacPWMrun == false) { disableIdle(); } //Turn off the idle PWM
       currentStatus.wueIsActive = false; //Same as above except for WUE

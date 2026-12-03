@@ -6,6 +6,7 @@ All functions in the gamma file return
 #define CORRECTIONS_H
 
 void initialiseCorrections(void);
+void resetCorrections(void);
 uint16_t correctionsFuel(void);
 uint8_t calculateAfrTarget(table3d16RpmLoad &afrLookUpTable, const statuses &current, const config2 &page2, const config6 &page6);
 
