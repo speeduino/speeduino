@@ -79,9 +79,10 @@ static void setEgoPidTunings(const config6 &page6) {
   egoPID.setTunings(PidTuningParameters(page6.egoKP, page6.egoKI, page6.egoKD) * -1); 
 }
 
-/** Initialise instances and vars related to corrections (at ECU boot-up).
+/** Reset the corrections to their defaults. Called at ECU boot-up (from initialiseCorrections()) and
+ * from the main loop while the engine is stopped.
  */
-void initialiseCorrections(void)
+void resetCorrections(void)
 {
   setEgoPidTunings(configPage6);
   egoPID.resetIntegral(currentStatus.O2);
@@ -100,6 +101,13 @@ void initialiseCorrections(void)
   currentStatus.knockCount = 1;
   knockLastRecoveryStep = 0;
   knockStartTime = 0;
+}
+
+/** Initialise instances and vars related to corrections (at ECU boot-up).
+ */
+void initialiseCorrections(void)
+{
+  resetCorrections();
   currentStatus.battery10 = 125; //Set battery voltage to sensible value for dwell correction for "flying start" (else ignition gets spurious pulses after boot)  
 }
 

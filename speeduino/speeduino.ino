@@ -72,6 +72,12 @@ constexpr table2D_u8_u8_10 idleTargetTable(&configPage6.iacBins, &configPage6.ia
 
 static uint16_t mainLoopCount = 0;
 
+// Battery reading from before any switch to vehicle power. It takes the current reading whenever that is
+// under 5.5V or over 7V and is held in between: the reading is filtered and climbs over several reads, so
+// the previous loop pass alone can never span the step from USB power to 12V.
+// No initializer is needed: the boot-time battery value is copied in on the first pass.
+static uint8_t heldBatteryVoltage;
+
 void setup(void)
 {
   currentStatus.initialisationComplete = false; //Tracks whether the initialiseAll() function has run completely
@@ -107,6 +113,12 @@ static inline bool haveSwitchedToBatteryPower(uint8_t originalBatteryVoltage, co
       && (current.battery10 > 70)
       && (current.RPM == 0U)
       ;
+}
+
+// Keeps heldBatteryVoltage current. Not inlined so that the main loop is left as it is.
+__attribute__((noinline)) static void rememberBatteryVoltage(void)
+{
+  if( (currentStatus.battery10 < 55U) || (currentStatus.battery10 > 70U) ) { heldBatteryVoltage = currentStatus.battery10; }
 }
 
 // The following is a check for if the voltage has jumped up from under 5.5v to over 7v.
@@ -170,7 +182,8 @@ static void updateTimingTracking(void)
  */
 BEGIN_LTO_ALWAYS_INLINE(void) loop(void)
 {
-  uint8_t originalBatteryVoltage = currentStatus.battery10;
+  rememberBatteryVoltage();
+  uint8_t originalBatteryVoltage = heldBatteryVoltage;
     
       currentStatus.LOOP_TIMER = getAndClearTimerMask();
       updateTimingTracking();
@@ -223,7 +236,7 @@ BEGIN_LTO_ALWAYS_INLINE(void) loop(void)
       currentStatus.startRevolutions = 0;
       resetMAPcycleAndEvent();
       currentStatus.rpmDOT = 0;
-      initialiseCorrections();
+      resetCorrections(); //Not initialiseCorrections(): that also seeds battery10, discarding the battery reading
       ignitionCount = 0;
       if (configPage6.iacPWMrun == false) { disableIdle(); } //Turn off the idle PWM
       currentStatus.wueIsActive = false; //Same as above except for WUE
