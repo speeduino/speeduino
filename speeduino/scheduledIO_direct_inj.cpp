@@ -1,5 +1,5 @@
 #include "scheduledIO_direct_inj.h"
-#include "board_definition.h"
+#include "src/hal/board_definition.h"
 #include "src/pins/fastOutputPin.h"
 #include "preprocessor.h"
 #include "unit_testing.h"

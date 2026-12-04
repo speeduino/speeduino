@@ -22,7 +22,7 @@ A full copy of the license may be found in the projects root directory
 #include "sensors_map_structs.h"
 #include "units.h"
 #include "atomic.h"
-#include "board_definition.h"
+#include "src/hal/board_definition.h"
 #include "preprocessor.h"
 #include "src/utils/static_for.hpp"
 #include "decoders.h"

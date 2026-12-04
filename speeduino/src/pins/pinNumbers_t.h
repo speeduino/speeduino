@@ -1,10 +1,10 @@
 #pragma once
 
 #include <stdint.h>
-#include "../utils/nominmax.h"
+#include "src/utils/nominmax.h"
 #include <array>
-#include "../../board_definition.h"
-#include "../../config_pages.h"
+#include "src/hal/board_definition.h"
+#include "config_pages.h"
 
 /** @brief An array of pin numbers */
 template <uint8_t N, typename base_type = std::array<uint8_t, N>>

@@ -1,7 +1,7 @@
 #include "pinMapping.h"
-#include "../../board_definition.h"
-#include "../../preprocessor.h"
-#include "../../unit_testing.h"
+#include "src/hal/board_definition.h"
+#include "preprocessor.h"
+#include "unit_testing.h"
 
 #pragma GCC optimize("Os")
 

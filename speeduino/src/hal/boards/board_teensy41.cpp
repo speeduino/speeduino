@@ -1,4 +1,4 @@
-#include "board_definition.h"
+#include "src/hal/board_definition.h"
 
 #if defined(CORE_TEENSY) && defined(__IMXRT1062__)
 #include <EEPROM.h>

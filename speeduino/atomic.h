@@ -2,7 +2,7 @@
 
 #include "src/utils/nominmax.h"
 #include <tuple>
-#include "board_definition.h"
+#include "src/hal/board_definition.h"
 
 #if !defined(ATOMIC)
 
