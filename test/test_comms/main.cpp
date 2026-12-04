@@ -5,9 +5,11 @@ void runAllTests(void)
 {
   extern void testLegacyComms(void);
   extern void testComms(void);
+  extern void testSerialReceive(void);
 
   testLegacyComms();
   testComms();
+  testSerialReceive();
 }
 
 TEST_HARNESS(runAllTests)

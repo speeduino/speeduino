@@ -1,5 +1,3 @@
-#include "../test_harness_device.h"
-#include "../test_harness_native.h"
 #include "../test_utils.h"
 #include "globals.h"
 #include "comms.h"
@@ -168,8 +166,10 @@ static void test_serial_receive_requires_native(void)
 }
 #endif
 
-void runAllTests(void)
+void testSerialReceive(void)
 {
+  SET_UNITY_FILENAME()
+  {
 #if defined(NATIVE_BOARD)
     RUN_TEST_P(test_empty_frame);
     RUN_TEST_P(test_capacity_boundary);
@@ -183,5 +183,5 @@ void runAllTests(void)
 #else
     RUN_TEST_P(test_serial_receive_requires_native);
 #endif
+  }
 }
-TEST_HARNESS(runAllTests)
