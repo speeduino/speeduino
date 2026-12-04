@@ -45,10 +45,10 @@ static void test_sendValuesLegacy(void)
   current.battery10 = 145U;
   current.O2 = 128U;
   current.O2_2 = 129U;
-  current.egoCorrection = 105U;
-  current.iatCorrection = 110U;
-  current.wueCorrection = 115U;
-  current.corrections = 98U;
+  current.fuelCorrections.closedLoopAFR = 105U;
+  current.fuelCorrections.iat = 110U;
+  current.fuelCorrections.wue = 115U;
+  current.totalFuelCorrectionPct = 98U;
   current.VE = 82U;
   current.VE2 = 83U;
   current.tpsDOT = -123;
