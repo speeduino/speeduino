@@ -5,7 +5,7 @@
 #include "maths.h"
 #include "preprocessor.h"
 #include "units.h"
-#include "board_definition.h" 
+#include "src/hal/board_definition.h" 
 #include "decoder_init.h"
 #include "scheduledIO_inj.h"
 #include "resetControl.h"

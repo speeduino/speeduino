@@ -2,7 +2,7 @@
 #define MC33810_H
 
 #include "config_pages.h"
-#include "board_definition.h"
+#include "src/hal/board_definition.h"
 #include "src/pins/pinNumbers_t.h"
 
 #if defined(MC33810_SUPPORT)
