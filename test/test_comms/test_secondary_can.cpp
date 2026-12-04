@@ -1,5 +1,3 @@
-#include "../test_harness_device.h"
-#include "../test_harness_native.h"
 #include "../test_utils.h"
 #include "globals.h"
 #include "comms.h"
@@ -128,8 +126,10 @@ static void test_dispatch_fragmented_and_consecutive_replies(void)
 }
 #endif
 
-void runAllTests(void)
+void testSecondaryCan(void)
 {
+  SET_UNITY_FILENAME()
+  {
     RUN_TEST_P(test_fragmented_success);
     RUN_TEST_P(test_short_failure);
     RUN_TEST_P(test_invalid_channel_consumes_reply);
@@ -137,5 +137,5 @@ void runAllTests(void)
 #if defined(NATIVE_BOARD)
     RUN_TEST_P(test_dispatch_fragmented_and_consecutive_replies);
 #endif
+  }
 }
-TEST_HARNESS(runAllTests)
