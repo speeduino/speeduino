@@ -17,7 +17,7 @@
 #include "src/controllers/idle/idle.h"
 #include "table2d.h"
 #include "acc_mc33810.h"
-#include "board_definition.h"
+#include "src/hal/board_definition.h"
 #include "pages.h"
 #ifdef SD_LOGGING
   #include "SD_logger.h"
