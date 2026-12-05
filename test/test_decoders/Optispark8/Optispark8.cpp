@@ -65,7 +65,7 @@ static void test_startup_phase_rpm_polarity(void)
           if (decoder.getStatus().syncStatus == SyncStatus::Full)
           {
             expectPhase(decoder, index);
-            TEST_ASSERT_UINT16_WITHIN(rpm / 100U + 1U, rpm, decoder.getRPM());
+            TEST_ASSERT_UINT16_WITHIN(rpm / 100U + 1U, rpm, RpmFromRevolutionTimeUs(decoder.getRevolutionTime()));
           }
         }
         TEST_ASSERT_EQUAL_UINT16(0, currentStatus.syncLossCounter);
@@ -85,7 +85,7 @@ static void test_reverse_and_equal_width_rejected(void)
       now += (uint32_t)gapBefore((index + 1U) % 16U) * 100U;
       processOptispark8Edge(now, (index & 1U) != 0U); // Reverse motion swaps edge polarity.
       TEST_ASSERT_EQUAL(SyncStatus::None, decoder.getStatus().syncStatus);
-      TEST_ASSERT_EQUAL_UINT16(0, decoder.getRPM());
+      TEST_ASSERT_EQUAL_UINT32(0, decoder.getRevolutionTime());
     }
   }
   const auto decoder = prepare();
@@ -107,7 +107,7 @@ static void test_missing_pulse_and_recovery(void)
     if (index == 6U)
     {
       TEST_ASSERT_EQUAL(SyncStatus::None, decoder.getStatus().syncStatus);
-      TEST_ASSERT_EQUAL_UINT16(0, decoder.getRPM());
+      TEST_ASSERT_EQUAL_UINT32(0, decoder.getRevolutionTime());
       TEST_ASSERT_EQUAL_UINT32(0, currentStatus.startRevolutions);
     }
   }
@@ -135,7 +135,7 @@ static void test_stop_reset_and_restart(void)
   TEST_ASSERT_FALSE(decoder.isEngineRunning(now + 500001UL));
   feed(0, 600000UL); // Timeout must clear old history even before main-loop reset.
   TEST_ASSERT_EQUAL(SyncStatus::None, decoder.getStatus().syncStatus);
-  TEST_ASSERT_EQUAL_UINT16(0, decoder.getRPM());
+  TEST_ASSERT_EQUAL_UINT32(0, decoder.getRevolutionTime());
   runCycles(decoder, 3);
   decoder.reset();
   TEST_ASSERT_EQUAL(SyncStatus::None, decoder.getStatus().syncStatus);
@@ -154,7 +154,7 @@ static void test_micros_wrap_and_zero_timestamp(void)
   expectPhase(decoder, 15);
   runCycles(decoder, 3);
   TEST_ASSERT_EQUAL_UINT16(0, currentStatus.syncLossCounter);
-  TEST_ASSERT_UINT16_WITHIN(1, 1667, decoder.getRPM());
+  TEST_ASSERT_EQUAL_UINT32(36000U, decoder.getRevolutionTime());
 }
 
 static void test_acceleration_and_jitter(void)

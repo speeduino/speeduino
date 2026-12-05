@@ -16,11 +16,17 @@ struct interrupt_t
   /** @brief The edge type for the interrupt. E.g. RISING, FALLING, CHANGE */
   uint8_t edge = TRIGGER_EDGE_NONE;
 
-  interrupt_t() = default;
-  interrupt_t(callback_t _callback, uint8_t _edge)
+  constexpr interrupt_t() = default;
+  constexpr interrupt_t(callback_t _callback, uint8_t _edge)
   : callback(_callback)
   , edge(_edge)
   {
+  }
+
+  bool isSetup(void) const 
+  {
+    return edge!=TRIGGER_EDGE_NONE 
+        && callback!=nullptr;
   }
 
   /** @brief Attach the interrupt to a pin */
@@ -39,8 +45,7 @@ struct interrupt_t
   /** @brief Is the interrupt configured correctly? */
   bool isValid(void) const
   {
-    return edge!=TRIGGER_EDGE_NONE 
-        && callback!=nullptr
+    return isSetup()
         && _pin.isValid();
   }
 
@@ -67,24 +72,15 @@ enum class SyncStatus : uint8_t {
 
 /** @brief Current decoder status */
 struct decoder_status_t {
-  bool validTrigger; ///> Is set true when the last trigger (Primary or secondary) was valid (ie passed filters)
-  bool toothAngleIsCorrect; ///> Whether or not the triggerToothAngle variable is currently accurate. Some patterns have times when the triggerToothAngle variable cannot be accurately set.ly set.
-  SyncStatus syncStatus; ///> Current sync status (none/partial/full)
+  bool validTrigger = false; ///> Is set true when the last trigger (Primary or secondary) was valid (ie passed filters)
+  bool toothAngleIsCorrect = false; ///> Whether or not the triggerToothAngle variable is currently accurate. Some patterns have times when the triggerToothAngle variable cannot be accurately set.ly set.
+  SyncStatus syncStatus = SyncStatus::None; ///> Current sync status (none/partial/full)
 };
 
-
 struct decoder_features_t {
-  bool supports2ndDeriv : 1; ///> The use of the 2nd derivative calculation is limited to certain decoders. 
   bool supportsSequential : 1; ///> Whether or not the decoder supports sequential operation
   bool hasFixedCrankingTiming : 1; ///> Whether or not the decoder supports fixed cranking timing
   bool supportsPerToothIgnition : 1; ///> Whether or not the decoder supports per-tooth ignition
-
-  decoder_features_t(void)
-    : supports2ndDeriv(false)
-    , supportsSequential(false)
-    , hasFixedCrankingTiming(false)
-    , supportsPerToothIgnition(false)
-  {}
 };
 
 /** @brief This structure represents a decoder configuration 
@@ -101,9 +97,18 @@ struct decoder_t
   interrupt_t tertiary;
 
   /// @{
-  /** @brief The function to get the RPM */
-  using getRPM_t = uint16_t(*)(void);
-  getRPM_t getRPM;
+  /**
+   * @brief The function to get the current crank revolution time
+   * 
+   * This is the time in µS that one crank revolution would take at the current speed,
+   * as measured by the decoder. RPM is derived from this (see statuses::setRevolutionTime()).
+   * 
+   * @return The revolution time in µS, or 0 if the engine speed is unknown (E.g. no sync). If the decoder
+   * can't take a new measurement (E.g. no tooth history yet), it can return the current
+   * statuses::revolutionTime to keep the last known speed.
+   */
+  using getRevolutionTime_t = uint32_t(*)(void);
+  getRevolutionTime_t getRevolutionTime;
   /// @}
 
   /// @{

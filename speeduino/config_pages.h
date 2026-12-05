@@ -153,6 +153,10 @@ constexpr uint8_t BOOST_BY_GEAR_OFF      = 0U;
 constexpr uint8_t BOOST_BY_GEAR_PERCENT  = 1U;
 constexpr uint8_t BOOST_BY_GEAR_CONSTANT = 2U;
 
+constexpr uint8_t FANMODE_OFF   = 0U;
+constexpr uint8_t FANMODE_ONOFF = 1U;
+constexpr uint8_t FANMODE_PWM   = 2U;
+
 enum MAPSamplingMethod {
   MAPSamplingInstantaneous = 0, 
   MAPSamplingCycleAverage = 1, 
@@ -445,6 +449,11 @@ struct config4 : public config_page_t {
   byte vvtDelay;
 
 } __attribute__((packed,aligned(__alignof__(uint16_t)))); //The 32 bit systems require all structs to be fully packed, aligned to their largest member type 
+
+constexpr uint8_t TRIGGER_FILTER_OFF        = 0;
+constexpr uint8_t TRIGGER_FILTER_LITE       = 1;
+constexpr uint8_t TRIGGER_FILTER_MEDIUM     = 2;
+constexpr uint8_t TRIGGER_FILTER_AGGRESSIVE = 3;
 
 /** Page 6 of the config - mostly variables that are required for AFR targets and closed loop.
 See the ini file for further reference.

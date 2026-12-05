@@ -51,6 +51,8 @@ static bool isMap(void) {
 #pragma GCC optimize ("Os") 
 #endif
 
+// LCOV_EXCL_START
+// Exclude debug helpers
 template <typename axis_t, typename value_t, uint8_t sizeT>
 static void print2dTable(Stream &serial, axis_t (&axis)[sizeT], value_t (&values)[sizeT]) {
   for (uint8_t x = 0U; x < sizeT; ++x)
@@ -60,69 +62,258 @@ static void print2dTable(Stream &serial, axis_t (&axis)[sizeT], value_t (&values
     serial.println(values[x]);
   }
 }
+// LCOV_EXCL_STOP
 
-/** Processes the incoming data on the serial buffer based on the command sent.
-Can be either data for a new command or a continuation of data for command that is already in progress:
-- cmdPending = If a command has started but is waiting on further data to complete
-- chunkPending = Specifically for the new receive value method where TS will send a known number of contiguous bytes to be written to a table
-
-Commands are single byte (letter symbol) commands.
-*/
-void legacySerialCommand(void)
+TESTABLE_STATIC void sendValuesLegacy(Stream &serial, const statuses &current)
 {
-  serialReceiveStartTime = millis();
-  if ( serialStatusFlag == SERIAL_INACTIVE )  { currentCommand = primarySerial.read(); }
+  uint16_t temp;
+  int bytestosend = 114;
 
-  switch (currentCommand)
+  bytestosend -= serial.write(current.secl>>8);
+  bytestosend -= serial.write(current.secl);
+  bytestosend -= serial.write(fuelSchedule1.pw>>8);
+  bytestosend -= serial.write(fuelSchedule1.pw);
+  bytestosend -= serial.write(fuelSchedule2.pw>>8);
+  bytestosend -= serial.write(fuelSchedule2.pw);
+  bytestosend -= serial.write(current.RPM>>8);
+  bytestosend -= serial.write(current.RPM);
+
+  temp = current.advance * 10;
+  bytestosend -= serial.write(temp>>8);
+  bytestosend -= serial.write(temp);
+
+  bytestosend -= serial.write(current.nSquirts);
+  bytestosend -= serial.write(buildEngineStatus(current));
+  bytestosend -= serial.write(current.afrTarget);
+  bytestosend -= serial.write(current.afrTarget); // send twice so afrtgt1 == afrtgt2
+  bytestosend -= serial.write(99); // send dummy data as we don't have wbo2_en1
+  bytestosend -= serial.write(99); // send dummy data as we don't have wbo2_en2
+
+  temp = current.baro * 10;
+  bytestosend -= serial.write(temp>>8);
+  bytestosend -= serial.write(temp);
+
+  temp = current.MAP * 10;
+  bytestosend -= serial.write(temp>>8);
+  bytestosend -= serial.write(temp);
+
+  temp = current.IAT * 10;
+  bytestosend -= serial.write(temp>>8);
+  bytestosend -= serial.write(temp);
+
+  temp = current.coolant * 10;
+  bytestosend -= serial.write(temp>>8);
+  bytestosend -= serial.write(temp);
+
+  temp = current.TPS * 10;
+  bytestosend -= serial.write(temp>>8);
+  bytestosend -= serial.write(temp);
+
+  bytestosend -= serial.write(current.battery10>>8);
+  bytestosend -= serial.write(current.battery10);
+  bytestosend -= serial.write(current.O2>>8);
+  bytestosend -= serial.write(current.O2);
+  bytestosend -= serial.write(current.O2_2>>8);
+  bytestosend -= serial.write(current.O2_2);
+
+  bytestosend -= serial.write(99); // knock
+  bytestosend -= serial.write(99); // knock
+
+  temp = current.egoCorrection * 10;
+  bytestosend -= serial.write(temp>>8); // egocor1
+  bytestosend -= serial.write(temp); // egocor1
+  bytestosend -= serial.write(temp>>8); // egocor2
+  bytestosend -= serial.write(temp); // egocor2
+
+  temp = current.iatCorrection * 10;
+  bytestosend -= serial.write(temp>>8); // aircor
+  bytestosend -= serial.write(temp); // aircor
+
+  temp = current.wueCorrection * 10;
+  bytestosend -= serial.write(temp>>8); // warmcor
+  bytestosend -= serial.write(temp); // warmcor
+
+  bytestosend -= serial.write(99); // accelEnrich
+  bytestosend -= serial.write(99); // accelEnrich
+  bytestosend -= serial.write(99); // tpsFuelCut
+  bytestosend -= serial.write(99); // tpsFuelCut
+  bytestosend -= serial.write(99); // baroCorrection
+  bytestosend -= serial.write(99); // baroCorrection
+
+  temp = current.corrections * 10;
+  bytestosend -= serial.write(temp>>8); // gammaEnrich
+  bytestosend -= serial.write(temp); // gammaEnrich
+
+  temp = current.VE * 10;
+  bytestosend -= serial.write(temp>>8); // ve1
+  bytestosend -= serial.write(temp); // ve1
+  temp = current.VE2 * 10;
+  bytestosend -= serial.write(temp>>8); // ve2
+  bytestosend -= serial.write(temp); // ve2
+
+  bytestosend -= serial.write(99); // iacstep
+  bytestosend -= serial.write(99); // iacstep
+  bytestosend -= serial.write(99); // cold_adv_deg
+  bytestosend -= serial.write(99); // cold_adv_deg
+
+  temp = current.tpsDOT;
+  bytestosend -= serial.write(temp>>8); // TPSdot
+  bytestosend -= serial.write(temp); // TPSdot
+
+  temp = current.mapDOT;
+  bytestosend -= serial.write(temp >> 8); // MAPdot
+  bytestosend -= serial.write(temp); // MAPdot
+
+  temp = current.dwell * 10U;
+  bytestosend -= serial.write(temp>>8); // dwell
+  bytestosend -= serial.write(temp); // dwell
+
+  bytestosend -= serial.write(99); // MAF
+  bytestosend -= serial.write(99); // MAF
+  bytestosend -= serial.write(current.fuelLoad*10); // fuelload
+  bytestosend -= serial.write(99); // fuelcor
+  bytestosend -= serial.write(99); // fuelcor
+  bytestosend -= serial.write(99); // portStatus
+
+  temp = current.advance1 * 10;
+  bytestosend -= serial.write(temp>>8);
+  bytestosend -= serial.write(temp);
+  temp = current.advance2 * 10;
+  bytestosend -= serial.write(temp>>8);
+  bytestosend -= serial.write(temp);
+
+  for(int i = 0; i < bytestosend; i++)
   {
+    // send dummy data to fill remote's buffer
+    serial.write(99);
+  }
+}
 
+namespace {
+
+  void send_raw_entity(Stream &serial, const page_iterator_t &iter)
+  {
+    serial.write((byte *)iter.entity.pRaw, iter.entity.size);
+  }
+
+  struct send_table_entity_visitor {
+      Stream &serial_;
+      send_table_entity_visitor(Stream &serial)
+      : serial_(serial)
+      {
+      }
+
+      template <typename TTable>
+      void visit(TTable &table) {
+        serial_.write(table.values.data(), table.values.size());
+        serial_.write(table.axisX.data(), table.axisX.size());
+        serial_.write(table.axisY.data(), table.axisY.size());
+      }
+  };
+  void send_table_entity(Stream &serial, const page_iterator_t &iter)
+  {
+    send_table_entity_visitor visitor(serial);
+    visitTable3d<send_table_entity_visitor, void>(*iter.entity.pTable, iter.entity.table_key, visitor);     
+  }
+
+  void send_entity(Stream &serial, const page_iterator_t &iter)
+  {
+    switch (iter.entity.type)
+    {
+    case EntityType::Raw:
+      return send_raw_entity(serial, iter);
+      break;
+
+    case EntityType::Table:
+      return send_table_entity(serial, iter);
+      break;
+    
+    // LCOV_EXCL_START
+    case EntityType::NoEntity:
+      // No-op
+      break;
+    // LCOV_EXCL_STOP
+
+    // LCOV_EXCL_START
+    default:
+      abort();
+      break;
+    // LCOV_EXCL_STOP
+    }
+  }
+}
+
+/** Pack the data within the current page (As set with the 'P' command) into a buffer and send it.
+ * 
+ * Creates a page iterator by @ref page_begin() (See: pages.cpp). Sends page given in @ref currentPage.
+ * 
+ * Note that some translation of the data is required to lay it out in the way Megasquirt / TunerStudio expect it.
+ * Data is sent in binary format, as defined by in each page in the speeduino.ini.
+ */
+TESTABLE_STATIC void sendPage(Stream &serial, uint8_t pageNum)
+{
+  page_iterator_t iter = page_begin(pageNum);
+
+  while (iter.entity.type!=EntityType::End)
+  {
+    send_entity(serial, iter);
+    iter = advance(iter);
+  }
+}
+
+TESTABLE_STATIC void legacySerialCommand(char cmd, Stream &serial)
+{
+  switch (cmd)
+  {
     case 'a':
       serialStatusFlag = SERIAL_COMMAND_INPROGRESS_LEGACY;
-      if (primarySerial.available() >= 2)
+      if (serial.available() >= 2)
       {
-        primarySerial.read(); //Ignore the first value, it's always 0
-        primarySerial.read(); //Ignore the second value, it's always 6
-        sendValuesLegacy();
+        serial.read(); //Ignore the first value, it's always 0
+        serial.read(); //Ignore the second value, it's always 6
+        sendValuesLegacy(serial, currentStatus);
         serialStatusFlag = SERIAL_INACTIVE;
       }
       break;
 
     case 'A': // send x bytes of realtime values
-      sendValues(0, LOG_ENTRY_SIZE, 0x31, primarySerial, serialStatusFlag);   //send values to serial0
+      sendValues(0, LOG_ENTRY_SIZE, 0x31, serial, serialStatusFlag);   //send values to serial0
       firstCommsRequest = false;
       break;
 
     case 'b': // Note this is now deprecated. No EEPROM burn will take place in legacy mode
-      legacySerialHandler(currentCommand, Serial, serialStatusFlag);
+      legacySerialHandler(cmd, serial, serialStatusFlag);
       break;
 
     case 'B': // Note this is now deprecated. No EEPROM burn will take place in legacy mode
       currentStatus.commCompat = true; //Force the compat mode
-      legacySerialHandler(currentCommand, Serial, serialStatusFlag);
+      legacySerialHandler(cmd, serial, serialStatusFlag);
       break;
 
+    // LCOV_EXCL_START
     case 'C': // test communications. This is used by Tunerstudio to see whether there is an ECU on a given serial port
       testComm();
       break;
+    // LCOV_EXCL_STOP
 
     case 'c': //Send the current loops/sec value
-      primarySerial.write(lowByte(currentStatus.loopsPerSecond));
-      primarySerial.write(highByte(currentStatus.loopsPerSecond));
+      serial.write(lowByte(currentStatus.loopsPerSecond));
+      serial.write(highByte(currentStatus.loopsPerSecond));
       break;
 
     case 'd': // Send a CRC32 hash of a given page
       serialStatusFlag = SERIAL_COMMAND_INPROGRESS_LEGACY;
 
-      if (primarySerial.available() >= 2)
+      if (serial.available() >= 2)
       {
-        primarySerial.read(); //Ignore the first byte value, it's always 0
-        uint32_t CRC32_val = calculatePageCRC32( primarySerial.read() );
+        serial.read(); //Ignore the first byte value, it's always 0
+        uint32_t CRC32_val = calculatePageCRC32( serial.read() );
         
         //Split the 4 bytes of the CRC32 value into individual bytes and send
-        primarySerial.write( ((CRC32_val >> 24) & 255) );
-        primarySerial.write( ((CRC32_val >> 16) & 255) );
-        primarySerial.write( ((CRC32_val >> 8) & 255) );
-        primarySerial.write( (CRC32_val & 255) );
+        serial.write( ((CRC32_val >> 24) & 255) );
+        serial.write( ((CRC32_val >> 16) & 255) );
+        serial.write( ((CRC32_val >> 8) & 255) );
+        serial.write( (CRC32_val & 255) );
         
         serialStatusFlag = SERIAL_INACTIVE;
       }
@@ -131,29 +322,30 @@ void legacySerialCommand(void)
     case 'E': // receive command button commands
       serialStatusFlag = SERIAL_COMMAND_INPROGRESS_LEGACY;
 
-      if(primarySerial.available() >= 2)
+      if(serial.available() >= 2)
       {
-        byte cmdGroup = (byte)Serial.read();
-        (void)handleTsCommand(word(cmdGroup, primarySerial.read()), currentStatus, configPage2);
+        byte cmdGroup = (byte)serial.read();
+        (void)handleTsCommand(word(cmdGroup, serial.read()), currentStatus, configPage2);
         serialStatusFlag = SERIAL_INACTIVE;
       }
       break;
 
+    // LCOV_EXCL_START
     case 'F': // send serial protocol version
-      primarySerial.print(F("002"));
+      serial.print(F("002"));
       break;
+    // LCOV_EXCL_STOP
 
     //The G/g commands are used for bulk reading and writing to the EEPROM directly. This is typically a non-user feature but will be incorporated into SpeedyLoader for anyone programming many boards at once
     case 'G': // Dumps the EEPROM values to serial
-    
-      //The format is 2 bytes for the overall EEPROM size, a comma and then a raw dump of the EEPROM values
-      primarySerial.write(lowByte(getStorageAPI().length()));
-      primarySerial.write(highByte(getStorageAPI().length()));
-      primarySerial.print(',');
+          //The format is 2 bytes for the overall EEPROM size, a comma and then a raw dump of the EEPROM values
+      serial.write(lowByte(getStorageAPI().length()));
+      serial.write(highByte(getStorageAPI().length()));
+      serial.write(',');
 
       for(uint16_t x = 0; x < getStorageAPI().length(); x++)
       {
-        primarySerial.write(getStorageAPI().read(x));
+        serial.write(getStorageAPI().read(x));
       }
       serialStatusFlag = SERIAL_INACTIVE;
       break;
@@ -162,24 +354,23 @@ void legacySerialCommand(void)
     {
       serialStatusFlag = SERIAL_COMMAND_INPROGRESS_LEGACY;
       //Format is similar to the above command. 2 bytes for the EEPROM size that is about to be transmitted, a comma and then a raw dump of the EEPROM values
-      while( (primarySerial.available() < 3) && (!isRxTimeout()) ) { delay(1); }
-      if(primarySerial.available() >= 3)
+      while( (serial.available() < 3) && (!isRxTimeout()) ) { delay(1); }
+      if(serial.available() >= 3)
       {
-        uint16_t eepromSize = word(primarySerial.read(), primarySerial.read());
+        uint16_t eepromSize = word(serial.read(), serial.read());
         if(eepromSize != getStorageAPI().length())
         {
           //Client is trying to send the wrong EEPROM size. Don't let it 
-          primarySerial.println(F("ERR; Incorrect EEPROM size"));
           break;
         }
         else
         {
           for(uint16_t x = 0; x < eepromSize; x++)
           {
-            while( (primarySerial.available() == 0) && (!isRxTimeout()) ) { delay(1); }
-            if(primarySerial.available()>0) 
+            while( (serial.available() == 0) && (!isRxTimeout()) ) { delay(1); }
+            if(serial.available()>0) 
             { 
-              (void)update(getStorageAPI(), x, primarySerial.read());
+              (void)update(getStorageAPI(), x, serial.read());
             }
             else 
             {
@@ -196,7 +387,7 @@ void legacySerialCommand(void)
 
     case 'H': //Start the tooth logger
       startToothLogger();
-      primarySerial.write(1); //TS needs an acknowledgement that this was received. I don't know if this is the correct response, but it seems to work
+      serial.write(1); //TS needs an acknowledgement that this was received. I don't know if this is the correct response, but it seems to work
       break;
 
     case 'h': //Stop the tooth logger
@@ -205,36 +396,41 @@ void legacySerialCommand(void)
 
     case 'J': //Start the composite logger
       startCompositeLogger();
-      primarySerial.write(1); //TS needs an acknowledgement that this was received. I don't know if this is the correct response, but it seems to work
+      serial.write(1); //TS needs an acknowledgement that this was received. I don't know if this is the correct response, but it seems to work
       break;
 
     case 'j': //Stop the composite logger
       stopCompositeLogger();
       break;
 
+    // LCOV_EXCL_START
+    // Exclude debug helpers
     case 'L': // List the contents of current page in human readable form
       #ifndef SMALL_FLASH_MODE
       sendPageASCII();
       #endif
       break;
+    // LCOV_EXCL_STOP
 
     case 'm': //Send the current free memory
       currentStatus.freeRAM = freeRam();
-      primarySerial.write(lowByte(currentStatus.freeRAM));
-      primarySerial.write(highByte(currentStatus.freeRAM));
+      serial.write(lowByte(currentStatus.freeRAM));
+      serial.write(highByte(currentStatus.freeRAM));
       break;
 
     case 'M':
-      legacySerialHandler(currentCommand, Serial, serialStatusFlag);
+      legacySerialHandler(cmd, serial, serialStatusFlag);
       break;
 
+    // LCOV_EXCL_START
     case 'N': // Displays a new line.  Like pushing enter in a text editor
-      primarySerial.println();
+      serial.println();
       break;
+    // LCOV_EXCL_STOP
 
     case 'O': //Start the composite logger 2nd cam (teritary)
       startCompositeLoggerTertiary();
-      primarySerial.write(1); //TS needs an acknowledgement that this was received. I don't know if this is the correct response, but it seems to work
+      serial.write(1); //TS needs an acknowledgement that this was received. I don't know if this is the correct response, but it seems to work
       break;
 
     case 'o': //Stop the composite logger 2nd cam (tertiary)
@@ -243,7 +439,7 @@ void legacySerialCommand(void)
 
     case 'X': //Start the composite logger 2nd cam (teritary)
       startCompositeLoggerCams();
-      primarySerial.write(1); //TS needs an acknowledgement that this was received. I don't know if this is the correct response, but it seems to work
+      serial.write(1); //TS needs an acknowledgement that this was received. I don't know if this is the correct response, but it seems to work
       break;
 
     case 'x': //Stop the composite logger 2nd cam (tertiary)
@@ -255,9 +451,9 @@ void legacySerialCommand(void)
       //A 2nd byte of data is required after the 'P' specifying the new page number.
       serialStatusFlag = SERIAL_COMMAND_INPROGRESS_LEGACY;
 
-      if (primarySerial.available() > 0)
+      if (serial.available() > 0)
       {
-        currentPage = primarySerial.read();
+        currentPage = serial.read();
         //This converts the ASCII number char into binary. Note that this will break everything if there are ever more than 48 pages (48 = asci code for '0')
         if ((currentPage >= '0') && (currentPage <= '9')) // 0 - 9
         {
@@ -285,24 +481,24 @@ void legacySerialCommand(void)
       //2 - Page identifier
       //2 - offset
       //2 - Length
-      if(primarySerial.available() >= 6)
+      if(serial.available() >= 6)
       {
         byte offset1, offset2, length1, length2;
         int length;
         byte tempPage;
 
-        primarySerial.read(); // First byte of the page identifier can be ignored. It's always 0
-        tempPage = primarySerial.read();
+        serial.read(); // First byte of the page identifier can be ignored. It's always 0
+        tempPage = serial.read();
         //currentPage = 1;
-        offset1 = primarySerial.read();
-        offset2 = primarySerial.read();
+        offset1 = serial.read();
+        offset2 = serial.read();
         valueOffset = word(offset2, offset1);
-        length1 = primarySerial.read();
-        length2 = primarySerial.read();
+        length1 = serial.read();
+        length2 = serial.read();
         length = word(length2, length1);
         for(int i = 0; i < length; i++)
         {
-          primarySerial.write( getPageValue(tempPage, valueOffset + i) );
+          serial.write( getPageValue(tempPage, valueOffset + i) );
         }
 
         serialStatusFlag = SERIAL_INACTIVE;
@@ -310,29 +506,29 @@ void legacySerialCommand(void)
       break;
 
     case 'Q': // send code version
-      legacySerialHandler(currentCommand, primarySerial, serialStatusFlag);
+      legacySerialHandler(cmd, serial, serialStatusFlag);
       break;
 
     case 'r': //New format for the optimised OutputChannels
       serialStatusFlag = SERIAL_COMMAND_INPROGRESS_LEGACY;
       byte cmd;
-      if (primarySerial.available() >= 6)
+      if (serial.available() >= 6)
       {
-        primarySerial.read(); //Read the $tsCanId
-        cmd = primarySerial.read(); // read the command
+        serial.read(); //Read the $tsCanId
+        cmd = serial.read(); // read the command
 
         uint16_t offset, length;
         byte tmp;
-        tmp = primarySerial.read();
-        offset = word(primarySerial.read(), tmp);
-        tmp = primarySerial.read();
-        length = word(primarySerial.read(), tmp);
+        tmp = serial.read();
+        offset = word(serial.read(), tmp);
+        tmp = serial.read();
+        length = word(serial.read(), tmp);
 
         serialStatusFlag = SERIAL_INACTIVE;
 
         if(cmd == 0x30) //Send output channels command 0x30 is 48dec
         {
-          sendValues(offset, length, cmd, Serial, serialStatusFlag);
+          sendValues(offset, length, cmd, serial, serialStatusFlag);
         }
         else
         {
@@ -342,8 +538,8 @@ void legacySerialCommand(void)
       break;
 
     case 'S': // send code version
-      if( (configPage9.secondarySerialProtocol == SECONDARY_SERIAL_PROTO_MSDROID) || (configPage9.secondarySerialProtocol == SECONDARY_SERIAL_PROTO_TUNERSTUDIO) ) { legacySerialHandler('Q', primarySerial, serialSecondaryStatusFlag); } //Note 'Q', this is a workaround for msDroid
-      else { legacySerialHandler(currentCommand, primarySerial, serialStatusFlag); } //Send the bootloader capabilities
+      if( (configPage9.secondarySerialProtocol == SECONDARY_SERIAL_PROTO_MSDROID) || (configPage9.secondarySerialProtocol == SECONDARY_SERIAL_PROTO_TUNERSTUDIO) ) { legacySerialHandler('Q', serial, serialSecondaryStatusFlag); } //Note 'Q', this is a workaround for msDroid
+      else { legacySerialHandler(cmd, serial, serialStatusFlag); } //Send the bootloader capabilities
       currentStatus.secl = 0; //This is required in TS3 due to its stricter timings
       break;
 
@@ -353,14 +549,14 @@ void legacySerialCommand(void)
       //2 - offset
       //2 - Length
       serialStatusFlag = SERIAL_COMMAND_INPROGRESS_LEGACY;
-      if(primarySerial.available() >= 6)
+      if(serial.available() >= 6)
       {
-        primarySerial.read(); // First byte of the page identifier can be ignored. It's always 0
-        primarySerial.read(); // First byte of the page identifier can be ignored. It's always 0
-        primarySerial.read(); // First byte of the page identifier can be ignored. It's always 0
-        primarySerial.read(); // First byte of the page identifier can be ignored. It's always 0
-        primarySerial.read(); // First byte of the page identifier can be ignored. It's always 0
-        primarySerial.read(); // First byte of the page identifier can be ignored. It's always 0
+        serial.read(); // First byte of the page identifier can be ignored. It's always 0
+        serial.read(); // First byte of the page identifier can be ignored. It's always 0
+        serial.read(); // First byte of the page identifier can be ignored. It's always 0
+        serial.read(); // First byte of the page identifier can be ignored. It's always 0
+        serial.read(); // First byte of the page identifier can be ignored. It's always 0
+        serial.read(); // First byte of the page identifier can be ignored. It's always 0
 
         if(currentStatus.toothLogEnabled == true) { sendToothLog_legacy(0); } //Sends tooth log values as ints
         else if (currentStatus.compositeTriggerUsed > 0) { sendCompositeLog_legacy(0); }
@@ -374,47 +570,49 @@ void legacySerialCommand(void)
       byte tableID;
 
       //The first 2 bytes sent represent the canID and tableID
-      while (primarySerial.available() == 0) { }
-      tableID = primarySerial.read(); //Not currently used for anything
+      while (serial.available() == 0) { }
+      tableID = serial.read(); //Not currently used for anything
 
       //Clear the serial buffers
       if(tableID == 2)
       {
         //O2 calibration. Comes through as 1024 8-bit values
-        for (int x = 0; x < 1024; x++) { primarySerial.read(); }
+        for (int x = 0; x < 1024; x++) { serial.read(); }
       }
       else
       {
         //Temperature calibrations are sent as 32 16-bit values
         for (uint16_t x = 0; x < 32; x++)
         {
-          primarySerial.read();
-          primarySerial.read();
+          serial.read();
+          serial.read();
         }
       }
 
       break;
 
+    // LCOV_EXCL_START
     case 'U': //User wants to reset the Arduino (probably for FW update)
       if (getResetControlMode() != ResetControlMode::Disabled)
       {
       #ifndef SMALL_FLASH_MODE
-        if (serialStatusFlag == SERIAL_INACTIVE) { primarySerial.println(F("Comms halted. Next byte will reset the Arduino.")); }
+        if (serialStatusFlag == SERIAL_INACTIVE) { serial.println(F("Comms halted. Next byte will reset the Arduino.")); }
       #endif
 
-        while (primarySerial.available() == 0) { }
+        while (serial.available() == 0) { }
         digitalWrite(pinNumbers.pinResetControl, LOW);
       }
       else
       {
       #ifndef SMALL_FLASH_MODE
-        if (serialStatusFlag == SERIAL_INACTIVE) { primarySerial.println(F("Reset control is currently disabled.")); }
+        if (serialStatusFlag == SERIAL_INACTIVE) { serial.println(F("Reset control is currently disabled.")); }
       #endif
       }
       break;
+    // LCOV_EXCL_STOP
 
     case 'V': // send VE table and constants in binary
-      sendPage();
+      sendPage(serial, currentPage);
       break;
 
     case 'W': // receive new VE obr constant at 'W'+<offset>+<newbyte>
@@ -424,22 +622,22 @@ void legacySerialCommand(void)
 
       if (isMap())
       {
-        if(primarySerial.available() >= 3) // 1 additional byte is required on the MAP pages which are larger than 255 bytes
+        if(serial.available() >= 3) // 1 additional byte is required on the MAP pages which are larger than 255 bytes
         {
           byte offset1, offset2;
-          offset1 = primarySerial.read();
-          offset2 = primarySerial.read();
+          offset1 = serial.read();
+          offset2 = serial.read();
           valueOffset = word(offset2, offset1);
-          //setPageValue(currentPage, valueOffset, primarySerial.read()); //Value is NOT written to page. 
+          //setPageValue(currentPage, valueOffset, serial.read()); //Value is NOT written to page. 
           serialStatusFlag = SERIAL_INACTIVE;
         }
       }
       else
       {
-        if(primarySerial.available() >= 2)
+        if(serial.available() >= 2)
         {
-          valueOffset = primarySerial.read();
-          //setPageValue(currentPage, valueOffset, primarySerial.read()); //Value is NOT written to page. 
+          valueOffset = serial.read();
+          //setPageValue(currentPage, valueOffset, serial.read()); //Value is NOT written to page. 
           serialStatusFlag = SERIAL_INACTIVE;
         }
       }
@@ -448,35 +646,38 @@ void legacySerialCommand(void)
 
     case 'w':
       //No w commands are supported in legacy mode. This should never be called
-      if(primarySerial.available() >= 7)
+      if(serial.available() >= 7)
       {
         byte offset1, offset2, length1, length2;
 
-        primarySerial.read(); // First byte of the page identifier can be ignored. It's always 0
-        currentPage = primarySerial.read();
+        serial.read(); // First byte of the page identifier can be ignored. It's always 0
+        currentPage = serial.read();
         //currentPage = 1;
-        offset1 = primarySerial.read();
-        offset2 = primarySerial.read();
+        offset1 = serial.read();
+        offset2 = serial.read();
         valueOffset = word(offset2, offset1);
-        length1 = primarySerial.read();
-        length2 = primarySerial.read();
+        length1 = serial.read();
+        length2 = serial.read();
         chunkSize = word(length2, length1);
       }
       break;
 
+// LCOV_EXCL_START
+// Exclude debug helpers
     case 'Z': //Totally non-standard testing function. Will be removed once calibration testing is completed. This function takes 1.5kb of program space! :S
     #ifndef SMALL_FLASH_MODE
-      primarySerial.println(F("Coolant"));
-      print2dTable(primarySerial, cltCalibrationTable.axis, cltCalibrationTable.values);
-      primarySerial.println(F("Inlet temp"));
-      print2dTable(primarySerial, iatCalibrationTable.axis, iatCalibrationTable.values);
-      primarySerial.println(F("O2"));
-      print2dTable(primarySerial, o2CalibrationTable.axis, o2CalibrationTable.values);
-      primarySerial.println(F("WUE"));
-      print2dTable(primarySerial, configPage4.wueBins, configPage2.wueValues);
-      primarySerial.flush();
+      serial.println(F("Coolant"));
+      print2dTable(serial, cltCalibrationTable.axis, cltCalibrationTable.values);
+      serial.println(F("Inlet temp"));
+      print2dTable(serial, iatCalibrationTable.axis, iatCalibrationTable.values);
+      serial.println(F("O2"));
+      print2dTable(serial, o2CalibrationTable.axis, o2CalibrationTable.values);
+      serial.println(F("WUE"));
+      print2dTable(serial, configPage4.wueBins, configPage2.wueValues);
+      serial.flush();
     #endif
       break;
+// LCOV_EXCL_STOP
 
     case 'z': //Send 256 tooth log entries to a terminal emulator
       sendToothLog_legacy(0); //Sends tooth log values as chars
@@ -485,16 +686,17 @@ void legacySerialCommand(void)
     case '`': //Custom 16u2 firmware is making its presence known
       serialStatusFlag = SERIAL_COMMAND_INPROGRESS_LEGACY;
 
-      if (primarySerial.available() >= 1) {
-        configPage4.bootloaderCaps = primarySerial.read();
+      if (serial.available() >= 1) {
+        configPage4.bootloaderCaps = serial.read();
         serialStatusFlag = SERIAL_INACTIVE;
       }
       break;
 
-
+// LCOV_EXCL_START
+// Exclude debug helpers
     case '?':
     #ifndef SMALL_FLASH_MODE
-      primarySerial.println
+      serial.println
       (F(
          "\n"
          "===Command Help===\n\n"
@@ -523,16 +725,32 @@ void legacySerialCommand(void)
          "? - Displays this help page"
        ));
      #endif
-
       break;
+// LCOV_EXCL_STOP
 
+// LCOV_EXCL_START
     default:
-      //Serial.println(F("Err: Unknown cmd"));
-      //while(primarySerial.available() && primarySerial.peek()!='A') { primarySerial.read(); }
       serialStatusFlag = SERIAL_INACTIVE;
       break;
+// LCOV_EXCL_STOP
   }
 }
+
+/** Processes the incoming data on the serial buffer based on the command sent.
+Can be either data for a new command or a continuation of data for command that is already in progress:
+- cmdPending = If a command has started but is waiting on further data to complete
+- chunkPending = Specifically for the new receive value method where TS will send a known number of contiguous bytes to be written to a table
+
+Commands are single byte (letter symbol) commands.
+*/
+// LCOV_EXCL_START
+void legacySerialCommand(void)
+{
+  serialReceiveStartTime = millis();
+  if ( serialStatusFlag == SERIAL_INACTIVE )  { currentCommand = primarySerial.read(); }
+  legacySerialCommand(currentCommand, primarySerial);
+}
+// LCOV_EXCL_STOP
 
 void legacySerialHandler(byte cmd, Stream &targetPort, SerialStatus &targetStatusFlag)
 {
@@ -645,9 +863,11 @@ void legacySerialHandler(byte cmd, Stream &targetPort, SerialStatus &targetStatu
       }
       break;
 
+    // LCOV_EXCL_START
     case 'Q': // send code version
       targetPort.print(F("speeduino 202504-dev"));
       break;
+    // LCOV_EXCL_STOP
 
     case 'r': //New format for the optimised OutputChannels
       targetStatusFlag = SERIAL_COMMAND_INPROGRESS_LEGACY;
@@ -677,13 +897,20 @@ void legacySerialHandler(byte cmd, Stream &targetPort, SerialStatus &targetStatu
       }
       break;
 
+    // LCOV_EXCL_START
     case 'S': // send code version
       targetPort.print(F("Speeduino 2025.04-dev"));
       break;
+    // LCOV_EXCL_STOP
   }
 }
 
-void sendValues(uint16_t offset, uint16_t packetLength, byte cmd, Stream &targetPort, SerialStatus &targetStatusFlag) { sendValues(offset, packetLength, cmd, targetPort, targetStatusFlag, &getTSLogEntry); } //Defaults to using the standard TS log function
+// LCOV_EXCL_START
+void sendValues(uint16_t offset, uint16_t packetLength, byte cmd, Stream &targetPort, SerialStatus &targetStatusFlag)
+{
+   sendValues(offset, packetLength, cmd, targetPort, targetStatusFlag, &getTSLogEntry); //Defaults to using the standard TS log function
+}
+// LCOV_EXCL_STOP
 
 /** Send a status record back to tuning/logging SW.
  * This will "live" information from @ref currentStatus struct.
@@ -752,7 +979,6 @@ void sendValues(uint16_t offset, uint16_t packetLength, byte cmd, Stream &target
       inProgressLength = packetLength - x - 1;
       return;
     }
-    
   }
 
   targetStatusFlag = SERIAL_INACTIVE;
@@ -761,193 +987,15 @@ void sendValues(uint16_t offset, uint16_t packetLength, byte cmd, Stream &target
   currentStatus.vssUiRefresh = false;
 }
 
+// LCOV_EXCL_START
 void sendValuesLegacy(void)
 {
-  uint16_t temp;
-  int bytestosend = 114;
-
-  bytestosend -= primarySerial.write(currentStatus.secl>>8);
-  bytestosend -= primarySerial.write(currentStatus.secl);
-  bytestosend -= primarySerial.write(fuelSchedule1.pw>>8);
-  bytestosend -= primarySerial.write(fuelSchedule1.pw);
-  bytestosend -= primarySerial.write(fuelSchedule2.pw>>8);
-  bytestosend -= primarySerial.write(fuelSchedule2.pw);
-  bytestosend -= primarySerial.write(currentStatus.RPM>>8);
-  bytestosend -= primarySerial.write(currentStatus.RPM);
-
-  temp = currentStatus.advance * 10;
-  bytestosend -= primarySerial.write(temp>>8);
-  bytestosend -= primarySerial.write(temp);
-
-  bytestosend -= primarySerial.write(currentStatus.nSquirts);
-  bytestosend -= primarySerial.write(buildEngineStatus(currentStatus));
-  bytestosend -= primarySerial.write(currentStatus.afrTarget);
-  bytestosend -= primarySerial.write(currentStatus.afrTarget); // send twice so afrtgt1 == afrtgt2
-  bytestosend -= primarySerial.write(99); // send dummy data as we don't have wbo2_en1
-  bytestosend -= primarySerial.write(99); // send dummy data as we don't have wbo2_en2
-
-  temp = currentStatus.baro * 10;
-  bytestosend -= primarySerial.write(temp>>8);
-  bytestosend -= primarySerial.write(temp);
-
-  temp = currentStatus.MAP * 10;
-  bytestosend -= primarySerial.write(temp>>8);
-  bytestosend -= primarySerial.write(temp);
-
-  temp = currentStatus.IAT * 10;
-  bytestosend -= primarySerial.write(temp>>8);
-  bytestosend -= primarySerial.write(temp);
-
-  temp = currentStatus.coolant * 10;
-  bytestosend -= primarySerial.write(temp>>8);
-  bytestosend -= primarySerial.write(temp);
-
-  temp = currentStatus.TPS * 10;
-  bytestosend -= primarySerial.write(temp>>8);
-  bytestosend -= primarySerial.write(temp);
-
-  bytestosend -= primarySerial.write(currentStatus.battery10>>8);
-  bytestosend -= primarySerial.write(currentStatus.battery10);
-  bytestosend -= primarySerial.write(currentStatus.O2>>8);
-  bytestosend -= primarySerial.write(currentStatus.O2);
-  bytestosend -= primarySerial.write(currentStatus.O2_2>>8);
-  bytestosend -= primarySerial.write(currentStatus.O2_2);
-
-  bytestosend -= primarySerial.write(99); // knock
-  bytestosend -= primarySerial.write(99); // knock
-
-  temp = currentStatus.egoCorrection * 10;
-  bytestosend -= primarySerial.write(temp>>8); // egocor1
-  bytestosend -= primarySerial.write(temp); // egocor1
-  bytestosend -= primarySerial.write(temp>>8); // egocor2
-  bytestosend -= primarySerial.write(temp); // egocor2
-
-  temp = currentStatus.iatCorrection * 10;
-  bytestosend -= primarySerial.write(temp>>8); // aircor
-  bytestosend -= primarySerial.write(temp); // aircor
-
-  temp = currentStatus.wueCorrection * 10;
-  bytestosend -= primarySerial.write(temp>>8); // warmcor
-  bytestosend -= primarySerial.write(temp); // warmcor
-
-  bytestosend -= primarySerial.write(99); // accelEnrich
-  bytestosend -= primarySerial.write(99); // accelEnrich
-  bytestosend -= primarySerial.write(99); // tpsFuelCut
-  bytestosend -= primarySerial.write(99); // tpsFuelCut
-  bytestosend -= primarySerial.write(99); // baroCorrection
-  bytestosend -= primarySerial.write(99); // baroCorrection
-
-  temp = currentStatus.corrections * 10;
-  bytestosend -= primarySerial.write(temp>>8); // gammaEnrich
-  bytestosend -= primarySerial.write(temp); // gammaEnrich
-
-  temp = currentStatus.VE * 10;
-  bytestosend -= primarySerial.write(temp>>8); // ve1
-  bytestosend -= primarySerial.write(temp); // ve1
-  temp = currentStatus.VE2 * 10;
-  bytestosend -= primarySerial.write(temp>>8); // ve2
-  bytestosend -= primarySerial.write(temp); // ve2
-
-  bytestosend -= primarySerial.write(99); // iacstep
-  bytestosend -= primarySerial.write(99); // iacstep
-  bytestosend -= primarySerial.write(99); // cold_adv_deg
-  bytestosend -= primarySerial.write(99); // cold_adv_deg
-
-  temp = currentStatus.tpsDOT;
-  bytestosend -= primarySerial.write(temp>>8); // TPSdot
-  bytestosend -= primarySerial.write(temp); // TPSdot
-
-  temp = currentStatus.mapDOT;
-  bytestosend -= primarySerial.write(temp >> 8); // MAPdot
-  bytestosend -= primarySerial.write(temp); // MAPdot
-
-  temp = currentStatus.dwell * 10U;
-  bytestosend -= primarySerial.write(temp>>8); // dwell
-  bytestosend -= primarySerial.write(temp); // dwell
-
-  bytestosend -= primarySerial.write(99); // MAF
-  bytestosend -= primarySerial.write(99); // MAF
-  bytestosend -= primarySerial.write(currentStatus.fuelLoad*10); // fuelload
-  bytestosend -= primarySerial.write(99); // fuelcor
-  bytestosend -= primarySerial.write(99); // fuelcor
-  bytestosend -= primarySerial.write(99); // portStatus
-
-  temp = currentStatus.advance1 * 10;
-  bytestosend -= primarySerial.write(temp>>8);
-  bytestosend -= primarySerial.write(temp);
-  temp = currentStatus.advance2 * 10;
-  bytestosend -= primarySerial.write(temp>>8);
-  bytestosend -= primarySerial.write(temp);
-
-  for(int i = 0; i < bytestosend; i++)
-  {
-    // send dummy data to fill remote's buffer
-    primarySerial.write(99);
-  }
+  sendValuesLegacy(primarySerial, currentStatus);
 }
+// LCOV_EXCL_STOP
 
-namespace {
-
-  void send_raw_entity(const page_iterator_t &iter)
-  {
-    primarySerial.write((byte *)iter.entity.pRaw, iter.entity.size);
-  }
-
-  struct send_table_entity_visitor {
-      template <typename TTable>
-      void visit(TTable &table) {
-        primarySerial.write(table.values.data(), table.values.size());
-        primarySerial.write(table.axisX.data(), table.axisX.size());
-        primarySerial.write(table.axisY.data(), table.axisY.size());
-      }
-  };
-  void send_table_entity(const page_iterator_t &iter)
-  {
-    send_table_entity_visitor visitor;
-    visitTable3d<send_table_entity_visitor, void>(*iter.entity.pTable, iter.entity.table_key, visitor);     
-  }
-
-  void send_entity(const page_iterator_t &iter)
-  {
-    switch (iter.entity.type)
-    {
-    case EntityType::Raw:
-      return send_raw_entity(iter);
-      break;
-
-    case EntityType::Table:
-      return send_table_entity(iter);
-      break;
-    
-    case EntityType::NoEntity:
-      // No-op
-      break;
-
-    default:
-      abort();
-      break;
-    }
-  }
-}
-
-/** Pack the data within the current page (As set with the 'P' command) into a buffer and send it.
- * 
- * Creates a page iterator by @ref page_begin() (See: pages.cpp). Sends page given in @ref currentPage.
- * 
- * Note that some translation of the data is required to lay it out in the way Megasquirt / TunerStudio expect it.
- * Data is sent in binary format, as defined by in each page in the speeduino.ini.
- */
-void sendPage(void)
-{
-  page_iterator_t iter = page_begin(currentPage);
-
-  while (iter.entity.type!=EntityType::End)
-  {
-    send_entity(iter);
-    iter = advance(iter);
-  }
-}
-
+// LCOV_EXCL_START
+// Exclude debug helpers
 namespace {
 
   /// Prints each element in the memory byte range (*first, *last).
@@ -1142,13 +1190,9 @@ void sendPageASCII(void)
         break;
   }
 }
+// LCOV_EXCL_STOP
 
-
-/** Send 256 tooth log entries to primarySerial.
- * if useChar is true, the values are sent as chars to be printed out by a terminal emulator
- * if useChar is false, the values are sent as a 2 byte integer which is readable by TunerStudios tooth logger
-*/
-void sendToothLog_legacy(byte startOffset) /* Blocking */
+TESTABLE_STATIC void sendToothLog_legacy(Stream &serial, byte startOffset) /* Blocking */
 {
   //We need TOOTH_LOG_SIZE number of records to send to TunerStudio. If there aren't that many in the buffer then we just return and wait for the next call
   if (currentStatus.isToothLog1Full) //Sanity check. Flagging system means this should always be true
@@ -1156,10 +1200,10 @@ void sendToothLog_legacy(byte startOffset) /* Blocking */
       serialStatusFlag = SERIAL_TRANSMIT_TOOTH_INPROGRESS_LEGACY; 
       for (uint8_t x = startOffset; x < _countof(toothHistory); ++x)
       {
-        primarySerial.write(toothHistory[x] >> 24);
-        primarySerial.write(toothHistory[x] >> 16);
-        primarySerial.write(toothHistory[x] >> 8);
-        primarySerial.write(toothHistory[x]);
+        serial.write(toothHistory[x] >> 24);
+        serial.write(toothHistory[x] >> 16);
+        serial.write(toothHistory[x] >> 8);
+        serial.write(toothHistory[x]);
       }
       currentStatus.isToothLog1Full = false;
       serialStatusFlag = SERIAL_INACTIVE; 
@@ -1170,13 +1214,24 @@ void sendToothLog_legacy(byte startOffset) /* Blocking */
     //TunerStudio has timed out, send a LOG of all 0s
     for(uint16_t x = 0U; x < sizeof(toothHistory); ++x)
     {
-      primarySerial.write(static_cast<byte>(0x00)); //GCC9 fix
+      serial.write(static_cast<byte>(0x00)); //GCC9 fix
     }
     serialStatusFlag = SERIAL_INACTIVE; 
   } 
 }
 
-void sendCompositeLog_legacy(byte startOffset) /* Non-blocking */
+/** Send 256 tooth log entries to primarySerial.
+ * if useChar is true, the values are sent as chars to be printed out by a terminal emulator
+ * if useChar is false, the values are sent as a 2 byte integer which is readable by TunerStudios tooth logger
+*/
+// LCOV_EXCL_START
+void sendToothLog_legacy(byte startOffset) /* Blocking */
+{
+  sendToothLog_legacy(primarySerial, startOffset);
+}
+// LCOV_EXCL_STOP
+
+TESTABLE_STATIC void sendCompositeLog_legacy(Stream &serial, byte startOffset) /* Non-blocking */
 {
   if (currentStatus.isToothLog1Full) //Sanity check. Flagging system means this should always be true
   {
@@ -1185,7 +1240,7 @@ void sendCompositeLog_legacy(byte startOffset) /* Non-blocking */
       for (uint8_t x = startOffset; x < _countof(toothHistory); ++x)
       {
         //Check whether the tx buffer still has space
-        if(primarySerial.availableForWrite() < 4) 
+        if(serial.availableForWrite() < 4) 
         { 
           //tx buffer is full. Store the current state so it can be resumed later
           logItemsTransmitted = x;
@@ -1194,12 +1249,12 @@ void sendCompositeLog_legacy(byte startOffset) /* Non-blocking */
 
         uint32_t inProgressCompositeTime = toothHistory[x]; //This combined runtime (in us) that the log was going for by this record)
         
-        primarySerial.write(inProgressCompositeTime >> 24);
-        primarySerial.write(inProgressCompositeTime >> 16);
-        primarySerial.write(inProgressCompositeTime >> 8);
-        primarySerial.write(inProgressCompositeTime);
+        serial.write(inProgressCompositeTime >> 24);
+        serial.write(inProgressCompositeTime >> 16);
+        serial.write(inProgressCompositeTime >> 8);
+        serial.write(inProgressCompositeTime);
 
-        primarySerial.write(compositeLogHistory[x]); //The status byte (Indicates the trigger edge, whether it was a pri/sec pulse, the sync status)
+        serial.write(compositeLogHistory[x]); //The status byte (Indicates the trigger edge, whether it was a pri/sec pulse, the sync status)
       }
       currentStatus.isToothLog1Full = false;
       toothHistoryIndex = 0;
@@ -1210,17 +1265,26 @@ void sendCompositeLog_legacy(byte startOffset) /* Non-blocking */
     //TunerStudio has timed out, send a LOG of all 0s
     for(uint16_t x = 0U; x < (5U*_countof(toothHistory)); ++x)
     {
-      primarySerial.write(static_cast<byte>(0x00)); //GCC9 fix
+      serial.write(static_cast<byte>(0x00)); //GCC9 fix
     }
     serialStatusFlag = SERIAL_INACTIVE; 
   } 
 }
 
+// LCOV_EXCL_START
+void sendCompositeLog_legacy(byte startOffset) /* Non-blocking */
+{
+  sendCompositeLog_legacy(primarySerial, startOffset);
+}
+// LCOV_EXCL_STOP
+
+// LCOV_EXCL_START
 void testComm(void)
 {
   primarySerial.write(1);
   return;
 }
+// LCOV_EXCL_STOP
 
 #if defined(CORE_AVR)
 #pragma GCC pop_options
