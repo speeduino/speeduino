@@ -31,7 +31,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "corrections.h"
 #include "timers.h"
 #include "decoders.h"
-#include "idle.h"
+#include "src/controllers/idle/idle.h"
 #include "src/controllers/vvt/vvtController.h"
 #include "sensors.h"
 #include "storage.h"
@@ -63,6 +63,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "src/controllers/aircon/airconController.h"
 #include "src/controllers/nitrous/nitrousController.h"
 #include "src/controllers/auxChannels/auxChannelController.h"
+#include "src/controllers/ignBypass/ignBypassControl.h"
 
 #define CRANK_RUN_HYSTER    15
 
@@ -70,9 +71,18 @@ constexpr table2D_u8_u8_10 idleTargetTable(&configPage6.iacBins, &configPage6.ia
 
 #ifndef UNIT_TEST // Scope guard for unit testing
 
+static uint16_t mainLoopCount = 0;
+
+// Battery reading from before any switch to vehicle power. It takes the current reading whenever that is
+// under 5.5V or over 7V and is held in between: the reading is filtered and climbs over several reads, so
+// the previous loop pass alone can never span the step from USB power to 12V.
+// No initializer is needed: the boot-time battery value is copied in on the first pass.
+static uint8_t heldBatteryVoltage;
+
 void setup(void)
 {
   currentStatus.initialisationComplete = false; //Tracks whether the initialiseAll() function has run completely
+  mainLoopCount = 0;
   initialiseAll();
 }
 
@@ -106,6 +116,12 @@ static inline bool haveSwitchedToBatteryPower(uint8_t originalBatteryVoltage, co
       ;
 }
 
+// Keeps heldBatteryVoltage current. Not inlined so that the main loop is left as it is.
+__attribute__((noinline)) static void rememberBatteryVoltage(void)
+{
+  if( (currentStatus.battery10 < 55U) || (currentStatus.battery10 > 70U) ) { heldBatteryVoltage = currentStatus.battery10; }
+}
+
 // The following is a check for if the voltage has jumped up from under 5.5v to over 7v.
 // If this occurs, it's very likely that the system has gone from being powered by USB to being powered from the 12v power source.
 // Should that happen, we re-trigger the fuel pump priming and idle homing (If using a stepper)
@@ -121,6 +137,24 @@ static void onPowerSourceSwitch(uint8_t originalBatteryVoltage, const statuses &
     {
       initialiseIdle(true);
     }
+  }
+}
+
+static void updateTimingTracking(void)
+{
+  if (BIT_CHECK(currentStatus.LOOP_TIMER, BIT_TIMER_1HZ)) 
+  { 
+    currentStatus.loopsPerSecond = mainLoopCount;
+    mainLoopCount = 0; 
+  }
+  else if(mainLoopCount < UINT16_MAX) 
+  { 
+    ++mainLoopCount; 
+  }
+  else
+  {
+    // Very fast main loop, at least 65535 loop/sec!
+    // Do nothing.
   }
 }
 
@@ -149,10 +183,11 @@ static void onPowerSourceSwitch(uint8_t originalBatteryVoltage, const statuses &
  */
 BEGIN_LTO_ALWAYS_INLINE(void) loop(void)
 {
-  uint8_t originalBatteryVoltage = currentStatus.battery10;
-
-      if(mainLoopCount < UINT16_MAX) { mainLoopCount++; }
+  rememberBatteryVoltage();
+  uint8_t originalBatteryVoltage = heldBatteryVoltage;
+    
       currentStatus.LOOP_TIMER = getAndClearTimerMask();
+      updateTimingTracking();
 
       //SERIAL Comms
       //Initially check that the last serial send values request is not still outstanding
@@ -189,7 +224,7 @@ BEGIN_LTO_ALWAYS_INLINE(void) loop(void)
           
     if ( currentStatus.decoder.isEngineRunning(micros()) )
     {
-      currentStatus.setRpm(currentStatus.decoder.getRPM());
+      currentStatus.setRevolutionTime(currentStatus.decoder.getRevolutionTime());
     }
     else
     {
@@ -203,7 +238,7 @@ BEGIN_LTO_ALWAYS_INLINE(void) loop(void)
       currentStatus.startRevolutions = 0;
       resetMAPcycleAndEvent();
       currentStatus.rpmDOT = 0;
-      initialiseCorrections();
+      resetCorrections(); //Not initialiseCorrections(): that also seeds battery10, discarding the battery reading
       ignitionCount = 0;
       if (configPage6.iacPWMrun == false) { disableIdle(); } //Turn off the idle PWM
       currentStatus.wueIsActive = false; //Same as above except for WUE
@@ -217,7 +252,6 @@ BEGIN_LTO_ALWAYS_INLINE(void) loop(void)
       if( (currentStatus.toothLogEnabled == false) && (currentStatus.compositeTriggerUsed == 0) ) { 
         currentStatus.decoder = buildDecoder(configPage4.TrigPattern);
       }
-      if(configPage4.ignBypassEnabled > 0) { digitalWrite(pinNumbers.pinIgnBypass, LOW); } //Reset the ignition bypass ready for next crank attempt
     }
 
     fuelPumpControl(currentStatus, configPage2);
@@ -260,10 +294,9 @@ BEGIN_LTO_ALWAYS_INLINE(void) loop(void)
       //Check for any outstanding EEPROM writes.
       if( (isEepromWritePending() == true) && (serialStatusFlag == SERIAL_INACTIVE) && storageWriteTimeoutExpired()) { saveAllPages(); } 
     }
+    updateLaunchAndFlatShift(currentStatus, configPage2, configPage6, configPage10, configPage15);
     if (BIT_CHECK(currentStatus.LOOP_TIMER, BIT_TIMER_15HZ)) //Every 32 loops
     {
-      checkLaunchAndFlatShift(currentStatus, pinNumbers.pinLaunch, configPage2, configPage6, configPage10, configPage15); //Check for launch control and flat shift being active
-
       #if defined(NATIVE_CAN_AVAILABLE)
       sendCANBroadcast(15);
       #endif
@@ -286,10 +319,10 @@ BEGIN_LTO_ALWAYS_INLINE(void) loop(void)
         if(configPage13.onboard_log_file_rate == SD_LOGGER_RATE_10HZ) { writeSDLogEntry(); }
       #endif
     }
+    auxChannelControl(currentStatus, configPage9);
+    nitrousControl(currentStatus, configPage10);
     if (BIT_CHECK(currentStatus.LOOP_TIMER, BIT_TIMER_4HZ))
     {
-      nitrousControl();
-
       //Lookup the current target idle RPM. This is aligned with coolant and so needs to be calculated at the same rate CLT is read
       if( (configPage2.idleAdvEnabled != IDLEADVANCE_MODE_OFF) || (configPage6.iacAlgorithm != IAC_ALGORITHM_NONE) )
       {
@@ -299,12 +332,7 @@ BEGIN_LTO_ALWAYS_INLINE(void) loop(void)
 
       #ifdef SD_LOGGING
         if(configPage13.onboard_log_file_rate == SD_LOGGER_RATE_4HZ) { writeSDLogEntry(); }
-      #endif  
-           
-      if(BIT_CHECK(statusSensors, BIT_SENSORS_AUX_ENBL))
-      {
-        auxChannelControl(currentStatus, configPage9);
-      } //aux channels are enabled
+      #endif            
     } //4Hz timer
     if (BIT_CHECK(currentStatus.LOOP_TIMER, BIT_TIMER_1HZ)) //Once per second)
     {
@@ -360,14 +388,7 @@ BEGIN_LTO_ALWAYS_INLINE(void) loop(void)
         //Check whether running or cranking
         if(currentStatus.RPM > currentStatus.crankRPM) //Crank RPM in the config is stored as a x10. currentStatus.crankRPM is set in timers.ino and represents the true value
         {
-          bool crankToRun = currentStatus.rotationStatus==EngineRotationStatus::Cranking;
           currentStatus.rotationStatus = EngineRotationStatus::Running;
-
-         //Only need to do anything if we're transitioning from cranking to running
-          if( crankToRun )
-          {
-            if(configPage4.ignBypassEnabled > 0) { digitalWrite(pinNumbers.pinIgnBypass, HIGH); }
-          }
         }
         else
         {  
@@ -376,10 +397,9 @@ BEGIN_LTO_ALWAYS_INLINE(void) loop(void)
             //Sets the engine cranking bit, clears the engine running bit
             currentStatus.rotationStatus = EngineRotationStatus::Cranking;
             currentStatus.runSecs = 0; //We're cranking (hopefully), so reset the engine run time to prompt ASE.
-            if(configPage4.ignBypassEnabled > 0) { digitalWrite(pinNumbers.pinIgnBypass, LOW); }
           }
         }
-
+      ignBypassControl(currentStatus);
       currentStatus.engineProtect = checkEngineProtection(currentStatus, configPage4, configPage6, configPage9, configPage10);
       //END SETTING ENGINE STATUSES
       //-----------------------------------------------------------------------------------------------------

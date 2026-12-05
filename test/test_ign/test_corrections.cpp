@@ -504,45 +504,45 @@ static void test_correctionSoftRevLimit(void) {
 extern int8_t correctionNitrous(int8_t advance);
 
 static void test_correctionNitrous_disabled(void) {
-    configPage10.n2o_enable = 0;
+    configPage10.n2o_enable = NITROUS_OFF;
     TEST_ASSERT_EQUAL(13, correctionNitrous(13));
     TEST_ASSERT_EQUAL(-13, correctionNitrous(-13));
 }
 
 static void test_correctionNitrous_stage1(void) {
-    configPage10.n2o_enable = 1;
+    configPage10.n2o_enable = NITROUS_STAGE1;
     configPage10.n2o_stage1_retard = 5;
     configPage10.n2o_stage2_retard = 0;
     
-    currentStatus.nitrous_status = NITROUS_STAGE1;
+    currentStatus.nitrousStatus = NITROUS_STAGE1;
     TEST_ASSERT_EQUAL(8, correctionNitrous(13));
     TEST_ASSERT_EQUAL(-18, correctionNitrous(-13));
     
-    currentStatus.nitrous_status = NITROUS_BOTH;
+    currentStatus.nitrousStatus = NITROUS_BOTH;
     TEST_ASSERT_EQUAL(8, correctionNitrous(13));
     TEST_ASSERT_EQUAL(-18, correctionNitrous(-13));
 }
 
 static void test_correctionNitrous_stage2(void) {
-    configPage10.n2o_enable = 1;
+    configPage10.n2o_enable = NITROUS_STAGE1;
     configPage10.n2o_stage1_retard = 0;
     configPage10.n2o_stage2_retard = 5;
     
-    currentStatus.nitrous_status = NITROUS_STAGE2;
+    currentStatus.nitrousStatus = NITROUS_STAGE2;
     TEST_ASSERT_EQUAL(8, correctionNitrous(13));
     TEST_ASSERT_EQUAL(-18, correctionNitrous(-13));
     
-    currentStatus.nitrous_status = NITROUS_BOTH;
+    currentStatus.nitrousStatus = NITROUS_BOTH;
     TEST_ASSERT_EQUAL(8, correctionNitrous(13));
     TEST_ASSERT_EQUAL(-18, correctionNitrous(-13));
 }
 
 static void test_correctionNitrous_stageboth(void) {
-    configPage10.n2o_enable = 1;
+    configPage10.n2o_enable = NITROUS_STAGE1;
     configPage10.n2o_stage1_retard = 3;
     configPage10.n2o_stage2_retard = 5;
       
-    currentStatus.nitrous_status = NITROUS_BOTH;
+    currentStatus.nitrousStatus = NITROUS_BOTH;
     TEST_ASSERT_EQUAL(5, correctionNitrous(13));
     TEST_ASSERT_EQUAL(-21, correctionNitrous(-13));
 }
@@ -556,178 +556,52 @@ static void test_correctionNitrous(void) {
 
 extern int8_t correctionSoftLaunch(int8_t advance);
 
-static void setup_correctionSoftLaunch(void) {
-    configPage6.launchEnabled = 1;
-    configPage6.flatSArm = 20;
-    configPage6.lnchSoftLim = 40;
-    configPage10.lnchCtrlTPS = 80;
-    configPage10.lnchCtrlVss = 50;
-    configPage2.vssMode = 2;
+// static void setup_correctionSoftLaunch(void) {
+//     configPage6.launchEnabled = 1;
+//     configPage6.flatSArm = 20;
+//     configPage6.lnchSoftLim = 40;
+//     configPage10.lnchCtrlTPS = 80;
+//     configPage10.lnchCtrlVss = 50;
+//     configPage2.vssMode = 2;
     
-    currentStatus.clutchTrigger = 1;
-    currentStatus.clutchEngagedRPM = ((configPage6.flatSArm) * 100) - 100;
-    currentStatus.setRpm( ((configPage6.lnchSoftLim) * 100) + 100);
-    currentStatus.TPS = configPage10.lnchCtrlTPS + 1;
-    currentStatus.vss = 30;
-}
+// }
 
 static void test_correctionSoftLaunch_on(void) {
-    setup_correctionSoftLaunch();
-
+    currentStatus.launchStatus.launchingSoft = true;
     configPage6.lnchRetard = -3;
     TEST_ASSERT_EQUAL(configPage6.lnchRetard, correctionSoftLaunch(-8));
-    TEST_ASSERT_TRUE(currentStatus.launchingSoft);
-    TEST_ASSERT_TRUE(currentStatus.softLaunchActive);
-
-    configPage6.lnchRetard = 3;
-    currentStatus.launchingSoft = false;
-    currentStatus.softLaunchActive = false;
-    TEST_ASSERT_EQUAL(configPage6.lnchRetard, correctionSoftLaunch(8));
-    TEST_ASSERT_TRUE(currentStatus.launchingSoft);
-    TEST_ASSERT_TRUE(currentStatus.softLaunchActive);
 }
 
-static void test_correctionSoftLaunch_off_disabled(void) {
-    setup_correctionSoftLaunch();
-    configPage6.launchEnabled = 0;
+static void test_correctionSoftLaunch_off(void) {
+    currentStatus.launchStatus.launchingSoft = false;
     configPage6.lnchRetard = -3;
-
     TEST_ASSERT_EQUAL(-8, correctionSoftLaunch(-8));
-    TEST_ASSERT_FALSE(currentStatus.launchingSoft);
-    TEST_ASSERT_FALSE(currentStatus.softLaunchActive);
-}
-
-static void test_correctionSoftLaunch_off_noclutchtrigger(void) {
-    setup_correctionSoftLaunch();
-    currentStatus.clutchTrigger = 0;
-    configPage6.lnchRetard = -3;
-
-    TEST_ASSERT_EQUAL(-8, correctionSoftLaunch(-8));
-    TEST_ASSERT_FALSE(currentStatus.launchingSoft);
-    TEST_ASSERT_FALSE(currentStatus.softLaunchActive);
-}
-
-static void test_correctionSoftLaunch_off_clutchrpmlow(void) {
-    setup_correctionSoftLaunch();
-    currentStatus.clutchEngagedRPM = (configPage6.flatSArm * 100) + 1;
-    configPage6.lnchRetard = -3;
-
-    TEST_ASSERT_EQUAL(-8, correctionSoftLaunch(-8));
-    TEST_ASSERT_FALSE(currentStatus.launchingSoft);
-    TEST_ASSERT_FALSE(currentStatus.softLaunchActive);
-}
-
-static void test_correctionSoftLaunch_off_rpmlimit(void) {
-    setup_correctionSoftLaunch();
-    currentStatus.setRpm( (configPage6.lnchSoftLim * 100) - 1);
-    configPage6.lnchRetard = -3;
-
-    TEST_ASSERT_EQUAL(-8, correctionSoftLaunch(-8));
-    TEST_ASSERT_FALSE(currentStatus.launchingSoft);
-    TEST_ASSERT_FALSE(currentStatus.softLaunchActive);
-}
-
-static void test_correctionSoftLaunch_off_tpslow(void) {
-    setup_correctionSoftLaunch();
-    currentStatus.TPS = configPage10.lnchCtrlTPS - 1;
-    configPage6.lnchRetard = -3;
-
-    TEST_ASSERT_EQUAL(-8, correctionSoftLaunch(-8));
-    TEST_ASSERT_FALSE(currentStatus.launchingSoft);
-    TEST_ASSERT_FALSE(currentStatus.softLaunchActive);
-}
-
-static void test_correctionSoftLaunch_off_vsslimit(void) {
-    setup_correctionSoftLaunch();
-    currentStatus.vss = 100; //VSS above limit of 80
-
-    TEST_ASSERT_EQUAL(-8, correctionSoftLaunch(-8));
-    TEST_ASSERT_FALSE(currentStatus.launchingSoft);
-    TEST_ASSERT_FALSE(currentStatus.softLaunchActive);
 }
 
 static void test_correctionSoftLaunch(void) {
     RUN_TEST_P(test_correctionSoftLaunch_on);
-    RUN_TEST_P(test_correctionSoftLaunch_off_disabled);
-    RUN_TEST_P(test_correctionSoftLaunch_off_noclutchtrigger);
-    RUN_TEST_P(test_correctionSoftLaunch_off_clutchrpmlow);
-    RUN_TEST_P(test_correctionSoftLaunch_off_rpmlimit);
-    RUN_TEST_P(test_correctionSoftLaunch_off_tpslow);
-    RUN_TEST_P(test_correctionSoftLaunch_off_vsslimit);
+    RUN_TEST_P(test_correctionSoftLaunch_off);
 }
 
 extern int8_t correctionSoftFlatShift(int8_t advance);
 
-static void setup_correctionSoftFlatShift(void) {
-    configPage6.flatSEnable = 1;
-    configPage6.flatSArm = 10;
-    configPage6.flatSSoftWin = 10;
-    
-    currentStatus.clutchTrigger = 1;
-    currentStatus.clutchEngagedRPM = ((configPage6.flatSArm) * 100) + 500;
-    currentStatus.setRpm( currentStatus.clutchEngagedRPM + 600);
-
-    currentStatus.flatShiftSoftCut = false;
-}
-
 static void test_correctionSoftFlatShift_on(void) {
-    setup_correctionSoftFlatShift();
+    currentStatus.launchStatus.flatShiftingSoft = true;
     configPage6.flatSRetard = -3;
 
     TEST_ASSERT_EQUAL(configPage6.flatSRetard, correctionSoftFlatShift(-8));
-    TEST_ASSERT_TRUE(currentStatus.flatShiftSoftCut);
-
-    currentStatus.flatShiftSoftCut = false;
-    TEST_ASSERT_EQUAL(configPage6.flatSRetard, correctionSoftFlatShift(3));
-    TEST_ASSERT_TRUE(currentStatus.flatShiftSoftCut);
 }
 
-static void test_correctionSoftFlatShift_off_disabled(void) {
-    setup_correctionSoftFlatShift();
+static void test_correctionSoftFlatShift_off(void) {
+    currentStatus.launchStatus.flatShiftingSoft = false;
     configPage6.flatSRetard = -3;
-    configPage6.flatSEnable = 0;
 
-    currentStatus.flatShiftSoftCut = true;
     TEST_ASSERT_EQUAL(-8, correctionSoftFlatShift(-8));
-    TEST_ASSERT_FALSE(currentStatus.flatShiftSoftCut);
-}
-
-static void test_correctionSoftFlatShift_off_noclutchtrigger(void) {
-    setup_correctionSoftFlatShift();
-    configPage6.flatSRetard = -3;
-    currentStatus.clutchTrigger = 0;
-
-    currentStatus.flatShiftSoftCut = true;
-    TEST_ASSERT_EQUAL(-8, correctionSoftFlatShift(-8));
-    TEST_ASSERT_FALSE(currentStatus.flatShiftSoftCut);
-}
-
-static void test_correctionSoftFlatShift_off_clutchrpmtoolow(void) {
-    setup_correctionSoftFlatShift();
-    configPage6.flatSRetard = -3;
-    currentStatus.clutchEngagedRPM = ((configPage6.flatSArm) * 100) - 500;
-
-    currentStatus.flatShiftSoftCut = true;
-    TEST_ASSERT_EQUAL(-8, correctionSoftFlatShift(-8));
-    TEST_ASSERT_FALSE(currentStatus.flatShiftSoftCut);
-}
-
-static void test_correctionSoftFlatShift_off_rpmnotinwindow(void) {
-    setup_correctionSoftFlatShift();
-    configPage6.flatSRetard = -3;
-    currentStatus.setRpm( (currentStatus.clutchEngagedRPM - (configPage6.flatSSoftWin * 100) ) - 100);
-
-    currentStatus.flatShiftSoftCut = true;
-    TEST_ASSERT_EQUAL(-8, correctionSoftFlatShift(-8));
-    TEST_ASSERT_FALSE(currentStatus.flatShiftSoftCut);
 }
 
 static void test_correctionSoftFlatShift(void) {
     RUN_TEST_P(test_correctionSoftFlatShift_on);
-    RUN_TEST_P(test_correctionSoftFlatShift_off_disabled);
-    RUN_TEST_P(test_correctionSoftFlatShift_off_noclutchtrigger);
-    RUN_TEST_P(test_correctionSoftFlatShift_off_clutchrpmtoolow);
-    RUN_TEST_P(test_correctionSoftFlatShift_off_rpmnotinwindow);
+    RUN_TEST_P(test_correctionSoftFlatShift_off);
 }
 
 extern int8_t correctionKnockTiming(int8_t advance, uint32_t currMicros, uint8_t (*fnGetAnalogKnock)(void));

@@ -90,7 +90,9 @@ assert 'cmdAux5Mode2 = "N\\x06\\x05\\x02"' in s
 assert 'cmdEnable4, {rpm == 0 && !benchOwned && idleBenchFeatureEnabled}' in s
 print('PASS: WMI controls and per-feature menu interlocks')
 
-assert 'BenchOutputPin<fastOutputPin_t> idle_pin, idle2_pin;' in (root/'speeduino/idle.cpp').read_text()
+idle_state = (root/'speeduino/src/controllers/idle/idleController_state.h').read_text()
+assert 'BenchOutputPin<fastOutputPin_t>> idle_pin;' in idle_state
+assert 'BenchOutputPin<fastOutputPin_t>> idle2_pin;' in idle_state
 for target in (8,9):
     assert f'cmdAux{target}Mode2' in s
 assert 'panel = auxIdleRow' in s

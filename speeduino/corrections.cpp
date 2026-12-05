@@ -35,6 +35,7 @@ There are 2 top level functions that call more detailed corrections for Fuel and
 #include "units.h"
 #include "fuel_calcs.h"
 #include "unit_testing.h"
+#include "src/controllers/nitrous/nitrousController.h"
 
 /** Instance of the PID object in case that algorithm is used (Always instantiated).
 * Needs to be global as it maintains state outside of each function call.
@@ -78,9 +79,10 @@ static void setEgoPidTunings(const config6 &page6) {
   egoPID.setTunings(PidTuningParameters(page6.egoKP, page6.egoKI, page6.egoKD) * -1); 
 }
 
-/** Initialise instances and vars related to corrections (at ECU boot-up).
+/** Reset the corrections to their defaults. Called at ECU boot-up (from initialiseCorrections()) and
+ * from the main loop while the engine is stopped.
  */
-void initialiseCorrections(void)
+void resetCorrections(void)
 {
   setEgoPidTunings(configPage6);
   egoPID.resetIntegral(currentStatus.O2);
@@ -99,6 +101,13 @@ void initialiseCorrections(void)
   currentStatus.knockCount = 1;
   knockLastRecoveryStep = 0;
   knockStartTime = 0;
+}
+
+/** Initialise instances and vars related to corrections (at ECU boot-up).
+ */
+void initialiseCorrections(void)
+{
+  resetCorrections();
   currentStatus.battery10 = 125; //Set battery voltage to sensible value for dwell correction for "flying start" (else ignition gets spurious pulses after boot)  
 }
 
@@ -570,7 +579,7 @@ TESTABLE_INLINE_STATIC uint8_t correctionLaunch(void)
   // -40..+80) can reach 180, which overflows int8_t. The result is always within
   // [60, 180], so the final narrowing to uint8_t is safe.
   int16_t correction = (int16_t)NO_FUEL_CORRECTION;
-  if (currentStatus.launchingHard || currentStatus.launchingSoft) {
+  if (currentStatus.launchStatus.launchingHard || currentStatus.launchStatus.launchingSoft) {
     correction = correction + configPage6.lnchFuelAdd;
   }
   return (uint8_t)correction;
@@ -1054,11 +1063,11 @@ TESTABLE_INLINE_STATIC int8_t correctionNitrous(int8_t advance)
   if(configPage10.n2o_enable != NITROUS_OFF)
   {
     //Check which stage is running (if any)
-    if( (currentStatus.nitrous_status == NITROUS_STAGE1) || (currentStatus.nitrous_status == NITROUS_BOTH) )
+    if( isNitrousStage1(currentStatus.nitrousStatus) )
     {
       advance = advance - (int8_t)configPage10.n2o_stage1_retard;
     }
-    if( (currentStatus.nitrous_status == NITROUS_STAGE2) || (currentStatus.nitrous_status == NITROUS_BOTH) )
+    if( isNitrousStage2(currentStatus.nitrousStatus) )
     {
       advance = advance - (int8_t)configPage10.n2o_stage2_retard;
     }
@@ -1071,22 +1080,9 @@ TESTABLE_INLINE_STATIC int8_t correctionNitrous(int8_t advance)
 TESTABLE_INLINE_STATIC int8_t correctionSoftLaunch(int8_t advance)
 {
   //SoftCut rev limit for 2-step launch control.
-  if(  configPage6.launchEnabled 
-    && currentStatus.clutchTrigger 
-    && (currentStatus.clutchEngagedRPM < RPM_COARSE.toUser( configPage6.flatSArm))
-    && (currentStatus.RPM > RPM_COARSE.toUser( configPage6.lnchSoftLim))
-    && (currentStatus.TPS >= configPage10.lnchCtrlTPS) 
-    && ( (configPage2.vssMode == VSS_MODE_OFF) || (currentStatus.vss <= configPage10.lnchCtrlVss) )
-    )
+  if(currentStatus.launchStatus.launchingSoft)
   {
-    currentStatus.launchingSoft = true;
-    currentStatus.softLaunchActive = true;
     advance = configPage6.lnchRetard;
-  }
-  else
-  {
-    currentStatus.launchingSoft = false;
-    currentStatus.softLaunchActive = false;
   }
 
   return advance;
@@ -1095,15 +1091,10 @@ TESTABLE_INLINE_STATIC int8_t correctionSoftLaunch(int8_t advance)
  */
 TESTABLE_INLINE_STATIC int8_t correctionSoftFlatShift(int8_t advance)
 {
-  if(configPage6.flatSEnable 
-  && currentStatus.clutchTrigger 
-  && (currentStatus.clutchEngagedRPM > RPM_COARSE.toUser( configPage6.flatSArm))
-  && (currentStatus.RPM > (currentStatus.clutchEngagedRPM - RPM_COARSE.toUser( configPage6.flatSSoftWin) ) ) )
+  if (currentStatus.launchStatus.flatShiftingSoft)
   {
-    currentStatus.flatShiftSoftCut = true;
     advance = configPage6.flatSRetard;
   }
-  else { currentStatus.flatShiftSoftCut = false; }
 
   return advance;
 }

@@ -14,7 +14,7 @@
 #include "sensors.h"
 #include "decoders.h"
 #include "corrections.h"
-#include "idle.h"
+#include "src/controllers/idle/idle.h"
 #include "table2d.h"
 #include "acc_mc33810.h"
 #include "board_definition.h"
@@ -37,6 +37,9 @@
 #include "src/controllers/nitrous/nitrousController.h"
 #include "src/controllers/progammableIO/programmableIOControl.h"
 #include "src/controllers/tacho/tachoController.h"
+#include "src/controllers/launch/launchController.h"
+#include "src/controllers/ignBypass/ignBypassControl.h"
+#include "src/controllers/auxChannels/auxChannelController.h"
 
 #if defined(CORE_AVR)
 #pragma GCC push_options
@@ -170,14 +173,17 @@ void initialiseAll(void)
     initialiseFan(currentStatus, configPage2, configPage6, pinNumbers);
     initialiseBoost(currentStatus, configPage2, configPage6, configPage10, pinNumbers);
     initialiseAirCon(currentStatus, configPage15, pinNumbers);
-    initialiseNitrous();
+    initialiseNitrous(currentStatus, configPage10);
     initialiseVvtWmi(currentStatus, pinNumbers, configPage4, configPage6, configPage10);
     initialiseCorrections();
     currentStatus.ioError = false; //Clear the I/O error bit. The bit will be set in initialiseADC() if there is problem in there.
     initialiseADC();
+    initAuxChannels(currentStatus, configPage9);
     initialiseMAPBaro();
     initialiseProgrammableIO(configPage13);
     initialiseFlexSensor(configPage2, currentStatus, pinNumbers.pinFlex);
+    initialiseLaunchControl(currentStatus, configPage6, pinNumbers);
+    initialiseIgnBypass(currentStatus, configPage4, pinNumbers);
 
     //Same as above, but for the VSS input
     if (isExternalVssMode(configPage2)) // VSS modes 2 and 3 are interrupt drive (Mode 1 is CAN)
@@ -213,8 +219,6 @@ void initialiseAll(void)
     //currentStatus.seclx10 = 0;
     currentStatus.startRevolutions = 0;
     currentStatus.syncLossCounter = 0;
-    currentStatus.flatShiftingHard = false;
-    currentStatus.launchingHard = false;
     currentStatus.crankRPM = ((unsigned int)configPage4.crankRPM * 10); //Crank RPM limit (Saves us calculating this over and over again. It's updated once per second in timers.ino)
     currentStatus.engineProtect.reset();
     toothHistoryIndex = 0;
@@ -230,9 +234,7 @@ void initialiseAll(void)
     if( VSS_USES_RPM2() ) { attachInterrupt(digitalPinToInterrupt(pinNumbers.pinVSS), vssPulse, RISING); } //Secondary trigger input can safely be used for VSS
     if( FLEX_USES_RPM2() ) { attachInterrupt(digitalPinToInterrupt(pinNumbers.pinFlex), flexPulse, CHANGE); } //Secondary trigger input can safely be used for Flex sensor
 
-    //Initial values for loop times
-    mainLoopCount = 0;
-      
+     
     initialiseFuelPump(currentStatus, configPage2, pinNumbers);
 
     interrupts();
@@ -309,14 +311,6 @@ void setPinMapping(byte boardID)
   
 
   //Finally, set the relevant pin modes for outputs
-  pinMode(pinNumbers.pinIdle1, OUTPUT);
-  pinMode(pinNumbers.pinIdle2, OUTPUT);
-  pinMode(pinNumbers.pinIdleUpOutput, OUTPUT);
-  pinMode(pinNumbers.pinStepperDir, OUTPUT);
-  pinMode(pinNumbers.pinStepperStep, OUTPUT);
-  pinMode(pinNumbers.pinStepperEnable, OUTPUT);
-  if(configPage4.ignBypassEnabled > 0) { pinMode(pinNumbers.pinIgnBypass, OUTPUT); }
-
   //This is a legacy mode option to revert the MAP reading behaviour to match what was in place prior to the 201905 firmware
   if(configPage2.legacyMAP > 0) { digitalWrite(pinNumbers.pinMAP, HIGH); }
 
@@ -349,11 +343,6 @@ void setPinMapping(byte boardID)
   {
     if (configPage6.lnchPullRes == true) { pinMode(pinNumbers.pinLaunch, INPUT_PULLUP); }
     else { pinMode(pinNumbers.pinLaunch, INPUT); } //If Launch Pull Resistor is not set make input float.
-  }
-  if( (configPage2.idleUpEnabled > 0) && (!pinIsOutput(pinNumbers.pinIdleUp)) )
-  {
-    if (configPage2.idleUpPolarity == 0) { pinMode(pinNumbers.pinIdleUp, INPUT_PULLUP); } //Normal setting
-    else { pinMode(pinNumbers.pinIdleUp, INPUT); } //inverted setting
   }
   if( (configPage2.CTPSEnabled > 0) && (!pinIsOutput(pinNumbers.pinCTPS)) )
   {

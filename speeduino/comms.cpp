@@ -42,10 +42,10 @@ A full copy of the license may be found in the projects root directory
 void processSerialCommand(void);
 
 /** @brief Should be called when ::serialStatusFlag == SERIAL_TRANSMIT_TOOTH_INPROGRESS, */
-void sendToothLog(void);
+TESTABLE_STATIC void sendToothLog(Stream &serial);
 
 /** @brief Should be called when ::serialStatusFlag == LOG_SEND_COMPOSITE */
-void sendCompositeLog(void);
+TESTABLE_STATIC void sendCompositeLog(Stream &serial);
 
 /// @defgroup group-serial-return-codes Serial return codes sent to TS
 /// @{
@@ -153,13 +153,16 @@ static __attribute__((noinline)) uint32_t reverse_bytes(uint32_t i)
 
 // ====================================== Blocking IO Support ================================
 
-void writeByteReliableBlocking(byte value) 
+void writeByteReliableBlocking(Stream &serial, byte value) 
 {
   // Some platforms (I'm looking at you Teensy 3.5) do not mimic the Arduino 1.0
   // contract which synchronously blocks. 
   // https://github.com/PaulStoffregen/cores/blob/master/teensy3/usb_primarySerial.c#L215
-  while (!primarySerial.availableForWrite()) { /* Wait for the buffer to free up space */ }
-  primarySerial.write(value);
+  // LCOV_EXCL_BR_START
+  // Impossible to test?
+  while (!serial.availableForWrite()) { /* Wait for the buffer to free up space */ }
+  // LCOV_EXCL_BR_STOP
+  serial.write(value);
 }
 
 // ====================================== Multibyte Primitive Type IO Support =============================
@@ -200,22 +203,22 @@ static __attribute__((noinline)) TIntegral readSerialIntegralTimeout(void)
 /** @brief Write a uint32_t to Serial 
  * @returns The value as transmitted on the wire
 */
-static uint32_t serialWrite(uint32_t value)
+static uint32_t serialWrite(Stream &serial, uint32_t value)
 {
   value = reverse_bytes(value);
   const byte *pBuffer = (const byte*)&value;
-  writeByteReliableBlocking(pBuffer[0]);
-  writeByteReliableBlocking(pBuffer[1]);
-  writeByteReliableBlocking(pBuffer[2]);
-  writeByteReliableBlocking(pBuffer[3]);
+  writeByteReliableBlocking(serial, pBuffer[0]);
+  writeByteReliableBlocking(serial, pBuffer[1]);
+  writeByteReliableBlocking(serial, pBuffer[2]);
+  writeByteReliableBlocking(serial, pBuffer[3]);
   return value;
 }
 
 /** @brief Write a uint16_t to Serial */
-static void serialWrite(uint16_t value)
+static void serialWrite(Stream &serial, uint16_t value)
 {
-  writeByteReliableBlocking((value >> 8U) & 255U);
-  writeByteReliableBlocking(value & 255U);
+  writeByteReliableBlocking(serial, (value >> 8U) & 255U);
+  writeByteReliableBlocking(serial, value & 255U);
 }
 
 // ====================================== Non-blocking IO Support =============================
@@ -292,7 +295,7 @@ static void sendSerialPayloadNonBlocking(uint16_t payloadLength)
 {
   //Start new transmission session
   serialStatusFlag = SERIAL_TRANSMIT_INPROGRESS;
-  serialWrite(payloadLength);
+  serialWrite(primarySerial, payloadLength);
   serialPayloadLength = payloadLength;
   serialBytesRxTx = sendBufferAndCrcNonBlocking(serialPayload, 0, payloadLength);
   serialStatusFlag = serialBytesRxTx==payloadLength+sizeof(crc_t) ? SERIAL_INACTIVE : SERIAL_TRANSMIT_INPROGRESS;
@@ -309,9 +312,9 @@ static void sendSerialPayloadNonBlocking(uint16_t payloadLength)
  */
 static void sendReturnCodeMsg(byte returnCode)
 {
-  serialWrite((uint16_t)sizeof(returnCode));
-  writeByteReliableBlocking(returnCode);
-  (void)serialWrite(CRC32_serial.crc32(&returnCode, sizeof(returnCode)));
+  serialWrite(primarySerial, (uint16_t)sizeof(returnCode));
+  writeByteReliableBlocking(primarySerial, returnCode);
+  (void)serialWrite(primarySerial, CRC32_serial.crc32(&returnCode, sizeof(returnCode)));
 }
 
 // ====================================== Command/Action Support =============================
@@ -540,7 +543,7 @@ void serialReceive(void)
   //If there is a serial receive in progress, read as much from the buffer as possible or until we receive all bytes
   while( (primarySerial.available() > 0) && (serialStatusFlag == SERIAL_RECEIVE_INPROGRESS) )
   {
-    if (serialBytesRxTx < serialPayloadLength )
+    if (serialBytesRxTx < serialPayloadLength && serialBytesRxTx < TS_SERIAL_BUFFER_SIZE )
     {
       serialPayload[serialBytesRxTx] = (byte)primarySerial.read();
       ++serialBytesRxTx;
@@ -587,7 +590,7 @@ void serialTransmit(void)
       break;
 
     case SERIAL_TRANSMIT_TOOTH_INPROGRESS:
-      sendToothLog();
+      sendToothLog(primarySerial);
       break;
 
     case SERIAL_TRANSMIT_TOOTH_INPROGRESS_LEGACY:
@@ -595,7 +598,7 @@ void serialTransmit(void)
       break;
 
     case SERIAL_TRANSMIT_COMPOSITE_INPROGRESS:
-      sendCompositeLog();
+      sendCompositeLog(primarySerial);
       break;
 
     case SERIAL_TRANSMIT_INPROGRESS:
@@ -944,8 +947,8 @@ void processSerialCommand(void)
 
     case 'T': //Send 256 tooth log entries to Tuner Studios tooth logger
       logItemsTransmitted = 0;
-      if(currentStatus.toothLogEnabled == true) { sendToothLog(); } //Sends tooth log values as ints
-      else if (currentStatus.compositeTriggerUsed > 0U) { sendCompositeLog(); }
+      if(currentStatus.toothLogEnabled == true) { sendToothLog(primarySerial); } //Sends tooth log values as ints
+      else if (currentStatus.compositeTriggerUsed > 0U) { sendCompositeLog(primarySerial); }
       else { /* MISRA no-op */ }
       break;
 
@@ -1136,7 +1139,7 @@ void processSerialCommand(void)
 /** 
  * 
 */
-void sendToothLog(void)
+TESTABLE_STATIC void sendToothLog(Stream &serial)
 {
   //We need TOOTH_LOG_SIZE number of records to send to TunerStudio. If there aren't that many in the buffer then we just return and wait for the next call
   if (currentStatus.isToothLog1Full == false) 
@@ -1153,19 +1156,19 @@ void sendToothLog(void)
   if(logItemsTransmitted == 0U)
   {
     //Transmit the size of the packet
-    (void)serialWrite((uint16_t)(sizeof(toothHistory) + 1U)); //Size of the tooth log (uint32_t values) plus the return code
+    (void)serialWrite(serial, (uint16_t)(sizeof(toothHistory) + 1U)); //Size of the tooth log (uint32_t values) plus the return code
     //Begin new CRC hash
     const uint8_t returnCode = SERIAL_RC_OK;
     CRC32_val = CRC32_serial.crc32(&returnCode, 1);
 
     //Send the return code
-    writeByteReliableBlocking(returnCode);
+    writeByteReliableBlocking(serial, returnCode);
   }
   
   for (; logItemsTransmitted < _countof(toothHistory); logItemsTransmitted++)
   {
     //Check whether the tx buffer still has space
-    if(primarySerial.availableForWrite() < 4) 
+    if(serial.availableForWrite() < 4) 
     { 
       //tx buffer is full. Store the current state so it can be resumed later
       serialStatusFlag = SERIAL_TRANSMIT_TOOTH_INPROGRESS;
@@ -1173,7 +1176,7 @@ void sendToothLog(void)
     }
 
     //Transmit the tooth time
-    uint32_t transmitted = serialWrite(toothHistory[logItemsTransmitted]);
+    uint32_t transmitted = serialWrite(serial, toothHistory[logItemsTransmitted]);
     CRC32_val = CRC32_serial.crc32_upd((const byte*)&transmitted, sizeof(transmitted));
   }
   currentStatus.isToothLog1Full = false;
@@ -1182,10 +1185,10 @@ void sendToothLog(void)
   logItemsTransmitted = 0;
 
   //Send the CRC
-  (void)serialWrite(CRC32_val);
+  (void)serialWrite(serial, CRC32_val);
 }
 
-void sendCompositeLog(void)
+TESTABLE_STATIC void sendCompositeLog(Stream &serial)
 {
   if ( currentStatus.isToothLog1Full == false )
   {
@@ -1202,31 +1205,31 @@ void sendCompositeLog(void)
   if(logItemsTransmitted == 0U)
   { 
     //Transmit the size of the packet
-    (void)serialWrite((uint16_t)(sizeof(toothHistory) + sizeof(compositeLogHistory) + 1U)); //Size of the tooth log (uint32_t values) plus the return code
+    (void)serialWrite(serial, (uint16_t)(sizeof(toothHistory) + sizeof(compositeLogHistory) + 1U)); //Size of the tooth log (uint32_t values) plus the return code
     
     //Begin new CRC hash
     const uint8_t returnCode = SERIAL_RC_OK;
     CRC32_val = CRC32_serial.crc32(&returnCode, 1);
 
     //Send the return code
-    writeByteReliableBlocking(returnCode);
+    writeByteReliableBlocking(serial, returnCode);
   }
 
   for (; logItemsTransmitted < _countof(toothHistory); logItemsTransmitted++)
   {
     //Check whether the tx buffer still has space
-    if((uint16_t)primarySerial.availableForWrite() < sizeof(toothHistory[logItemsTransmitted])+sizeof(compositeLogHistory[logItemsTransmitted])) 
+    if((uint16_t)serial.availableForWrite() < sizeof(toothHistory[logItemsTransmitted])+sizeof(compositeLogHistory[logItemsTransmitted])) 
     { 
       //tx buffer is full. Store the current state so it can be resumed later
       serialStatusFlag = SERIAL_TRANSMIT_COMPOSITE_INPROGRESS;
       return;
     }
 
-    uint32_t transmitted = serialWrite(toothHistory[logItemsTransmitted]); //This combined runtime (in us) that the log was going for by this record
+    uint32_t transmitted = serialWrite(serial, toothHistory[logItemsTransmitted]); //This combined runtime (in us) that the log was going for by this record
     (void)CRC32_serial.crc32_upd((const byte*)&transmitted, sizeof(transmitted));
 
     //The status byte (Indicates the trigger edge, whether it was a pri/sec pulse, the sync status)
-    writeByteReliableBlocking(compositeLogHistory[logItemsTransmitted]);
+    writeByteReliableBlocking(serial, compositeLogHistory[logItemsTransmitted]);
     CRC32_val = CRC32_serial.crc32_upd((const byte*)&compositeLogHistory[logItemsTransmitted], sizeof(compositeLogHistory[logItemsTransmitted]));
   }
   currentStatus.isToothLog1Full = false;
@@ -1235,7 +1238,7 @@ void sendCompositeLog(void)
   logItemsTransmitted = 0;
 
   //Send the CRC
-  (void)serialWrite(CRC32_val);
+  (void)serialWrite(serial, CRC32_val);
 }
 
 bool storageWriteTimeoutExpired(void) {

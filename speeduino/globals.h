@@ -57,7 +57,6 @@ extern trimTable3d trimTables[INJ_CHANNELS]; //6x6 Fuel trim maps
 extern struct table3d4RpmLoad dwellTable; //4x4 Dwell map
 
 extern uint8_t softLimitTime; //The time (in 0.1 seconds, based on seclx10) that the soft limiter started
-extern volatile uint16_t mainLoopCount;
 extern volatile uint32_t toothHistory[TOOTH_LOG_SIZE];
 extern volatile uint8_t compositeLogHistory[TOOTH_LOG_SIZE];
 extern volatile unsigned int toothHistoryIndex;
@@ -76,7 +75,9 @@ extern struct config10 configPage10;
 extern struct config13 configPage13;
 extern struct config15 configPage15;
 
-bool pinIsOutput(byte pin);
-bool pinIsUsed(byte pin);
+bool pinIsOutput(byte pin, const pinNumbers_t &pins);
+static inline bool pinIsOutput(byte pin) { return pinIsOutput(pin, pinNumbers); }
+bool pinIsUsed(byte pin, const pinNumbers_t &pins);
+static inline bool pinIsUsed(byte pin) { return pinIsUsed(pin, pinNumbers); }
 
 #endif // GLOBALS_H

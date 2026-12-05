@@ -52,8 +52,8 @@ static byte buildStatus1(const statuses &current)
 static byte buildStatus2(const statuses &current)
 {
   bool bits[] = {
-    current.hardLaunchActive,
-    current.softLaunchActive,
+    current.launchStatus.launchingHard,
+    current.launchStatus.launchingSoft,
     current.schedulerCutState.status == SchedulerCutStatus::Full,
     current.softLimitActive,
     false, // Unused
@@ -68,7 +68,7 @@ static byte buildStatus3(const statuses &current)
 {
   bool bits[] = {
     isResetPreventActive(),
-    current.nitrousActive,
+    current.nitrousStatus!=NITROUS_OFF,
     current.secondFuelTableActive,
     current.vssUiRefresh,
     current.decoder.getStatus().syncStatus==SyncStatus::Partial,
@@ -84,7 +84,7 @@ static byte buildStatus4(const statuses &current)
     current.wmiTankEmpty,
     current.vvt1.angleError,
     current.vvt2.angleError,
-    current.fanDuty,
+    current.fanDuty!=0,
     current.burnPending,
     current.stagingActive,
     current.commCompat,
@@ -97,11 +97,11 @@ static byte buildStatus5(const statuses &current)
 {
   bool bits[] = {
     false, // Unused
-    current.flatShiftSoftCut,
+    current.launchStatus.flatShiftingSoft,
     current.secondSparkTableActive,
     current.knockRetardActive,
     current.knockPulseDetected,
-    current.clutchTriggerActive,
+    current.launchStatus.clutchTrigger,
   };
   return setStatusBits(0U, bits);
 }
@@ -683,7 +683,7 @@ uint8_t getLegacySecondarySerialLogEntry(uint16_t byteNum)
     case 114: statusValue = currentStatus.VE2; break; //VE 2 (%)
     case 115: statusValue = currentStatus.advance1; break; //advance 1 
     case 116: statusValue = currentStatus.advance2; break; //advance 2 
-    case 117: statusValue = currentStatus.nitrous_status; break;
+    case 117: statusValue = currentStatus.nitrousStatus; break;
     case 118: statusValue = buildSdCardStatus(currentStatus); break; //SD card status
     case 119: statusValue = lowByte(currentStatus.EMAP); break; //2 bytes for EMAP
     case 120: statusValue = highByte(currentStatus.EMAP); break;

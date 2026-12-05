@@ -2,7 +2,7 @@
 #include "globals.h"
 #include "injector_bench_logic.h"
 #include "idle_bench_logic.h"
-#include "idle.h"
+#include "src/controllers/idle/idle.h"
 #include "scheduler.h"
 #include "scheduledIO_inj.h"
 #include "scheduledIO_ign.h"

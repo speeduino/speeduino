@@ -100,6 +100,27 @@ struct airConStatus_t
   }
 };
 
+struct launchStatus_t
+{
+  bool launchingSoft : 1;
+  bool launchingHard : 1;
+  bool flatShiftingHard : 1;
+  bool flatShiftingSoft : 1;
+  bool previousClutchTrigger : 1;
+  bool clutchTrigger : 1;
+  uint16_t clutchEngagedRPM = 0; ///< The RPM at which the clutch was last depressed. Used for distinguishing between launch control and flat shift  
+
+  launchStatus_t()
+  : launchingSoft(false)
+  , launchingHard(false)
+  , flatShiftingHard(false)
+  , flatShiftingSoft(false)
+  , previousClutchTrigger(false)
+  , clutchTrigger(false)
+  {
+  }
+};
+
 /** @brief The status struct with current values for all 'live' variables.
 * 
 * Instantiated as global currentStatus.
@@ -111,17 +132,21 @@ struct statuses {
   /** @brief Default construct */
   statuses(void);
 
+#if defined(UNIT_TEST)
   /**
    * @brief Set the RPM field, keeping RPMDiv100 in sync.
+   * 
+   * @note Unit tests only. Firmware code must use setRevolutionTime(), so that RPM & revolutionTime remain consistent.
    * 
    * @param rpm 
    */
   void setRpm(uint16_t rpm);
+#endif
 
   /**
    * @brief Set the crank revolution time & the values derived from it.
    *
-   * Keeps the following in sync:
+   * This is the single point at which the engine speed is updated. It keeps the following in sync:
    * - revolutionTime
    * - RPM & RPMdiv100
    * - The crank angle<->time conversion factors (see setAngleConverterRevolutionTime())
@@ -136,10 +161,6 @@ struct statuses {
 
   // cppcheck-suppress misra-c2012-6.1 ; False positive - MISRA C:2012 Rule (R 6.1) permits the use of boolean for bit fields.
   bool initialisationComplete : 1; ///< Tracks whether the setup() function has run completely
-  // cppcheck-suppress misra-c2012-6.1 ; False positive - MISRA C:2012 Rule (R 6.1) permits the use of boolean for bit fields.
-  bool clutchTrigger : 1;
-  // cppcheck-suppress misra-c2012-6.1 ; False positive - MISRA C:2012 Rule (R 6.1) permits the use of boolean for bit fields.
-  bool previousClutchTrigger : 1;
   // cppcheck-suppress misra-c2012-6.1 ; False positive - MISRA C:2012 Rule (R 6.1) permits the use of boolean for bit fields.
   volatile bool injPrimed : 1; ///< Tracks whether or not the injector priming has been completed yet
     
@@ -198,22 +219,12 @@ struct statuses {
   // cppcheck-suppress misra-c2012-6.1 ; False positive - MISRA C:2012 Rule (R 6.1) permits the use of boolean for bit fields.
   volatile bool isToothLog1Full : 1; ///< Boost Cut status: true == active, false == inactive
 
-  // Status2 fields as defined in the INI. 
-  // TODO: resolve duplication with launchingHard
-  // cppcheck-suppress misra-c2012-6.1 ; False positive - MISRA C:2012 Rule (R 6.1) permits the use of boolean for bit fields.
-  bool hardLaunchActive : 1; ///< Hard Launch status: true == on, false == off 
-  // TODO: resolve duplication with launchingSoft
-  // cppcheck-suppress misra-c2012-6.1 ; False positive - MISRA C:2012 Rule (R 6.1) permits the use of boolean for bit fields.
-  bool softLaunchActive : 1; ///< Soft Launch status: true == on, false == off 
   // cppcheck-suppress misra-c2012-6.1 ; False positive - MISRA C:2012 Rule (R 6.1) permits the use of boolean for bit fields.
   bool softLimitActive : 1; ///< Soft limit status: true == on, false == off 
   // cppcheck-suppress misra-c2012-6.1 ; False positive - MISRA C:2012 Rule (R 6.1) permits the use of boolean for bit fields.
   bool idleOn : 1; ///< Is the idle code active : true == active, false == inactive
 
   // Status3 fields as defined in the INI.   
-  // TODO: resolve duplication with nitrous_status
-  // cppcheck-suppress misra-c2012-6.1 ; False positive - MISRA C:2012 Rule (R 6.1) permits the use of boolean for bit fields.
-  bool nitrousActive : 1; ///< Nitrous on (true) or off (false)
   // cppcheck-suppress misra-c2012-6.1 ; False positive - MISRA C:2012 Rule (R 6.1) permits the use of boolean for bit fields.
   bool secondFuelTableActive : 1; ///< Secondary fuel table is use (true) or not (false)
   // cppcheck-suppress misra-c2012-6.1 ; False positive - MISRA C:2012 Rule (R 6.1) permits the use of boolean for bit fields.
@@ -231,18 +242,12 @@ struct statuses {
   // cppcheck-suppress misra-c2012-6.1 ; False positive - MISRA C:2012 Rule (R 6.1) permits the use of boolean for bit fields.
   bool allowLegacyComms : 1; ///< 
 
-  // Status5 fields as defined in the INI. 
-  // cppcheck-suppress misra-c2012-6.1 ; False positive - MISRA C:2012 Rule (R 6.1) permits the use of boolean for bit fields.
-  bool flatShiftSoftCut : 1; ///< Is the flat shift soft cut active (true) or not (false) 
   // cppcheck-suppress misra-c2012-6.1 ; False positive - MISRA C:2012 Rule (R 6.1) permits the use of boolean for bit fields.
   bool secondSparkTableActive : 1; ///< Secondary spark table is use (true) or not (false)
   // cppcheck-suppress misra-c2012-6.1 ; False positive - MISRA C:2012 Rule (R 6.1) permits the use of boolean for bit fields.
   bool knockRetardActive : 1; ///< Is knock retardation active (true) or not (false) 
   // cppcheck-suppress misra-c2012-6.1 ; False positive - MISRA C:2012 Rule (R 6.1) permits the use of boolean for bit fields.
   bool knockPulseDetected : 1;  ///<
-  // TODO: resolve duplication with clutchTrigger
-  // cppcheck-suppress misra-c2012-6.1 ; False positive - MISRA C:2012 Rule (R 6.1) permits the use of boolean for bit fields.
-  bool clutchTriggerActive : 1; ///< Is the clutch trigger active (true) or not (false)
 
   // cppcheck-suppress misra-c2012-6.1 ; False positive - MISRA C:2012 Rule (R 6.1) permits the use of boolean for bit fields.
   bool aseIsActive : 1; ///< Is After Start Enrichment (ASE) active (true) or not (false) 
@@ -259,13 +264,8 @@ struct statuses {
   volatile byte runSecs; /**< Counter of seconds since cranking commenced (Maxes out at 255 to prevent overflow) */
   volatile byte secl; /**< Counter incrementing once per second. Will overflow after 255 and begin again. This is used by TunerStudio to maintain comms sync */
   volatile uint16_t loopsPerSecond; /**< A performance indicator showing the number of main loops that are being executed each second */ 
-  bool launchingSoft; /**< Indicator showing whether soft launch control adjustments are active */
-  bool launchingHard; /**< Indicator showing whether hard launch control adjustments are active */
   // TODO: remove this: only updated & read in logger
   uint16_t freeRAM;
-  // TODO: make all RPMs uint16_t
-  unsigned int clutchEngagedRPM; /**< The RPM at which the clutch was last depressed. Used for distinguishing between launch control and flat shift */ 
-  bool flatShiftingHard;
   volatile uint32_t startRevolutions; /**< A counter for how many revolutions have been completed since sync was achieved. */
   uint16_t boostTarget;
   // TODO: resolve conflict with testActive
@@ -275,10 +275,9 @@ struct statuses {
   uint16_t boostDuty; ///< Boost Duty percentage value * 100 to give 2 points of precision
   byte idleLoad;      ///< Either the current steps or current duty cycle for the idle control
   uint16_t canin[16]; ///< 16bit raw value of selected canin data for channels 0-15
-  uint8_t current_caninchannel = 0; /**< Current CAN channel, defaults to 0 */
   uint16_t crankRPM = 400; /**< The actual cranking RPM limit. This is derived from the value in the config page, but saves us multiplying it every time it's used (Config page value is stored divided by 10) */
   int16_t flexBoostCorrection; /**< Amount of boost added based on flex */
-  byte nitrous_status;
+  uint8_t nitrousStatus; ///< NITROUS_OFF, NITROUS_STAGE1, NITROUS_BOTH
   byte nSquirts;  ///< Number of injector squirts per cycle (per injector)
   uint16_t fuelLoad;
   uint16_t ignLoad;
@@ -290,7 +289,6 @@ struct statuses {
   uint16_t injAngle;
   byte ASEValue;
   uint16_t vss;      /**< Current speed reading. Natively stored in kph and converted to mph in TS if required */
-  bool idleUpOutputActive; /**< Whether the idle up output is currently active */
   byte gear;         /**< Current gear (Calculated from vss) */
   byte fuelPressure; /**< Fuel pressure in PSI */
   byte oilPressure;  /**< Oil pressure in PSI */
@@ -381,4 +379,6 @@ struct statuses {
 
   vvtStatus_t vvt1;
   vvtStatus_t vvt2;
+
+  launchStatus_t launchStatus;
 };
