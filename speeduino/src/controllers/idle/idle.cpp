@@ -704,3 +704,12 @@ void idleInterrupt(void)
     _idleState.idle_pwm_state = true;
   }
 }
+
+void idleBenchRestorePosition(bool known, uint16_t position)
+{
+  auto &stepper = _idleState.idleStepper;
+  stepper.status = StepperStatus::OFF;
+  stepper.curStep = known ? position : 0U;
+  stepper.targetStep = stepper.curStep;
+  stepper.completedHomeSteps = known ? IAC_STEPS.toUser(configPage6.iacStepHome) : 0U;
+}

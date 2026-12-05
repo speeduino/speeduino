@@ -865,7 +865,7 @@ void legacySerialHandler(byte cmd, Stream &targetPort, SerialStatus &targetStatu
 
     // LCOV_EXCL_START
     case 'Q': // send code version
-      targetPort.print(F("speeduino 202504-dev"));
+      targetPort.print(F("speeduino 202504-outputtest1"));
       break;
     // LCOV_EXCL_STOP
 

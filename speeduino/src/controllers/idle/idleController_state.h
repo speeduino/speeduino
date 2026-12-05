@@ -8,6 +8,7 @@
 #include "src/pins/inputPin.h"
 #include "src/pins/pinNumbers_t.h"
 #include "config_pages.h"
+#include "bench_output_pin.h"
 
 namespace idleController {
 
@@ -45,8 +46,8 @@ struct state_t
     uint32_t idle_pwm_target_value = 0;
     int32_t idle_cl_target_rpm = 0;
 
-    invertableOutputPinAdaper_t<fastOutputPin_t> idle_pin;
-    invertableOutputPinAdaper_t<fastOutputPin_t> idle2_pin;
+    invertableOutputPinAdaper_t<BenchOutputPin<fastOutputPin_t>> idle_pin;
+    invertableOutputPinAdaper_t<BenchOutputPin<fastOutputPin_t>> idle2_pin;
     invertableOutputPinAdaper_t<outputPin_t> pinIdleUpOutput;
     inputPin_t pinIdleUpInput;
 
