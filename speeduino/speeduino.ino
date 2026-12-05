@@ -62,6 +62,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "src/controllers/aircon/airconController.h"
 #include "src/controllers/nitrous/nitrousController.h"
 #include "src/controllers/auxChannels/auxChannelController.h"
+#include "src/controllers/ignBypass/ignBypassControl.h"
 
 #define CRANK_RUN_HYSTER    15
 
@@ -70,6 +71,12 @@ constexpr table2D_u8_u8_10 idleTargetTable(&configPage6.iacBins, &configPage6.ia
 #ifndef UNIT_TEST // Scope guard for unit testing
 
 static uint16_t mainLoopCount = 0;
+
+// Battery reading from before any switch to vehicle power. It takes the current reading whenever that is
+// under 5.5V or over 7V and is held in between: the reading is filtered and climbs over several reads, so
+// the previous loop pass alone can never span the step from USB power to 12V.
+// No initializer is needed: the boot-time battery value is copied in on the first pass.
+static uint8_t heldBatteryVoltage;
 
 void setup(void)
 {
@@ -106,6 +113,12 @@ static inline bool haveSwitchedToBatteryPower(uint8_t originalBatteryVoltage, co
       && (current.battery10 > 70)
       && (current.RPM == 0U)
       ;
+}
+
+// Keeps heldBatteryVoltage current. Not inlined so that the main loop is left as it is.
+__attribute__((noinline)) static void rememberBatteryVoltage(void)
+{
+  if( (currentStatus.battery10 < 55U) || (currentStatus.battery10 > 70U) ) { heldBatteryVoltage = currentStatus.battery10; }
 }
 
 // The following is a check for if the voltage has jumped up from under 5.5v to over 7v.
@@ -169,7 +182,8 @@ static void updateTimingTracking(void)
  */
 BEGIN_LTO_ALWAYS_INLINE(void) loop(void)
 {
-  uint8_t originalBatteryVoltage = currentStatus.battery10;
+  rememberBatteryVoltage();
+  uint8_t originalBatteryVoltage = heldBatteryVoltage;
     
       currentStatus.LOOP_TIMER = getAndClearTimerMask();
       updateTimingTracking();
@@ -243,7 +257,7 @@ BEGIN_LTO_ALWAYS_INLINE(void) loop(void)
       currentStatus.startRevolutions = 0;
       resetMAPcycleAndEvent();
       currentStatus.rpmDOT = 0;
-      initialiseCorrections();
+      resetCorrections(); //Not initialiseCorrections(): that also seeds battery10, discarding the battery reading
       ignitionCount = 0;
       if (configPage6.iacPWMrun == false) { disableIdle(); } //Turn off the idle PWM
       currentStatus.wueIsActive = false; //Same as above except for WUE
@@ -257,7 +271,6 @@ BEGIN_LTO_ALWAYS_INLINE(void) loop(void)
       if( (currentStatus.toothLogEnabled == false) && (currentStatus.compositeTriggerUsed == 0) ) { 
         currentStatus.decoder = buildDecoder(configPage4.TrigPattern);
       }
-      if(configPage4.ignBypassEnabled > 0) { digitalWrite(pinNumbers.pinIgnBypass, LOW); } //Reset the ignition bypass ready for next crank attempt
     }
 
     fuelPumpControl(currentStatus, configPage2);
@@ -325,10 +338,10 @@ BEGIN_LTO_ALWAYS_INLINE(void) loop(void)
         if(configPage13.onboard_log_file_rate == SD_LOGGER_RATE_10HZ) { writeSDLogEntry(); }
       #endif
     }
+    auxChannelControl(currentStatus, configPage9);
+    nitrousControl(currentStatus, configPage10);
     if (BIT_CHECK(currentStatus.LOOP_TIMER, BIT_TIMER_4HZ))
     {
-      nitrousControl();
-
       //Lookup the current target idle RPM. This is aligned with coolant and so needs to be calculated at the same rate CLT is read
       if( (configPage2.idleAdvEnabled != IDLEADVANCE_MODE_OFF) || (configPage6.iacAlgorithm != IAC_ALGORITHM_NONE) )
       {
@@ -338,12 +351,7 @@ BEGIN_LTO_ALWAYS_INLINE(void) loop(void)
 
       #ifdef SD_LOGGING
         if(configPage13.onboard_log_file_rate == SD_LOGGER_RATE_4HZ) { writeSDLogEntry(); }
-      #endif  
-           
-      if(BIT_CHECK(statusSensors, BIT_SENSORS_AUX_ENBL))
-      {
-        auxChannelControl(currentStatus, configPage9);
-      } //aux channels are enabled
+      #endif            
     } //4Hz timer
     if (BIT_CHECK(currentStatus.LOOP_TIMER, BIT_TIMER_1HZ)) //Once per second)
     {
@@ -399,14 +407,7 @@ BEGIN_LTO_ALWAYS_INLINE(void) loop(void)
         //Check whether running or cranking
         if(currentStatus.RPM > currentStatus.crankRPM) //Crank RPM in the config is stored as a x10. currentStatus.crankRPM is set in timers.ino and represents the true value
         {
-          bool crankToRun = currentStatus.rotationStatus==EngineRotationStatus::Cranking;
           currentStatus.rotationStatus = EngineRotationStatus::Running;
-
-         //Only need to do anything if we're transitioning from cranking to running
-          if( crankToRun )
-          {
-            if(configPage4.ignBypassEnabled > 0) { digitalWrite(pinNumbers.pinIgnBypass, HIGH); }
-          }
         }
         else
         {  
@@ -415,10 +416,9 @@ BEGIN_LTO_ALWAYS_INLINE(void) loop(void)
             //Sets the engine cranking bit, clears the engine running bit
             currentStatus.rotationStatus = EngineRotationStatus::Cranking;
             currentStatus.runSecs = 0; //We're cranking (hopefully), so reset the engine run time to prompt ASE.
-            if(configPage4.ignBypassEnabled > 0) { digitalWrite(pinNumbers.pinIgnBypass, LOW); }
           }
         }
-
+      ignBypassControl(currentStatus);
       currentStatus.engineProtect = checkEngineProtection(currentStatus, configPage4, configPage6, configPage9, configPage10);
       //END SETTING ENGINE STATUSES
       //-----------------------------------------------------------------------------------------------------
