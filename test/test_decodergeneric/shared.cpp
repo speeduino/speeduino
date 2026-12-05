@@ -1,12 +1,17 @@
 #include "decoder_init.h"
 #include "shared.h"
 #include "src/decoders/shared/decoder_state.h"
+#include "globals.h"
+
+extern void processOptispark8Edge(uint32_t now, bool pinHigh);
 
 extern decoders::shared::state_t _decoderState;
 
 void configureStateForPrimaryTrigger(uint8_t decoder, decoder_status_t &status)
 {
-    if (decoder==DECODER_24X) {
+    if (decoder==DECODER_OPTISPARK_8) {
+        processOptispark8Edge(micros() - 9000U, !currentStatus.decoder.primary.isPinHigh());
+    } else if (decoder==DECODER_24X) {
         _decoderState.toothCurrentCount = 0U;
     } else if (decoder==DECODER_JEEP2000) {
         _decoderState.toothCurrentCount = 0U;

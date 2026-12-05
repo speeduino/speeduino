@@ -15,6 +15,7 @@ void runAllTests(void)
     extern void testMissingTooth(void);
     extern void testDualWheel(void);
     extern void testNissan360(void);
+    extern void testOptispark8(void);
     extern void testGM7X(void);
     extern void testHondaJ32(void);
     extern void test4G63(void);
@@ -53,6 +54,7 @@ void runAllTests(void)
     testNon360();
     testThirtySixMinus21();
     testThirtySixMinus22();
+    testOptispark8();
 }
 
 TEST_HARNESS(runAllTests)
