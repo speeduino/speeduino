@@ -641,10 +641,10 @@ Can be either data for a new command or a continuation of data for command that 
 Commands are single byte (letter symbol) commands.
 */
 // LCOV_EXCL_START
-void legacySerialCommand(void)
+void legacySerialCommand(Stream &serial)
 {
-  if ( serialStatusFlag == SERIAL_INACTIVE )  { currentCommand = primarySerial.read(); }
-  legacySerialCommand(currentCommand, primarySerial);
+  if ( serialStatusFlag == SERIAL_INACTIVE )  { currentCommand = serial.read(); }
+  legacySerialCommand(currentCommand, serial);
 }
 // LCOV_EXCL_STOP
 

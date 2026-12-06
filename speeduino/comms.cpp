@@ -464,7 +464,7 @@ void serialReceive(void)
   //Check for an existing legacy command in progress
   if(serialStatusFlag==SERIAL_COMMAND_INPROGRESS_LEGACY)
   {
-    legacySerialCommand();
+    legacySerialCommand(primarySerial);
     return;
   }
 
@@ -481,13 +481,13 @@ void serialReceive(void)
     if(highByte == 'F')
     {
       //F command is always allowed as it provides the initial serial protocol version. 
-      legacySerialCommand();
+      legacySerialCommand(primarySerial);
       return;
     }
     else if( (((highByte >= 'A') && (highByte <= 'z')) || (highByte == '?')) && (currentStatus.allowLegacyComms) )
     {
       //Handle legacy cases here
-      legacySerialCommand();
+      legacySerialCommand(primarySerial);
       return;
     }
     else
