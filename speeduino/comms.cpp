@@ -247,7 +247,7 @@ static void sendSerialPayloadNonBlocking(uint16_t payloadLength)
 {
   //Start new transmission session
   serialStatusFlag = SERIAL_TRANSMIT_INPROGRESS;
-  serialWrite(primarySerial, payloadLength);
+  writeBigEndian(primarySerial, payloadLength);
   serialPayloadLength = payloadLength;
   serialBytesRxTx = sendBufferAndCrcNonBlocking(serialPayload, 0, payloadLength);
   serialStatusFlag = serialBytesRxTx==payloadLength+sizeof(crc_t) ? SERIAL_INACTIVE : SERIAL_TRANSMIT_INPROGRESS;
@@ -264,9 +264,9 @@ static void sendSerialPayloadNonBlocking(uint16_t payloadLength)
  */
 static void sendReturnCodeMsg(byte returnCode)
 {
-  serialWrite(primarySerial, (uint16_t)sizeof(returnCode));
+  writeBigEndian(primarySerial, (uint16_t)sizeof(returnCode));
   writeByteReliableBlocking(primarySerial, returnCode);
-  (void)serialWrite(primarySerial, CRC32_serial.crc32(&returnCode, sizeof(returnCode)));
+  (void)writeBigEndian(primarySerial, CRC32_serial.crc32(&returnCode, sizeof(returnCode)));
 }
 
 // ====================================== Command/Action Support =============================
@@ -1093,7 +1093,7 @@ TESTABLE_STATIC void sendToothLog(Stream &serial)
   if(logItemsTransmitted == 0U)
   {
     //Transmit the size of the packet
-    (void)serialWrite(serial, (uint16_t)(sizeof(toothHistory) + 1U)); //Size of the tooth log (uint32_t values) plus the return code
+    (void)writeBigEndian(serial, (uint16_t)(sizeof(toothHistory) + 1U)); //Size of the tooth log (uint32_t values) plus the return code
     //Begin new CRC hash
     const uint8_t returnCode = SERIAL_RC_OK;
     CRC32_val = CRC32_serial.crc32(&returnCode, 1);
@@ -1113,7 +1113,7 @@ TESTABLE_STATIC void sendToothLog(Stream &serial)
     }
 
     //Transmit the tooth time
-    uint32_t transmitted = serialWrite(serial, toothHistory[logItemsTransmitted]);
+    uint32_t transmitted = writeBigEndian(serial, toothHistory[logItemsTransmitted]);
     CRC32_val = CRC32_serial.crc32_upd((const byte*)&transmitted, sizeof(transmitted));
   }
   currentStatus.isToothLog1Full = false;
@@ -1122,7 +1122,7 @@ TESTABLE_STATIC void sendToothLog(Stream &serial)
   logItemsTransmitted = 0;
 
   //Send the CRC
-  (void)serialWrite(serial, CRC32_val);
+  (void)writeBigEndian(serial, CRC32_val);
 }
 
 TESTABLE_STATIC void sendCompositeLog(Stream &serial)
@@ -1142,7 +1142,7 @@ TESTABLE_STATIC void sendCompositeLog(Stream &serial)
   if(logItemsTransmitted == 0U)
   { 
     //Transmit the size of the packet
-    (void)serialWrite(serial, (uint16_t)(sizeof(toothHistory) + sizeof(compositeLogHistory) + 1U)); //Size of the tooth log (uint32_t values) plus the return code
+    (void)writeBigEndian(serial, (uint16_t)(sizeof(toothHistory) + sizeof(compositeLogHistory) + 1U)); //Size of the tooth log (uint32_t values) plus the return code
     
     //Begin new CRC hash
     const uint8_t returnCode = SERIAL_RC_OK;
@@ -1162,7 +1162,7 @@ TESTABLE_STATIC void sendCompositeLog(Stream &serial)
       return;
     }
 
-    uint32_t transmitted = serialWrite(serial, toothHistory[logItemsTransmitted]); //This combined runtime (in us) that the log was going for by this record
+    uint32_t transmitted = writeBigEndian(serial, toothHistory[logItemsTransmitted]); //This combined runtime (in us) that the log was going for by this record
     (void)CRC32_serial.crc32_upd((const byte*)&transmitted, sizeof(transmitted));
 
     //The status byte (Indicates the trigger edge, whether it was a pri/sec pulse, the sync status)
@@ -1175,7 +1175,7 @@ TESTABLE_STATIC void sendCompositeLog(Stream &serial)
   logItemsTransmitted = 0;
 
   //Send the CRC
-  (void)serialWrite(serial, CRC32_val);
+  (void)writeBigEndian(serial, CRC32_val);
 }
 
 bool storageWriteTimeoutExpired(void) {
