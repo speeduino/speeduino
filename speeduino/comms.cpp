@@ -459,35 +459,35 @@ Can be either data for a new command or a continuation of data for command that 
 
 Commands are single byte (letter symbol) commands.
 */
-void serialReceive(void)
+TESTABLE_STATIC void serialReceive(Stream &serial)
 {
   //Check for an existing legacy command in progress
   if(serialStatusFlag==SERIAL_COMMAND_INPROGRESS_LEGACY)
   {
-    legacySerialCommand(primarySerial);
+    legacySerialCommand(serial);
     return;
   }
 
-  if (primarySerial.available()!=0 && serialStatusFlag == SERIAL_INACTIVE)
+  if (serial.available()!=0 && serialStatusFlag == SERIAL_INACTIVE)
   { 
     //New command received
     //Need at least 2 bytes to read the length of the command
-    byte highByte = (byte)primarySerial.peek();
+    byte highByte = (byte)serial.peek();
 
     //Check for DTR reset byte. This is sent by Windows upon initial connection and causes issues if treated as the first real byte. It should simply be ignored. See https://github.com/speeduino/speeduino/issues/1112
-    if(highByte == 0xF0) { primarySerial.read(); return; }
+    if(highByte == 0xF0) { serial.read(); return; }
 
     //Check if the command is legacy using the call/response mechanism
     if(highByte == 'F')
     {
       //F command is always allowed as it provides the initial serial protocol version. 
-      legacySerialCommand(primarySerial);
+      legacySerialCommand(serial);
       return;
     }
     else if( (((highByte >= 'A') && (highByte <= 'z')) || (highByte == '?')) && (currentStatus.allowLegacyComms) )
     {
       //Handle legacy cases here
-      legacySerialCommand(primarySerial);
+      legacySerialCommand(serial);
       return;
     }
     else
@@ -503,11 +503,11 @@ void serialReceive(void)
   }
 
   //If there is a serial receive in progress, read as much from the buffer as possible or until we receive all bytes
-  while( (primarySerial.available() > 0) && (serialStatusFlag == SERIAL_RECEIVE_INPROGRESS) )
+  while( (serial.available() > 0) && (serialStatusFlag == SERIAL_RECEIVE_INPROGRESS) )
   {
     if (serialBytesRxTx < serialPayloadLength)
     {
-      const byte received = (byte)primarySerial.read();
+      const byte received = (byte)serial.read();
       // Drain an oversized frame without writing outside the payload buffer.
       // Keeping its declared length preserves framing across receive calls.
       if (serialPayloadLength <= _countof(serialPayload)) { serialPayload[serialBytesRxTx] = received; }
@@ -535,6 +535,13 @@ void serialReceive(void)
     sendReturnCodeMsg(primarySerial, SERIAL_RC_TIMEOUT);
   } //Timeout
 }
+
+// LCPV_EXCL_START
+void serialReceive(void)
+{
+  serialReceive(primarySerial);
+}
+// LCPV_EXCL_STOP
 
 void serialTransmit(void)
 {
