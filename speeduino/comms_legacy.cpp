@@ -212,6 +212,8 @@ TESTABLE_STATIC void sendPage(Stream &serial, uint8_t pageNum)
 
 TESTABLE_STATIC void legacySerialCommand(char cmd, Stream &serial)
 {
+  startReceiveOperation();
+
   switch (cmd)
   {
     case 'a':
@@ -641,7 +643,6 @@ Commands are single byte (letter symbol) commands.
 // LCOV_EXCL_START
 void legacySerialCommand(void)
 {
-  startReceiveOperation();
   if ( serialStatusFlag == SERIAL_INACTIVE )  { currentCommand = primarySerial.read(); }
   legacySerialCommand(currentCommand, primarySerial);
 }
