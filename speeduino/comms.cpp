@@ -247,7 +247,7 @@ static void sendSerialPayloadNonBlocking(uint16_t payloadLength)
 {
   //Start new transmission session
   serialStatusFlag = SERIAL_TRANSMIT_INPROGRESS;
-  writeBigEndian(primarySerial, payloadLength);
+  (void)writeBigEndian(primarySerial, payloadLength);
   serialPayloadLength = payloadLength;
   serialBytesRxTx = sendBufferAndCrcNonBlocking(serialPayload, 0, payloadLength);
   serialStatusFlag = serialBytesRxTx==payloadLength+sizeof(crc_t) ? SERIAL_INACTIVE : SERIAL_TRANSMIT_INPROGRESS;
@@ -264,7 +264,7 @@ static void sendSerialPayloadNonBlocking(uint16_t payloadLength)
  */
 static void sendReturnCodeMsg(byte returnCode)
 {
-  writeBigEndian(primarySerial, (uint16_t)sizeof(returnCode));
+  (void)writeBigEndian(primarySerial, (uint16_t)sizeof(returnCode));
   writeByteReliableBlocking(primarySerial, returnCode);
   (void)writeBigEndian(primarySerial, CRC32_serial.crc32(&returnCode, sizeof(returnCode)));
 }

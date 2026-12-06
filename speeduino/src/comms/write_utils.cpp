@@ -11,7 +11,7 @@ void writeByteReliableBlocking(Stream &serial, byte value)
   // Impossible to test?
   while (!serial.availableForWrite()) { /* Wait for the buffer to free up space */ }
   // LCOV_EXCL_BR_STOP
-  serial.write(value);
+  (void)serial.write(value);
 }
 
 uint32_t writeLittleEndian(Stream &serial, uint32_t value)

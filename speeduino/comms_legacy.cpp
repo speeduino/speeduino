@@ -351,7 +351,7 @@ TESTABLE_STATIC void legacySerialCommand(char cmd, Stream &serial)
 
     case 'm': //Send the current free memory
       currentStatus.freeRAM = freeRam();
-      writeLittleEndian(serial, currentStatus.freeRAM);
+      (void)writeLittleEndian(serial, currentStatus.freeRAM);
       break;
 
     case 'M':
@@ -440,15 +440,15 @@ TESTABLE_STATIC void legacySerialCommand(char cmd, Stream &serial)
       if (serial.available() >= 6)
       {
         (void)serial.read(); //Read the $tsCanId
-        byte cmd = serial.read(); // read the command
+        byte localCmd = serial.read(); // read the command
         uint16_t offset = readU16LittleEndian(serial);
         uint16_t length = readU16LittleEndian(serial);
 
         serialStatusFlag = SERIAL_INACTIVE;
 
-        if(cmd == 0x30) //Send output channels command 0x30 is 48dec
+        if(localCmd == 0x30) //Send output channels command 0x30 is 48dec
         {
-          sendValues(offset, length, cmd, serial, serialStatusFlag);
+          sendValues(offset, length, localCmd, serial, serialStatusFlag);
         }
         else
         {
@@ -744,15 +744,15 @@ void legacySerialHandler(byte cmd, Stream &targetPort, SerialStatus &targetStatu
       if (targetPort.available() >= 6)
       {
         (void)targetPort.read(); //Read the $tsCanId
-        uint8_t cmd = targetPort.read(); // read the command
+        uint8_t localCmd = targetPort.read(); // read the command
         uint16_t offset = readU16LittleEndian(targetPort);
         uint16_t length = readU16LittleEndian(targetPort);
 
         targetStatusFlag = SERIAL_INACTIVE;
 
-        if(cmd == 0x30) //Send output channels command 0x30 is 48dec
+        if(localCmd == 0x30) //Send output channels command 0x30 is 48dec
         {
-          sendValues(offset, length, cmd, targetPort, targetStatusFlag);
+          sendValues(offset, length, localCmd, targetPort, targetStatusFlag);
         }
         else
         {
