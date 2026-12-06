@@ -30,6 +30,7 @@ A full copy of the license may be found in the projects root directory
 #include "sensors.h"
 #include "resetControl.h"
 #include "preprocessor.h"
+#include "src/comms/write_utils.h"
 
 /** @defgroup group-serial-comms-impl Serial comms implementation
  * @{
@@ -137,33 +138,6 @@ void flushRXbuffer(void)
   while (primarySerial.available() > 0) { primarySerial.read(); }
 }
 
-/** @brief Reverse the byte order of a uint32_t
- * 
- * @attention noinline is needed to prevent enlarging callers stack frame, which in turn throws
- * off free ram reporting.
- * */
-static __attribute__((noinline)) uint32_t reverse_bytes(uint32_t i)
-{
-  return  ((i>>24) & 0xffU) | // move byte 3 to byte 0
-          ((i<<8 ) & 0xff0000U) | // move byte 1 to byte 2
-          ((i>>8 ) & 0xff00U) | // move byte 2 to byte 1
-          ((i<<24) & 0xff000000U);
-}
-
-// ====================================== Blocking IO Support ================================
-
-void writeByteReliableBlocking(Stream &serial, byte value) 
-{
-  // Some platforms (I'm looking at you Teensy 3.5) do not mimic the Arduino 1.0
-  // contract which synchronously blocks. 
-  // https://github.com/PaulStoffregen/cores/blob/master/teensy3/usb_primarySerial.c#L215
-  // LCOV_EXCL_BR_START
-  // Impossible to test?
-  while (!serial.availableForWrite()) { /* Wait for the buffer to free up space */ }
-  // LCOV_EXCL_BR_STOP
-  serial.write(value);
-}
-
 // ====================================== Multibyte Primitive Type IO Support =============================
 
 /** @brief Read from the serial port into the supplied buffer 
@@ -197,27 +171,6 @@ static __attribute__((noinline)) TIntegral readSerialIntegralTimeout(void)
     return TIntegral();
   }
   return buffer.value;
-}
-
-/** @brief Write a uint32_t to Serial 
- * @returns The value as transmitted on the wire
-*/
-static uint32_t serialWrite(Stream &serial, uint32_t value)
-{
-  value = reverse_bytes(value);
-  const byte *pBuffer = (const byte*)&value;
-  writeByteReliableBlocking(serial, pBuffer[0]);
-  writeByteReliableBlocking(serial, pBuffer[1]);
-  writeByteReliableBlocking(serial, pBuffer[2]);
-  writeByteReliableBlocking(serial, pBuffer[3]);
-  return value;
-}
-
-/** @brief Write a uint16_t to Serial */
-static void serialWrite(Stream &serial, uint16_t value)
-{
-  writeByteReliableBlocking(serial, (value >> 8U) & 255U);
-  writeByteReliableBlocking(serial, value & 255U);
 }
 
 // ====================================== Non-blocking IO Support =============================
