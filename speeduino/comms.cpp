@@ -32,6 +32,7 @@ A full copy of the license may be found in the projects root directory
 #include "preprocessor.h"
 #include "src/comms/write_utils.h"
 #include "src/comms/timeout.h"
+#include "src/comms/read_utils.h"
 
 /** @defgroup group-serial-comms-impl Serial comms implementation
  * @{
@@ -118,16 +119,6 @@ static void setStorageWriteTimeout(uint32_t delay_uS) {
 // This minimizes RAM usage at no performance cost
 #pragma GCC optimize ("Os") 
 #endif
-
-// ====================================== Endianness Support =============================
-
-/**
- * @brief Flush all remaining bytes from the rx serial buffer
- */
-void flushRXbuffer(void)
-{
-  while (primarySerial.available() > 0) { primarySerial.read(); }
-}
 
 // ====================================== Multibyte Primitive Type IO Support =============================
 
@@ -435,11 +426,11 @@ static void processTemperatureCalibrationTableUpdate(uint16_t calibrationLength,
 // ====================================== End Internal Functions =============================
 
 
-static void processReceivedFrame(uint32_t incomingCrc)
+static void processReceivedFrame(Stream &serial, uint32_t incomingCrc)
 {
   if ((serialPayloadLength == 0U) || (serialPayloadLength > _countof(serialPayload)))
   {
-    sendReturnCodeMsg(primarySerial, SERIAL_RC_RANGE_ERR);
+    sendReturnCodeMsg(serial, SERIAL_RC_RANGE_ERR);
   }
   else if (incomingCrc == CRC32_serial.crc32(serialPayload, serialPayloadLength))
   {
@@ -449,8 +440,8 @@ static void processReceivedFrame(uint32_t incomingCrc)
   }
   else {
     //CRC Error. Need to send an error message
-    sendReturnCodeMsg(primarySerial, SERIAL_RC_CRC_ERR);
-    flushRXbuffer();
+    sendReturnCodeMsg(serial, SERIAL_RC_CRC_ERR);
+    flushRXbuffer(serial);
   }
 }
 
@@ -520,7 +511,7 @@ TESTABLE_STATIC void serialReceive(Stream &serial)
 
       if (!hasReceiveTimedOut()) // CRC read can timeout also!
       {
-        processReceivedFrame(incomingCrc);
+        processReceivedFrame(serial, incomingCrc);
       }
       // else timeout - code below will kick in.
     }
@@ -531,7 +522,7 @@ TESTABLE_STATIC void serialReceive(Stream &serial)
   {
     serialStatusFlag = SERIAL_INACTIVE; //Reset the serial receive
 
-    flushRXbuffer();
+    flushRXbuffer(primarySerial);
     sendReturnCodeMsg(primarySerial, SERIAL_RC_TIMEOUT);
   } //Timeout
 }

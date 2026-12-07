@@ -16,3 +16,8 @@ static inline uint16_t readU16LittleEndian(Stream &serial)
 
 /** @brief Read and discard count bytes from the stream */
 void drain(Stream &serial, uint16_t count);
+
+/**
+ * @brief Flush all remaining bytes from the rx serial buffer
+ */
+void flushRXbuffer(Stream &serial);

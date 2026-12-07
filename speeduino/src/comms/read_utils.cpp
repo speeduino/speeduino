@@ -16,3 +16,8 @@ void drain(Stream &serial, uint16_t count)
     --count;
   }
 }
+
+void flushRXbuffer(Stream &serial)
+{
+  while (serial.available() > 0) { serial.read(); }
+}
