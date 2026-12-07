@@ -30,6 +30,7 @@ A full copy of the license may be found in the projects root directory
 #include "sensors.h"
 #include "resetControl.h"
 #include "preprocessor.h"
+#include "src/comms/write_utils.h"
 
 /** @defgroup group-serial-comms-impl Serial comms implementation
  * @{
@@ -137,33 +138,6 @@ void flushRXbuffer(void)
   while (primarySerial.available() > 0) { primarySerial.read(); }
 }
 
-/** @brief Reverse the byte order of a uint32_t
- * 
- * @attention noinline is needed to prevent enlarging callers stack frame, which in turn throws
- * off free ram reporting.
- * */
-static __attribute__((noinline)) uint32_t reverse_bytes(uint32_t i)
-{
-  return  ((i>>24) & 0xffU) | // move byte 3 to byte 0
-          ((i<<8 ) & 0xff0000U) | // move byte 1 to byte 2
-          ((i>>8 ) & 0xff00U) | // move byte 2 to byte 1
-          ((i<<24) & 0xff000000U);
-}
-
-// ====================================== Blocking IO Support ================================
-
-void writeByteReliableBlocking(Stream &serial, byte value) 
-{
-  // Some platforms (I'm looking at you Teensy 3.5) do not mimic the Arduino 1.0
-  // contract which synchronously blocks. 
-  // https://github.com/PaulStoffregen/cores/blob/master/teensy3/usb_primarySerial.c#L215
-  // LCOV_EXCL_BR_START
-  // Impossible to test?
-  while (!serial.availableForWrite()) { /* Wait for the buffer to free up space */ }
-  // LCOV_EXCL_BR_STOP
-  serial.write(value);
-}
-
 // ====================================== Multibyte Primitive Type IO Support =============================
 
 /** @brief Read from the serial port into the supplied buffer 
@@ -197,27 +171,6 @@ static __attribute__((noinline)) TIntegral readSerialIntegralTimeout(void)
     return TIntegral();
   }
   return buffer.value;
-}
-
-/** @brief Write a uint32_t to Serial 
- * @returns The value as transmitted on the wire
-*/
-static uint32_t serialWrite(Stream &serial, uint32_t value)
-{
-  value = reverse_bytes(value);
-  const byte *pBuffer = (const byte*)&value;
-  writeByteReliableBlocking(serial, pBuffer[0]);
-  writeByteReliableBlocking(serial, pBuffer[1]);
-  writeByteReliableBlocking(serial, pBuffer[2]);
-  writeByteReliableBlocking(serial, pBuffer[3]);
-  return value;
-}
-
-/** @brief Write a uint16_t to Serial */
-static void serialWrite(Stream &serial, uint16_t value)
-{
-  writeByteReliableBlocking(serial, (value >> 8U) & 255U);
-  writeByteReliableBlocking(serial, value & 255U);
 }
 
 // ====================================== Non-blocking IO Support =============================
@@ -294,7 +247,7 @@ static void sendSerialPayloadNonBlocking(uint16_t payloadLength)
 {
   //Start new transmission session
   serialStatusFlag = SERIAL_TRANSMIT_INPROGRESS;
-  serialWrite(primarySerial, payloadLength);
+  (void)writeBigEndian(primarySerial, payloadLength);
   serialPayloadLength = payloadLength;
   serialBytesRxTx = sendBufferAndCrcNonBlocking(serialPayload, 0, payloadLength);
   serialStatusFlag = serialBytesRxTx==payloadLength+sizeof(crc_t) ? SERIAL_INACTIVE : SERIAL_TRANSMIT_INPROGRESS;
@@ -311,9 +264,9 @@ static void sendSerialPayloadNonBlocking(uint16_t payloadLength)
  */
 static void sendReturnCodeMsg(byte returnCode)
 {
-  serialWrite(primarySerial, (uint16_t)sizeof(returnCode));
+  (void)writeBigEndian(primarySerial, (uint16_t)sizeof(returnCode));
   writeByteReliableBlocking(primarySerial, returnCode);
-  (void)serialWrite(primarySerial, CRC32_serial.crc32(&returnCode, sizeof(returnCode)));
+  (void)writeBigEndian(primarySerial, CRC32_serial.crc32(&returnCode, sizeof(returnCode)));
 }
 
 // ====================================== Command/Action Support =============================
@@ -1140,7 +1093,7 @@ TESTABLE_STATIC void sendToothLog(Stream &serial)
   if(logItemsTransmitted == 0U)
   {
     //Transmit the size of the packet
-    (void)serialWrite(serial, (uint16_t)(sizeof(toothHistory) + 1U)); //Size of the tooth log (uint32_t values) plus the return code
+    (void)writeBigEndian(serial, (uint16_t)(sizeof(toothHistory) + 1U)); //Size of the tooth log (uint32_t values) plus the return code
     //Begin new CRC hash
     const uint8_t returnCode = SERIAL_RC_OK;
     CRC32_val = CRC32_serial.crc32(&returnCode, 1);
@@ -1160,7 +1113,7 @@ TESTABLE_STATIC void sendToothLog(Stream &serial)
     }
 
     //Transmit the tooth time
-    uint32_t transmitted = serialWrite(serial, toothHistory[logItemsTransmitted]);
+    uint32_t transmitted = writeBigEndian(serial, toothHistory[logItemsTransmitted]);
     CRC32_val = CRC32_serial.crc32_upd((const byte*)&transmitted, sizeof(transmitted));
   }
   currentStatus.isToothLog1Full = false;
@@ -1169,7 +1122,7 @@ TESTABLE_STATIC void sendToothLog(Stream &serial)
   logItemsTransmitted = 0;
 
   //Send the CRC
-  (void)serialWrite(serial, CRC32_val);
+  (void)writeBigEndian(serial, CRC32_val);
 }
 
 TESTABLE_STATIC void sendCompositeLog(Stream &serial)
@@ -1189,7 +1142,7 @@ TESTABLE_STATIC void sendCompositeLog(Stream &serial)
   if(logItemsTransmitted == 0U)
   { 
     //Transmit the size of the packet
-    (void)serialWrite(serial, (uint16_t)(sizeof(toothHistory) + sizeof(compositeLogHistory) + 1U)); //Size of the tooth log (uint32_t values) plus the return code
+    (void)writeBigEndian(serial, (uint16_t)(sizeof(toothHistory) + sizeof(compositeLogHistory) + 1U)); //Size of the tooth log (uint32_t values) plus the return code
     
     //Begin new CRC hash
     const uint8_t returnCode = SERIAL_RC_OK;
@@ -1209,7 +1162,7 @@ TESTABLE_STATIC void sendCompositeLog(Stream &serial)
       return;
     }
 
-    uint32_t transmitted = serialWrite(serial, toothHistory[logItemsTransmitted]); //This combined runtime (in us) that the log was going for by this record
+    uint32_t transmitted = writeBigEndian(serial, toothHistory[logItemsTransmitted]); //This combined runtime (in us) that the log was going for by this record
     (void)CRC32_serial.crc32_upd((const byte*)&transmitted, sizeof(transmitted));
 
     //The status byte (Indicates the trigger edge, whether it was a pri/sec pulse, the sync status)
@@ -1222,7 +1175,7 @@ TESTABLE_STATIC void sendCompositeLog(Stream &serial)
   logItemsTransmitted = 0;
 
   //Send the CRC
-  (void)serialWrite(serial, CRC32_val);
+  (void)writeBigEndian(serial, CRC32_val);
 }
 
 bool storageWriteTimeoutExpired(void) {
