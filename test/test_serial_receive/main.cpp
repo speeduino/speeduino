@@ -67,6 +67,7 @@ static void test_capacity_boundary(void)
     port.frame(payload); port.pump(); port.expect(0);
     payload.push_back(0);
     port.frame(payload); port.pump(); port.expect(0x84);
+    TEST_ASSERT_EQUAL_UINT(port.input.size(), port.cursor);
     port.frame({'C'}); port.pump(); port.expect(0);
 }
 
