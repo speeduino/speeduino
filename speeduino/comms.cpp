@@ -28,7 +28,7 @@ A full copy of the license may be found in the projects root directory
 #endif
 #include "units.h"
 #include "sensors.h"
-#include "resetControl.h"
+#include "src/controllers/reset/resetControl.h"
 #include "preprocessor.h"
 #include "src/comms/write_utils.h"
 
