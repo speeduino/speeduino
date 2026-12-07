@@ -1,6 +1,6 @@
 /**
- * @file Shared stream write functions
- * @brief 
+ * @file 
+ * @brief Shared stream write functions 
  */
 #pragma once
 
@@ -56,5 +56,5 @@ static inline int16_t writeBigEndian(Stream &serial, int16_t value)
 }
 /// @}
 
-/** @brief Write @ref count copies of @ref fill to the stream */
+/** @brief Write count copies of a fill byte to the stream */
 void fill(Stream &serial, uint16_t count, char fill);

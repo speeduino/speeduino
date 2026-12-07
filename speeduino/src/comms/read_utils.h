@@ -1,6 +1,6 @@
 /**
- * @file Shared stream read functions
- * @brief 
+ * @file 
+ * @brief Shared stream read functions 
  */
 #pragma once
 
