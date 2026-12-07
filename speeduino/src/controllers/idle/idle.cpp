@@ -651,7 +651,7 @@ void idleControl(void)
 //This function simply turns off the idle PWM and sets the pin low
 void disableIdle(void)
 {
-  if( (configPage6.iacAlgorithm == IAC_ALGORITHM_PWM_CL) || (configPage6.iacAlgorithm == IAC_ALGORITHM_PWM_OL) )
+  if (isPwmIac(configPage6))
   {
     IDLE_TIMER_DISABLE();
     _idleState.setPinLow();  // Switch pin to low
