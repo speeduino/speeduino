@@ -51,7 +51,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "dwell.h"
 #include "decoder_init.h"
 #include "src/pins/pinMapping.h"
-#include "resetControl.h"
+#include "src/controllers/reset/resetControl.h"
 #include "scheduler_ignition_controller.h"
 #include "src/controllers/launch/launchController.h"
 #include "src/controllers/fuelPump/fuelPumpController.h"

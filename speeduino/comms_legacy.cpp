@@ -25,7 +25,7 @@ A full copy of the license may be found in the projects root directory
 #endif
 #include "units.h"
 #include "sensors.h"
-#include "resetControl.h"
+#include "src/controllers/reset/resetControl.h"
 #include "table3d_visitor.h"
 #include "src/comms/write_utils.h"
 #include "src/comms/read_utils.h"

@@ -8,7 +8,7 @@
 #include "src/hal/board_definition.h" 
 #include "decoder_init.h"
 #include "scheduledIO_inj.h"
-#include "resetControl.h"
+#include "src/controllers/reset/resetControl.h"
 #include "scheduler_fuel_controller.h"
 #include "src/controllers/progammableIO/programmableIOControl.h"
 

@@ -3,7 +3,7 @@
 #include "init.h"
 #include "../test_utils.h"
 #include "storage.h"
-#include "resetControl.h"
+#include "src/controllers/reset/resetControl.h"
 
 void prepareForInitialiseAll(uint8_t boardId);
 
