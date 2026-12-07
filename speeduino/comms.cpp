@@ -120,41 +120,6 @@ static void setStorageWriteTimeout(uint32_t delay_uS) {
 #pragma GCC optimize ("Os") 
 #endif
 
-// ====================================== Multibyte Primitive Type IO Support =============================
-
-/** @brief Read from the serial port into the supplied buffer 
- * @attention The buffer is filled in reverse, since TS comms is little-endian.
-*/
-static void readSerialTimeout(char *buffer, size_t length) {
-  // Teensy 3.5: Serial.available() should only be used as a boolean test
-  // See https://www.pjrc.com/teensy/td_serial.html#singlebytepackets
-  while( (length > 0U) && (!hasReceiveTimedOut()) )
-  {
-    if(primarySerial.available() != 0) { buffer[--length] = (byte)primarySerial.read(); } 
-  }
-}
-
-/**
- * @brief Reads an integral type, timing out if necessary
- * 
- * @tparam TIntegral The integral type. E.g. uint16_t 
- */
-template <typename TIntegral>
-static __attribute__((noinline)) TIntegral readSerialIntegralTimeout(void) 
-{
-  // We use type punning to read into a buffer and convert to the appropriate type
-  union {
-    char raw[sizeof(TIntegral)];
-    TIntegral value;
-  } buffer;
-  readSerialTimeout(buffer.raw, sizeof(buffer.raw));
-
-  if(hasReceiveTimedOut()) {
-    return TIntegral();
-  }
-  return buffer.value;
-}
-
 // ====================================== Non-blocking IO Support =============================
 
 /** @brief Send as much data as possible without blocking the caller
@@ -484,7 +449,7 @@ TESTABLE_STATIC void serialReceive(Stream &serial)
     else
     {
       startReceiveOperation();
-      serialPayloadLength = readSerialIntegralTimeout<uint16_t>();
+      serialPayloadLength = readU16BigEndianTimeout(serial);
       if (!hasReceiveTimedOut()) 
       {
         serialBytesRxTx = 0U;
@@ -506,7 +471,7 @@ TESTABLE_STATIC void serialReceive(Stream &serial)
     }
     else
     {
-      uint32_t incomingCrc = readSerialIntegralTimeout<uint32_t>();
+      uint32_t incomingCrc = readU32BigEndianTimeout(serial);
       serialStatusFlag = SERIAL_INACTIVE; //The serial receive is now complete
 
       if (!hasReceiveTimedOut()) // CRC read can timeout also!
@@ -522,8 +487,8 @@ TESTABLE_STATIC void serialReceive(Stream &serial)
   {
     serialStatusFlag = SERIAL_INACTIVE; //Reset the serial receive
 
-    flushRXbuffer(primarySerial);
-    sendReturnCodeMsg(primarySerial, SERIAL_RC_TIMEOUT);
+    flushRXbuffer(serial);
+    sendReturnCodeMsg(serial, SERIAL_RC_TIMEOUT);
   } //Timeout
 }
 

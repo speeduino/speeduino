@@ -7,8 +7,16 @@
 #include <Arduino.h>
 #include "write_utils.h"
 
-/** @brief Read a uint16_t from the stream */
+/** @brief Read a uint16_t from the stream MSB first */
 uint16_t readU16BigEndian(Stream &serial);
+
+/** @brief Read a uint16_t from the stream MSB first */
+uint16_t readU16BigEndianTimeout(Stream &serial);
+
+/** @brief Read a uint32_t from the stream MSB first */
+uint32_t readU32BigEndianTimeout(Stream &serial);
+
+/** @brief Read a uint16_t from the stream LSB first */
 static inline uint16_t readU16LittleEndian(Stream &serial)
 {
   return reverse_bytes(readU16BigEndian(serial));
