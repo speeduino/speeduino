@@ -1,5 +1,5 @@
 #include "globals.h"
-#include "board_definition.h"
+#include "src/hal/board_definition.h"
 
 #ifdef SD_LOGGING
 #include <SPI.h>

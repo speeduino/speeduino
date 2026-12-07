@@ -1,6 +1,6 @@
 #include "../test_utils.h"
 #include "src/pins/pinMapping.h"
-#include "board_definition.h"
+#include "src/hal/board_definition.h"
 
 static void test_pinTranslate(void)
 {

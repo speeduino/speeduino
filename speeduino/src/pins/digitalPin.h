@@ -1,7 +1,7 @@
 #pragma once
 #include <Arduino.h>
 #include <stdint.h>
-#include "../../board_definition.h"
+#include "src/hal/board_definition.h"
 
 /** 
  * @brief A class for input pin operations. 

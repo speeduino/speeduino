@@ -1,6 +1,6 @@
 #include <unity.h>
 #include "../test_utils.h"
-#include "board_definition.h"
+#include "src/hal/board_definition.h"
 #include "storage.h"
 #include "storage_details.h"
 #include "pages.h"

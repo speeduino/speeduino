@@ -357,7 +357,7 @@ static inline void IGN8_TIMER_DISABLE(void)  {(TIM4)->DIER &= ~TIM_DIER_CC4IE;}
 */
 #if defined(HAL_CAN_MODULE_ENABLED)
 #define NATIVE_CAN_AVAILABLE
-#include <src/STM32_CAN/STM32_CAN.h>
+#include "STM32_CAN/STM32_CAN.h"
 //This activates CAN1 interface on STM32, but it's named as Can0, because that's how Teensy implementation is done
 extern STM32_CAN Can0;
 #endif

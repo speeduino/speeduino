@@ -24,7 +24,7 @@ sendcancommand is called when a command is to be sent either to serial3
 #include "comms_legacy.h"
 #include "logger.h"
 #include "page_crc.h"
-#include "board_definition.h"
+#include "src/hal/board_definition.h"
 #include "unit_testing.h"
 
 uint8_t currentSecondaryCommand;
