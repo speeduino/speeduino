@@ -12,26 +12,15 @@
 #include "scheduler_fuel_controller.h"
 #include "src/controllers/progammableIO/programmableIOControl.h"
 
-static byte setStatusBit(byte status, uint8_t index, bool bit)
+template <uint8_t TCount>
+static inline byte compressStatusBits(bool (&bits)[TCount]) noexcept
 {
-  BIT_WRITE(status, index, bit);
+  byte status = 0;
+  for (uint8_t i = 0; i < TCount; i++)
+  {
+    BIT_WRITE(status, i, bits[i]);
+  }
   return status;
-}
-
-// Templated recursion terminates here
-static inline byte setStatusBits(byte status, bool (&bits)[1]) noexcept
-{
-  return setStatusBit(status, 0U, bits[0U]);
-}
-
-template <uint8_t N>
-static inline byte setStatusBits(byte status, bool (&bits)[N]) noexcept
-{
-  using shorter_t = bool(&)[N-1U];
-  // Recurse 
-  return setStatusBits(
-    setStatusBit(status, N-1U, bits[N-1U]), 
-    (shorter_t)bits);
 }
 
 static byte buildStatus1(const statuses &current)
@@ -45,7 +34,7 @@ static byte buildStatus1(const statuses &current)
     false, // Unused
     current.isToothLog1Full,
   };
-  return setStatusBits(0U, bits);
+  return compressStatusBits(bits);
 }
 
 static byte buildStatus2(const statuses &current)
@@ -60,7 +49,7 @@ static byte buildStatus2(const statuses &current)
     current.idleOn,
     current.decoder.getStatus().syncStatus==SyncStatus::Full,
   };
-  return setStatusBits(0U, bits);
+  return compressStatusBits(bits);
 }
 
 static byte buildStatus3(const statuses &current)
@@ -72,7 +61,7 @@ static byte buildStatus3(const statuses &current)
     current.vssUiRefresh,
     current.decoder.getStatus().syncStatus==SyncStatus::Partial,
   };
-  byte status3 = setStatusBits(0U, bits);
+  byte status3 = compressStatusBits(bits);
   status3 |= (current.nSquirts << 5U); // Uses bits 5-7
   return status3;
 }
@@ -89,7 +78,7 @@ static byte buildStatus4(const statuses &current)
     current.commCompat,
     current.allowLegacyComms,
   };
-  return setStatusBits(0U, bits);
+  return compressStatusBits(bits);
 }
 
 static byte buildStatus5(const statuses &current)
@@ -102,7 +91,7 @@ static byte buildStatus5(const statuses &current)
     current.knockPulseDetected,
     current.launchStatus.clutchTrigger,
   };
-  return setStatusBits(0U, bits);
+  return compressStatusBits(bits);
 }
 
 byte buildEngineStatus(const statuses &current)
@@ -115,7 +104,7 @@ byte buildEngineStatus(const statuses &current)
     current.isAcceleratingTPS,
     current.isDeceleratingTPS,
   };
-  return setStatusBits(0U, bits);
+  return compressStatusBits(bits);
 }
 
 static byte buildTestOutput(const statuses &current)
@@ -123,7 +112,7 @@ static byte buildTestOutput(const statuses &current)
   bool bits[] = {
     current.isTestModeActive,
   };
-  return setStatusBits(0, bits);
+  return compressStatusBits(bits);
 }
 
 byte buildSdCardStatus(const statuses &current)
@@ -138,7 +127,7 @@ byte buildSdCardStatus(const statuses &current)
     current.sdCardFS==1U,
     current.sdCardUnused,
   };
-  return setStatusBits(0, bits);
+  return compressStatusBits(bits);
 }
 
 static byte buildAirConStatus(const statuses &current)
@@ -152,7 +141,7 @@ static byte buildAirConStatus(const statuses &current)
     current.acStatus.cltLockoutActive,
     current.acStatus.fanOn,
   };
-  return setStatusBits(0, bits);
+  return compressStatusBits(bits);
 }
 
 static byte buildEngineProtectStatus(const statuses &current)
@@ -167,7 +156,7 @@ static byte buildEngineProtectStatus(const statuses &current)
     false, // Unused
     current.ioError,    
   };
-  return setStatusBits(0, bits);
+  return compressStatusBits(bits);
 }
 
 /** 
