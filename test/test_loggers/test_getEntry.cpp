@@ -2,6 +2,10 @@
 #include "logger.h"
 #include "../test_utils.h"
 #include "globals.h"
+#include "scheduler_fuel_controller.h"
+#include "decoder_builder.h"
+
+extern byte getTSLogEntry(const statuses &current, uint16_t byteNum);
 
 // Mirror of the static fsIntIndex[] table inside is2ByteEntry().
 // MUST be kept in sync with logger.cpp.
@@ -64,14 +68,75 @@ static void test_is2ByteEntry_edges(void)
 // byte can be retrieved without crashing — that fires every case branch in
 // the giant getTSLogEntry switch and pulls a lot of related helpers in too.
 
+static statuses initialiseLogEntries(void)
+{
+  statuses current;
+
+  char fill = 1;
+  char *pBuf = (char*)&current;
+  for (size_t i = 0; i < sizeof(current); ++i, ++pBuf, ++fill)
+  {
+    *pBuf = fill;
+  }
+  current.decoder = decoder_builder_t().build();
+
+  fuelSchedule1.pw = UINT16_MAX;
+#if (INJ_CHANNELS >= 2)
+  fuelSchedule2.pw = UINT16_MAX;
+#endif
+#if (INJ_CHANNELS >= 3)
+  fuelSchedule3.pw = UINT16_MAX;
+#endif
+#if (INJ_CHANNELS >= 4)
+  fuelSchedule4.pw = UINT16_MAX;
+#endif
+#if (INJ_CHANNELS >= 5)
+  fuelSchedule5.pw = UINT16_MAX;
+#endif
+#if (INJ_CHANNELS >= 6)
+  fuelSchedule6.pw = UINT16_MAX;
+#endif
+#if (INJ_CHANNELS >= 7)
+  fuelSchedule7.pw = UINT16_MAX;
+#endif
+#if (INJ_CHANNELS >= 8)
+  fuelSchedule8.pw = UINT16_MAX;
+#endif
+  
+  return current;
+}
+
 static void test_getTSLogEntry_sweep_all_indices(void)
 {
-  currentStatus = {};
-  for (uint16_t i = 0U; i <= LOG_ENTRY_SIZE+1; ++i)
+  auto current = initialiseLogEntries();
+
+  uint8_t actual[LOG_ENTRY_SIZE+1] = {};
+  for (uint16_t i = 0U; i < _countof(actual); ++i)
   {
-    (void)getTSLogEntry(i);
+    actual[i] = getTSLogEntry(current, i);
+    char msg[64];
+    sprintf(msg, "%" PRIu16, i);
+    if ((i!=75) && (i!=115))
+    {
+      TEST_ASSERT_NOT_EQUAL_MESSAGE(0, actual[i], msg);
+    };
   }
-  TEST_PASS();
+  // Fix free RAM
+  actual[28] = 0;
+  actual[29] = 0;
+  
+  const uint8_t expected[_countof(actual)] = {
+    94, 16, 52, 151, 9, 10, 85, 77, 71, 60, 32, 69, 72, 70, 3, 4, 33,
+    65, 66, 30, 31, 78, 17, 18, 61, 14, 95, 96, 0, 0, 50, 16, 67,
+    25, 26, 82, 75, 77, 107, 1, 33, 13, 109, 110, 111, 112, 113, 114, 115, 116,
+    117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132,
+    133, 134, 135, 136, 137, 138, 139, 140, 15, 0, 255, 255, 255, 255, 255, 255, 255,
+    255, 70, 146, 147, 148, 149, 150, 55, 56, 79, 21, 22, 53, 54, 55, 56,
+    143, 144, 73, 29, 159, 161, 162, 163, 164, 165, 169, 79, 59, 60, 61, 62, 0,
+    123, 76, 62, 63, 198, 11, 12, 168, 58, 57, 58, 46, 153, 152, 255, 255,
+    255, 255, 255, 255, 255, 255, 187,    
+  };
+  TEST_ASSERT_EQUAL_MEMORY(expected, actual, sizeof(actual));
 }
 
 static void test_getTSLogEntry_secl_byte0(void)
