@@ -395,11 +395,7 @@ int16_t getReadableLogEntry(uint16_t logIndex)
     case 19: statusValue = currentStatus.tpsDOT; break; //TPS DOT
     case 20: statusValue = currentStatus.advance; break;
     case 21: statusValue = currentStatus.TPS; break; // TPS (0% to 100%)
-    
-    case 22: 
-      if(currentStatus.loopsPerSecond > 60000U) { currentStatus.loopsPerSecond = 60000U;}
-      statusValue = currentStatus.loopsPerSecond; 
-      break;
+    case 22: statusValue = currentStatus.loopsPerSecond; break;
     
     case 23: statusValue = freeRam(); break; 
 
