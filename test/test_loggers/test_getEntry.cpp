@@ -239,12 +239,34 @@ static void test_getReadableFloatLogEntry_falls_back_to_int(void)
 
 static void test_getLegacySecondarySerialLogEntry_sweep(void)
 {
-  currentStatus = {};
-  for (uint16_t i = 0U; i < SECONDARY_LOG_ENTRY_SIZE; ++i)
+  auto current = initialiseLogEntries();
+
+  uint8_t actual[SECONDARY_LOG_ENTRY_SIZE+1] = {};
+  for (uint16_t i = 0U; i < _countof(actual); ++i)
   {
-    (void)getLegacySecondarySerialLogEntry(i);
+    actual[i] = getLegacySecondarySerialLogEntry(current, i);
+    char msg[64];
+    sprintf(msg, "%" PRIu16, i);
+    if ((i!=74) && (i!=110))
+    {
+      TEST_ASSERT_NOT_EQUAL_MESSAGE(0, actual[i], msg);
+    };
   }
-  TEST_PASS();
+  
+  const uint8_t expected[_countof(actual)] = {
+    94, 16, 52, 144, 9, 10, 85, 77, 71, 60, 32, 69,
+    72, 70, 3, 4, 67, 65, 29, 78, 255, 255, 206, 61,
+    14, 95, 96, 255, 255, 50, 16, 67, 25, 26, 82, 75,
+    77, 107, 1, 33, 13, 109, 110, 111, 112, 113, 114,
+    115, 116, 117, 118, 119, 120, 121, 122, 123, 124,
+    125, 126, 127, 128, 129, 130, 131, 132, 133, 134,
+    135, 136, 137, 138, 139, 140, 15, 0, 74, 255, 255,
+    255, 255, 255, 255, 70, 146, 147, 148, 149, 150, 157,
+    158, 107, 79, 53, 53, 55, 56, 143, 144, 73, 159, 161,
+    162, 163, 164, 165, 169, 79, 59, 61, 62, 0, 123, 76,
+    30, 31, 62, 63, 145, 198, 11, 12, 168, 58,    
+  };
+  TEST_ASSERT_EQUAL_MEMORY(expected, actual, sizeof(actual));
 }
 
 static void test_getLegacySecondarySerialLogEntry_secl_byte0(void)
