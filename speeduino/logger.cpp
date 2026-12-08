@@ -220,14 +220,8 @@ byte getTSLogEntry(uint16_t byteNum)
       statusValue = highByte(currentStatus.loopsPerSecond); 
       break;
     
-    case 28: 
-      currentStatus.freeRAM = freeRam();
-      statusValue = lowByte(currentStatus.freeRAM); //(byte)((currentStatus.loopsPerSecond >> 8) & 0xFF);
-      break; 
-    case 29: 
-      currentStatus.freeRAM = freeRam();
-      statusValue = highByte(currentStatus.freeRAM); 
-      break;
+    case 28: statusValue = lowByte(freeRam()); break; 
+    case 29: statusValue = highByte(freeRam()); break;
 
     case 30: statusValue = lowByte(currentStatus.boostTarget >> 1U); break; //Divide boost target by 2 to fit in a byte
     case 31: statusValue = lowByte(div100(currentStatus.boostDuty)); break;
@@ -407,10 +401,7 @@ int16_t getReadableLogEntry(uint16_t logIndex)
       statusValue = currentStatus.loopsPerSecond; 
       break;
     
-    case 23: 
-      currentStatus.freeRAM = freeRam();
-      statusValue = currentStatus.freeRAM;
-      break; 
+    case 23: statusValue = freeRam(); break; 
 
     case 24: statusValue = currentStatus.boostTarget; break;
     case 25: statusValue = currentStatus.boostDuty; break;
@@ -585,8 +576,8 @@ uint8_t getLegacySecondarySerialLogEntry(uint16_t byteNum)
     case 25: statusValue = lowByte(currentStatus.loopsPerSecond); break;
     case 26: statusValue = highByte(currentStatus.loopsPerSecond); break;
 
-    case 27: currentStatus.freeRAM = freeRam(); statusValue = lowByte(currentStatus.freeRAM); break; //(byte)((currentStatus.loopsPerSecond >> 8) & 0xFF); break;
-    case 28: currentStatus.freeRAM = freeRam(); statusValue = highByte(currentStatus.freeRAM); break;
+    case 27: statusValue = lowByte(freeRam()); break;
+    case 28: statusValue = highByte(freeRam()); break;
 
     case 29: statusValue = currentStatus.boostTarget / 2; break; //Divide boost target by 2 to fit in a byte
     case 30: statusValue = currentStatus.boostDuty / 100; break;
