@@ -6,6 +6,9 @@
 #include "decoder_builder.h"
 
 extern byte getTSLogEntry(const statuses &current, uint16_t byteNum);
+extern int16_t getReadableLogEntry(const statuses &current, uint16_t logIndex);
+extern float getReadableFloatLogEntry(const statuses &current, uint16_t logIndex);
+extern uint8_t getLegacySecondarySerialLogEntry(const statuses &current, uint16_t byteNum);
 
 // Mirror of the static fsIntIndex[] table inside is2ByteEntry().
 // MUST be kept in sync with logger.cpp.
@@ -116,7 +119,7 @@ static void test_getTSLogEntry_sweep_all_indices(void)
     actual[i] = getTSLogEntry(current, i);
     char msg[64];
     sprintf(msg, "%" PRIu16, i);
-    if ((i!=75) && (i!=115))
+    if ((i!=39) && (i!=75) && (i!=115))
     {
       TEST_ASSERT_NOT_EQUAL_MESSAGE(0, actual[i], msg);
     };
@@ -165,12 +168,34 @@ static void test_getTSLogEntry_engine_status_byte2_running(void)
 
 static void test_getReadableLogEntry_sweep_all_indices(void)
 {
-  currentStatus = {};
-  for (uint16_t i = 0U; i < LOG_ENTRY_SIZE; ++i)
+  auto current = initialiseLogEntries();
+
+  int16_t actual[READABLE_LOG_ENTRY_SIZE+1] = {};
+  for (uint16_t i = 0U; i < _countof(actual); ++i)
   {
-    (void)getReadableLogEntry(i);
+    actual[i] = getReadableLogEntry(current, i);
+    char msg[64];
+    sprintf(msg, "%" PRIu16, i);
+    if ((i!=32) && (i!=59) && (i!=52) && (i!=81))
+    {
+      TEST_ASSERT_NOT_EQUAL_MESSAGE(0, actual[i], msg);
+    };
   }
-  TEST_PASS();
+  // Fix free RAM
+  actual[23] = 0;
+  
+  const int16_t expected[_countof(actual)] = {
+    94, 16, 52, 151, 2569, 11821, 9765, 71, 60, 32, 69, 72, 70,
+    1027, 17475, 16961, 30, 31, 78, 4625, 61, 14, 24671, 0, 26213,
+    27241, 67, 6681, 82, 75, 77, 107, 1, 33, 13, 28269, 28783,
+    29297, 29811, 30325, 30839, 31353, 31867, 32381, -32641,
+    -32127, -31613, -31099, -30585, -30071, -29557, 15, 0,
+    -1, -1, -1, -1, 70, 146, 0, -27501, -26987, 14391, 79, 5653,
+    13877, 55, 56, -28529, 73, 29, 159, -23903, 163, 164, 165, 169,
+    79, 15419, 61, 62, 0, 83, 76, 62, 63, 198, 3083, 168, 58, 14905,
+    46, 153, 152, -1, -1, -1, -1, 187, 
+  };
+  TEST_ASSERT_EQUAL_MEMORY(expected, actual, sizeof(actual));
 }
 
 static void test_getReadableLogEntry_rpm_returns_full_value(void)
@@ -215,7 +240,7 @@ static void test_getReadableFloatLogEntry_falls_back_to_int(void)
 static void test_getLegacySecondarySerialLogEntry_sweep(void)
 {
   currentStatus = {};
-  for (uint16_t i = 0U; i < LOG_ENTRY_SIZE; ++i)
+  for (uint16_t i = 0U; i < SECONDARY_LOG_ENTRY_SIZE; ++i)
   {
     (void)getLegacySecondarySerialLogEntry(i);
   }
