@@ -12,11 +12,16 @@
 #include "statuses.h"
 
 constexpr uint8_t LOG_ENTRY_SIZE = 138; /**< The size of the live data packet. This MUST match ochBlockSize setting in the ini file */
-
 byte getTSLogEntry(uint16_t byteNum);
+
+constexpr uint8_t READABLE_LOG_ENTRY_SIZE = 98;
 int16_t getReadableLogEntry(uint16_t logIndex);
+
 float getReadableFloatLogEntry(uint16_t logIndex);
+
+constexpr uint8_t SECONDARY_LOG_ENTRY_SIZE = 122; /**< The size of the live data packet. This MUST match ochBlockSize setting in the ini file */
 uint8_t getLegacySecondarySerialLogEntry(uint16_t byteNum);
+
 bool is2ByteEntry(uint8_t key);
 
 void startToothLogger(void);
