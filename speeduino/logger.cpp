@@ -159,16 +159,6 @@ static byte buildEngineProtectStatus(const statuses &current)
   return compressStatusBits(bits);
 }
 
-/** 
- * Returns a numbered byte-field (partial field in case of multi-byte fields) from "current status" structure in the format expected by TunerStudio
- * Notes on fields:
- * - Numbered field will be fields from @ref currentStatus, but not at all in the internal order of strct (e.g. field RPM value, number 14 will be
- *   2nd field in struct)
- * - The fields stored in multi-byte types will be accessed lowbyte and highbyte separately (e.g. PW1 will be broken into numbered byte-fields 75,76)
- * - Values have the value offsets and shifts expected by TunerStudio. They will not all be a 'human readable value'
- * @param byteNum - byte-Field number. This is not the entry number (As some entries have multiple byets), but the byte number that is needed
- * @return Field value in 1 byte size struct fields or 1 byte partial value (chunk) on multibyte fields.
- */
 TESTABLE_STATIC byte getTSLogEntry(const statuses &current, uint16_t byteNum)
 {
   byte statusValue = 0;
@@ -357,12 +347,6 @@ byte getTSLogEntry(uint16_t byteNum)
 }
 // LCOV_EXCL_STOP
 
-/** 
- * Similar to the @ref getTSLogEntry function, however this returns a full, unadjusted (ie human readable) log entry value.
- * See logger.h for the field names and order
- * @param logIndex - The log index required. Note that this is NOT the byte number, but the index in the log
- * @return Raw, unadjusted value of the log entry. No offset or multiply is applied like it is with the TS log
- */
 TESTABLE_STATIC int16_t getReadableLogEntry(const statuses &current, uint16_t logIndex)
 {
   int16_t statusValue = 0;
@@ -504,12 +488,6 @@ int16_t getReadableLogEntry(uint16_t logIndex)
 // LCOV_EXCL_STOP
 
 #if defined(FPU_MAX_SIZE) && FPU_MAX_SIZE >= 32 //cppcheck-suppress misra-c2012-20.9
-/** 
- * An expansion to the @ref getReadableLogEntry function for systems that have an FPU. It will provide a floating point value for any parameter that this is appropriate for, otherwise will return the result of @ref getReadableLogEntry.
- * See logger.h for the field names and order
- * @param logIndex - The log index required. Note that this is NOT the byte number, but the index in the log
- * @return float value of the requested log entry. 
- */
 TESTABLE_STATIC float getReadableFloatLogEntry(const statuses &current, uint16_t logIndex)
 {
   float statusValue = 0.0;
