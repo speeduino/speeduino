@@ -47,11 +47,11 @@ struct mc33810_active_guard_t
     mc33810_active_guard_t(mc33810_t &mc33810)
     : _mc33810(mc33810)
     {
-        _mc33810.pin.setPinHigh();
+        _mc33810.pin.setPinLow();
     }
     ~mc33810_active_guard_t()
     {
-        _mc33810.pin.setPinLow();
+        _mc33810.pin.setPinHigh();
     }
 };
 
