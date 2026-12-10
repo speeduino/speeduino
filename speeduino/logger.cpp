@@ -110,7 +110,8 @@ byte buildEngineStatus(const statuses &current)
 static byte buildTestOutput(const statuses &current)
 {
   bool bits[] = {
-    current.isTestModeActive,
+    false,                    // Bit 0: testenabled in the INI. Must stay 0, otherwise TS greys out all test buttons
+    current.isTestModeActive, // Bit 1: testactive in the INI
   };
   return compressStatusBits(bits);
 }
