@@ -143,7 +143,7 @@ static void updateTimingTracking(void)
 {
   if (BIT_CHECK(currentStatus.LOOP_TIMER, BIT_TIMER_1HZ)) 
   { 
-    currentStatus.loopsPerSecond = mainLoopCount;
+    currentStatus.loopsPerSecond = std::min(mainLoopCount, (uint16_t)60000);
     mainLoopCount = 0; 
   }
   else if(mainLoopCount < UINT16_MAX) 

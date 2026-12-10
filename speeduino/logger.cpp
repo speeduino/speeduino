@@ -12,26 +12,15 @@
 #include "scheduler_fuel_controller.h"
 #include "src/controllers/progammableIO/programmableIOControl.h"
 
-static byte setStatusBit(byte status, uint8_t index, bool bit)
+template <uint8_t TCount>
+static inline byte compressStatusBits(bool (&bits)[TCount]) noexcept
 {
-  BIT_WRITE(status, index, bit);
+  byte status = 0;
+  for (uint8_t i = 0; i < TCount; i++)
+  {
+    BIT_WRITE(status, i, bits[i]);
+  }
   return status;
-}
-
-// Templated recursion terminates here
-static inline byte setStatusBits(byte status, bool (&bits)[1]) noexcept
-{
-  return setStatusBit(status, 0U, bits[0U]);
-}
-
-template <uint8_t N>
-static inline byte setStatusBits(byte status, bool (&bits)[N]) noexcept
-{
-  using shorter_t = bool(&)[N-1U];
-  // Recurse 
-  return setStatusBits(
-    setStatusBit(status, N-1U, bits[N-1U]), 
-    (shorter_t)bits);
 }
 
 static byte buildStatus1(const statuses &current)
@@ -45,7 +34,7 @@ static byte buildStatus1(const statuses &current)
     false, // Unused
     current.isToothLog1Full,
   };
-  return setStatusBits(0U, bits);
+  return compressStatusBits(bits);
 }
 
 static byte buildStatus2(const statuses &current)
@@ -60,7 +49,7 @@ static byte buildStatus2(const statuses &current)
     current.idleOn,
     current.decoder.getStatus().syncStatus==SyncStatus::Full,
   };
-  return setStatusBits(0U, bits);
+  return compressStatusBits(bits);
 }
 
 static byte buildStatus3(const statuses &current)
@@ -72,7 +61,7 @@ static byte buildStatus3(const statuses &current)
     current.vssUiRefresh,
     current.decoder.getStatus().syncStatus==SyncStatus::Partial,
   };
-  byte status3 = setStatusBits(0U, bits);
+  byte status3 = compressStatusBits(bits);
   status3 |= (current.nSquirts << 5U); // Uses bits 5-7
   return status3;
 }
@@ -89,7 +78,7 @@ static byte buildStatus4(const statuses &current)
     current.commCompat,
     current.allowLegacyComms,
   };
-  return setStatusBits(0U, bits);
+  return compressStatusBits(bits);
 }
 
 static byte buildStatus5(const statuses &current)
@@ -102,7 +91,7 @@ static byte buildStatus5(const statuses &current)
     current.knockPulseDetected,
     current.launchStatus.clutchTrigger,
   };
-  return setStatusBits(0U, bits);
+  return compressStatusBits(bits);
 }
 
 byte buildEngineStatus(const statuses &current)
@@ -115,7 +104,7 @@ byte buildEngineStatus(const statuses &current)
     current.isAcceleratingTPS,
     current.isDeceleratingTPS,
   };
-  return setStatusBits(0U, bits);
+  return compressStatusBits(bits);
 }
 
 static byte buildTestOutput(const statuses &current)
@@ -123,7 +112,7 @@ static byte buildTestOutput(const statuses &current)
   bool bits[] = {
     current.isTestModeActive,
   };
-  return setStatusBits(0, bits);
+  return compressStatusBits(bits);
 }
 
 byte buildSdCardStatus(const statuses &current)
@@ -138,7 +127,7 @@ byte buildSdCardStatus(const statuses &current)
     current.sdCardFS==1U,
     current.sdCardUnused,
   };
-  return setStatusBits(0, bits);
+  return compressStatusBits(bits);
 }
 
 static byte buildAirConStatus(const statuses &current)
@@ -152,7 +141,7 @@ static byte buildAirConStatus(const statuses &current)
     current.acStatus.cltLockoutActive,
     current.acStatus.fanOn,
   };
-  return setStatusBits(0, bits);
+  return compressStatusBits(bits);
 }
 
 static byte buildEngineProtectStatus(const statuses &current)
@@ -167,7 +156,7 @@ static byte buildEngineProtectStatus(const statuses &current)
     false, // Unused
     current.ioError,    
   };
-  return setStatusBits(0, bits);
+  return compressStatusBits(bits);
 }
 
 /** 
@@ -180,107 +169,101 @@ static byte buildEngineProtectStatus(const statuses &current)
  * @param byteNum - byte-Field number. This is not the entry number (As some entries have multiple byets), but the byte number that is needed
  * @return Field value in 1 byte size struct fields or 1 byte partial value (chunk) on multibyte fields.
  */
-byte getTSLogEntry(uint16_t byteNum)
+TESTABLE_STATIC byte getTSLogEntry(const statuses &current, uint16_t byteNum)
 {
   byte statusValue = 0;
 
   switch(byteNum)
   {
-    case 0: statusValue = currentStatus.secl; break; //secl is simply a counter that increments each second. Used to track unexpected resets (Which will reset this count to 0)
-    case 1: statusValue = buildStatus1(currentStatus); break; //status1 Bitfield
-    case 2: statusValue = buildEngineStatus(currentStatus); break; //Engine Status Bitfield
-    case 3: statusValue = currentStatus.syncLossCounter; break;
-    case 4: statusValue = lowByte(currentStatus.MAP); break; //2 bytes for MAP
-    case 5: statusValue = highByte(currentStatus.MAP); break;
-    case 6: statusValue = temperatureAddOffset(currentStatus.IAT); break; //mat
-    case 7: statusValue = temperatureAddOffset(currentStatus.coolant); break; //Coolant ADC
-    case 8: statusValue = currentStatus.batCorrection; break; //Battery voltage correction (%)
-    case 9: statusValue = currentStatus.battery10; break; //battery voltage
-    case 10: statusValue = currentStatus.O2; break; //O2
-    case 11: statusValue = currentStatus.egoCorrection; break; //Exhaust gas correction (%)
-    case 12: statusValue = currentStatus.iatCorrection; break; //Air temperature Correction (%)
-    case 13: statusValue = currentStatus.wueCorrection; break; //Warmup enrichment (%)
-    case 14: statusValue = lowByte(currentStatus.RPM); break; //rpm HB
-    case 15: statusValue = highByte(currentStatus.RPM); break; //rpm LB
-    case 16: statusValue = lowByte(currentStatus.AEamount >> 1U); break; //TPS acceleration enrichment (%) divided by 2 (Can exceed 255)
-    case 17: statusValue = lowByte(currentStatus.corrections); break; //Total GammaE (%)
-    case 18: statusValue = highByte(currentStatus.corrections); break; //Total GammaE (%)
-    case 19: statusValue = currentStatus.VE1; break; //VE 1 (%)
-    case 20: statusValue = currentStatus.VE2; break; //VE 2 (%)
-    case 21: statusValue = currentStatus.afrTarget; break;
-    case 22: statusValue = lowByte(currentStatus.tpsDOT); break; //TPS DOT
-    case 23: statusValue = highByte(currentStatus.tpsDOT); break; //TPS DOT
-    case 24: statusValue = currentStatus.advance; break;
-    case 25: statusValue = currentStatus.TPS; break; // TPS (0% to 100%)
+    case 0: statusValue = current.secl; break; //secl is simply a counter that increments each second. Used to track unexpected resets (Which will reset this count to 0)
+    case 1: statusValue = buildStatus1(current); break; //status1 Bitfield
+    case 2: statusValue = buildEngineStatus(current); break; //Engine Status Bitfield
+    case 3: statusValue = current.syncLossCounter; break;
+    case 4: statusValue = lowByte(current.MAP); break; //2 bytes for MAP
+    case 5: statusValue = highByte(current.MAP); break;
+    case 6: statusValue = temperatureAddOffset(current.IAT); break; //mat
+    case 7: statusValue = temperatureAddOffset(current.coolant); break; //Coolant ADC
+    case 8: statusValue = current.batCorrection; break; //Battery voltage correction (%)
+    case 9: statusValue = current.battery10; break; //battery voltage
+    case 10: statusValue = current.O2; break; //O2
+    case 11: statusValue = current.egoCorrection; break; //Exhaust gas correction (%)
+    case 12: statusValue = current.iatCorrection; break; //Air temperature Correction (%)
+    case 13: statusValue = current.wueCorrection; break; //Warmup enrichment (%)
+    case 14: statusValue = lowByte(current.RPM); break; //rpm HB
+    case 15: statusValue = highByte(current.RPM); break; //rpm LB
+    case 16: statusValue = lowByte(current.AEamount >> 1U); break; //TPS acceleration enrichment (%) divided by 2 (Can exceed 255)
+    case 17: statusValue = lowByte(current.corrections); break; //Total GammaE (%)
+    case 18: statusValue = highByte(current.corrections); break; //Total GammaE (%)
+    case 19: statusValue = current.VE1; break; //VE 1 (%)
+    case 20: statusValue = current.VE2; break; //VE 2 (%)
+    case 21: statusValue = current.afrTarget; break;
+    case 22: statusValue = lowByte(current.tpsDOT); break; //TPS DOT
+    case 23: statusValue = highByte(current.tpsDOT); break; //TPS DOT
+    case 24: statusValue = current.advance; break;
+    case 25: statusValue = current.TPS; break; // TPS (0% to 100%)
     
     case 26: 
-      statusValue = lowByte(currentStatus.loopsPerSecond); 
+      statusValue = lowByte(current.loopsPerSecond); 
       break;
     case 27: 
-      statusValue = highByte(currentStatus.loopsPerSecond); 
+      statusValue = highByte(current.loopsPerSecond); 
       break;
     
-    case 28: 
-      currentStatus.freeRAM = freeRam();
-      statusValue = lowByte(currentStatus.freeRAM); //(byte)((currentStatus.loopsPerSecond >> 8) & 0xFF);
-      break; 
-    case 29: 
-      currentStatus.freeRAM = freeRam();
-      statusValue = highByte(currentStatus.freeRAM); 
-      break;
+    case 28: statusValue = lowByte(freeRam()); break; 
+    case 29: statusValue = highByte(freeRam()); break;
 
-    case 30: statusValue = lowByte(currentStatus.boostTarget >> 1U); break; //Divide boost target by 2 to fit in a byte
-    case 31: statusValue = lowByte(div100(currentStatus.boostDuty)); break;
-    case 32: statusValue = buildStatus2(currentStatus); break; //Spark related bitfield
+    case 30: statusValue = lowByte(current.boostTarget >> 1U); break; //Divide boost target by 2 to fit in a byte
+    case 31: statusValue = lowByte(div100(current.boostDuty)); break;
+    case 32: statusValue = buildStatus2(current); break; //Spark related bitfield
 
     //rpmDOT must be sent as a signed integer
-    case 33: statusValue = lowByte(currentStatus.rpmDOT); break;
-    case 34: statusValue = highByte(currentStatus.rpmDOT); break;
+    case 33: statusValue = lowByte(current.rpmDOT); break;
+    case 34: statusValue = highByte(current.rpmDOT); break;
 
-    case 35: statusValue = currentStatus.ethanolPct; break; //Flex sensor value (or 0 if not used)
-    case 36: statusValue = currentStatus.flexCorrection; break; //Flex fuel correction (% above or below 100)
-    case 37: statusValue = currentStatus.flexIgnCorrection; break; //Ignition correction (Increased degrees of advance) for flex fuel
+    case 35: statusValue = current.ethanolPct; break; //Flex sensor value (or 0 if not used)
+    case 36: statusValue = current.flexCorrection; break; //Flex fuel correction (% above or below 100)
+    case 37: statusValue = current.flexIgnCorrection; break; //Ignition correction (Increased degrees of advance) for flex fuel
 
-    case 38: statusValue = currentStatus.idleLoad; break;
-    case 39: statusValue = buildTestOutput(currentStatus); break;
+    case 38: statusValue = current.idleLoad; break;
+    case 39: statusValue = buildTestOutput(current); break;
 
-    case 40: statusValue = currentStatus.O2_2; break; //O2
-    case 41: statusValue = currentStatus.baro; break; //Barometer value
+    case 40: statusValue = current.O2_2; break; //O2
+    case 41: statusValue = current.baro; break; //Barometer value
 
-    case 42: statusValue = lowByte(currentStatus.canin[0]); break;
-    case 43: statusValue = highByte(currentStatus.canin[0]); break;
-    case 44: statusValue = lowByte(currentStatus.canin[1]); break;
-    case 45: statusValue = highByte(currentStatus.canin[1]); break;
-    case 46: statusValue = lowByte(currentStatus.canin[2]); break;
-    case 47: statusValue = highByte(currentStatus.canin[2]); break;
-    case 48: statusValue = lowByte(currentStatus.canin[3]); break;
-    case 49: statusValue = highByte(currentStatus.canin[3]); break;
-    case 50: statusValue = lowByte(currentStatus.canin[4]); break;
-    case 51: statusValue = highByte(currentStatus.canin[4]); break;
-    case 52: statusValue = lowByte(currentStatus.canin[5]); break;
-    case 53: statusValue = highByte(currentStatus.canin[5]); break;
-    case 54: statusValue = lowByte(currentStatus.canin[6]); break;
-    case 55: statusValue = highByte(currentStatus.canin[6]); break;
-    case 56: statusValue = lowByte(currentStatus.canin[7]); break;
-    case 57: statusValue = highByte(currentStatus.canin[7]); break;
-    case 58: statusValue = lowByte(currentStatus.canin[8]); break;
-    case 59: statusValue = highByte(currentStatus.canin[8]); break;
-    case 60: statusValue = lowByte(currentStatus.canin[9]); break;
-    case 61: statusValue = highByte(currentStatus.canin[9]); break;
-    case 62: statusValue = lowByte(currentStatus.canin[10]); break;
-    case 63: statusValue = highByte(currentStatus.canin[10]); break;
-    case 64: statusValue = lowByte(currentStatus.canin[11]); break;
-    case 65: statusValue = highByte(currentStatus.canin[11]); break;
-    case 66: statusValue = lowByte(currentStatus.canin[12]); break;
-    case 67: statusValue = highByte(currentStatus.canin[12]); break;
-    case 68: statusValue = lowByte(currentStatus.canin[13]); break;
-    case 69: statusValue = highByte(currentStatus.canin[13]); break;
-    case 70: statusValue = lowByte(currentStatus.canin[14]); break;
-    case 71: statusValue = highByte(currentStatus.canin[14]); break;
-    case 72: statusValue = lowByte(currentStatus.canin[15]); break;
-    case 73: statusValue = highByte(currentStatus.canin[15]); break;
+    case 42: statusValue = lowByte(current.canin[0]); break;
+    case 43: statusValue = highByte(current.canin[0]); break;
+    case 44: statusValue = lowByte(current.canin[1]); break;
+    case 45: statusValue = highByte(current.canin[1]); break;
+    case 46: statusValue = lowByte(current.canin[2]); break;
+    case 47: statusValue = highByte(current.canin[2]); break;
+    case 48: statusValue = lowByte(current.canin[3]); break;
+    case 49: statusValue = highByte(current.canin[3]); break;
+    case 50: statusValue = lowByte(current.canin[4]); break;
+    case 51: statusValue = highByte(current.canin[4]); break;
+    case 52: statusValue = lowByte(current.canin[5]); break;
+    case 53: statusValue = highByte(current.canin[5]); break;
+    case 54: statusValue = lowByte(current.canin[6]); break;
+    case 55: statusValue = highByte(current.canin[6]); break;
+    case 56: statusValue = lowByte(current.canin[7]); break;
+    case 57: statusValue = highByte(current.canin[7]); break;
+    case 58: statusValue = lowByte(current.canin[8]); break;
+    case 59: statusValue = highByte(current.canin[8]); break;
+    case 60: statusValue = lowByte(current.canin[9]); break;
+    case 61: statusValue = highByte(current.canin[9]); break;
+    case 62: statusValue = lowByte(current.canin[10]); break;
+    case 63: statusValue = highByte(current.canin[10]); break;
+    case 64: statusValue = lowByte(current.canin[11]); break;
+    case 65: statusValue = highByte(current.canin[11]); break;
+    case 66: statusValue = lowByte(current.canin[12]); break;
+    case 67: statusValue = highByte(current.canin[12]); break;
+    case 68: statusValue = lowByte(current.canin[13]); break;
+    case 69: statusValue = highByte(current.canin[13]); break;
+    case 70: statusValue = lowByte(current.canin[14]); break;
+    case 71: statusValue = highByte(current.canin[14]); break;
+    case 72: statusValue = lowByte(current.canin[15]); break;
+    case 73: statusValue = highByte(current.canin[15]); break;
 
-    case 74: statusValue = currentStatus.tpsADC; break;
+    case 74: statusValue = current.tpsADC; break;
     case 75: statusValue = 0U /*getNextError()*/; break;
 
     case 76: statusValue = lowByte(fuelSchedule1.pw); break;
@@ -298,52 +281,52 @@ byte getTSLogEntry(uint16_t byteNum)
     case 83: statusValue = highByte(fuelSchedule4.pw); break;
 #endif
 
-    case 84: statusValue = buildStatus3(currentStatus); break;
-    case 85: statusValue = buildEngineProtectStatus(currentStatus); break;
-    case 86: statusValue = lowByte(currentStatus.fuelLoad); break;
-    case 87: statusValue = highByte(currentStatus.fuelLoad); break;
-    case 88: statusValue = lowByte(currentStatus.ignLoad); break;
-    case 89: statusValue = highByte(currentStatus.ignLoad); break;
-    case 90: statusValue = lowByte(currentStatus.dwell); break;
-    case 91: statusValue = highByte(currentStatus.dwell); break;
-    case 92: statusValue = currentStatus.CLIdleTarget; break;
-    case 93: statusValue = lowByte(currentStatus.mapDOT); break;
-    case 94: statusValue = highByte(currentStatus.mapDOT); break;
-    case 95: statusValue = lowByte(currentStatus.vvt1.angle); break; //2 bytes for vvt1.angle
-    case 96: statusValue = highByte(currentStatus.vvt1.angle); break;
-    case 97: statusValue = currentStatus.vvt1.targetAngle; break;
-    case 98: statusValue = currentStatus.vvt1.duty; break;
-    case 99: statusValue = lowByte(currentStatus.flexBoostCorrection); break;
-    case 100: statusValue = highByte(currentStatus.flexBoostCorrection); break;
-    case 101: statusValue = currentStatus.baroCorrection; break;
-    case 102: statusValue = currentStatus.VE; break; //Current VE (%). Can be equal to VE1 or VE2 or a calculated value from both of them
-    case 103: statusValue = currentStatus.ASEValue; break; //Current ASE (%)
-    case 104: statusValue = lowByte(currentStatus.vss); break;
-    case 105: statusValue = highByte(currentStatus.vss); break;
-    case 106: statusValue = currentStatus.gear; break;
-    case 107: statusValue = currentStatus.fuelPressure; break;
-    case 108: statusValue = currentStatus.oilPressure; break;
-    case 109: statusValue = currentStatus.wmiPW; break;
-    case 110: statusValue = buildStatus4(currentStatus); break;
-    case 111: statusValue = lowByte(currentStatus.vvt2.angle); break; //2 bytes for vvt2.angle
-    case 112: statusValue = highByte(currentStatus.vvt2.angle); break;
-    case 113: statusValue = currentStatus.vvt2.targetAngle; break;
-    case 114: statusValue = currentStatus.vvt2.duty; break;
+    case 84: statusValue = buildStatus3(current); break;
+    case 85: statusValue = buildEngineProtectStatus(current); break;
+    case 86: statusValue = lowByte(current.fuelLoad); break;
+    case 87: statusValue = highByte(current.fuelLoad); break;
+    case 88: statusValue = lowByte(current.ignLoad); break;
+    case 89: statusValue = highByte(current.ignLoad); break;
+    case 90: statusValue = lowByte(current.dwell); break;
+    case 91: statusValue = highByte(current.dwell); break;
+    case 92: statusValue = current.CLIdleTarget; break;
+    case 93: statusValue = lowByte(current.mapDOT); break;
+    case 94: statusValue = highByte(current.mapDOT); break;
+    case 95: statusValue = lowByte(current.vvt1.angle); break; //2 bytes for vvt1.angle
+    case 96: statusValue = highByte(current.vvt1.angle); break;
+    case 97: statusValue = current.vvt1.targetAngle; break;
+    case 98: statusValue = current.vvt1.duty; break;
+    case 99: statusValue = lowByte(current.flexBoostCorrection); break;
+    case 100: statusValue = highByte(current.flexBoostCorrection); break;
+    case 101: statusValue = current.baroCorrection; break;
+    case 102: statusValue = current.VE; break; //Current VE (%). Can be equal to VE1 or VE2 or a calculated value from both of them
+    case 103: statusValue = current.ASEValue; break; //Current ASE (%)
+    case 104: statusValue = lowByte(current.vss); break;
+    case 105: statusValue = highByte(current.vss); break;
+    case 106: statusValue = current.gear; break;
+    case 107: statusValue = current.fuelPressure; break;
+    case 108: statusValue = current.oilPressure; break;
+    case 109: statusValue = current.wmiPW; break;
+    case 110: statusValue = buildStatus4(current); break;
+    case 111: statusValue = lowByte(current.vvt2.angle); break; //2 bytes for vvt2.angle
+    case 112: statusValue = highByte(current.vvt2.angle); break;
+    case 113: statusValue = current.vvt2.targetAngle; break;
+    case 114: statusValue = current.vvt2.duty; break;
     case 115: statusValue = getProgrammableIOOutputStatus(); break;
-    case 116: statusValue = temperatureAddOffset(currentStatus.fuelTemp); break; //Fuel temperature from flex sensor
-    case 117: statusValue = currentStatus.fuelTempCorrection; break; //Fuel temperature Correction (%)
-    case 118: statusValue = currentStatus.advance1; break; //advance 1 (%)
-    case 119: statusValue = currentStatus.advance2; break; //advance 2 (%)
-    case 120: statusValue = buildSdCardStatus(currentStatus); break; //SD card status
-    case 121: statusValue = lowByte(currentStatus.EMAP); break; //2 bytes for EMAP
-    case 122: statusValue = highByte(currentStatus.EMAP); break;
-    case 123: statusValue = currentStatus.fanDuty; break;
-    case 124: statusValue = buildAirConStatus(currentStatus); break;
-    case 125: statusValue = lowByte(currentStatus.actualDwell); break;
-    case 126: statusValue = highByte(currentStatus.actualDwell); break;
-    case 127: statusValue = buildStatus5(currentStatus); break;
-    case 128: statusValue = currentStatus.knockCount; break;
-    case 129: statusValue = currentStatus.knockRetard; break;
+    case 116: statusValue = temperatureAddOffset(current.fuelTemp); break; //Fuel temperature from flex sensor
+    case 117: statusValue = current.fuelTempCorrection; break; //Fuel temperature Correction (%)
+    case 118: statusValue = current.advance1; break; //advance 1 (%)
+    case 119: statusValue = current.advance2; break; //advance 2 (%)
+    case 120: statusValue = buildSdCardStatus(current); break; //SD card status
+    case 121: statusValue = lowByte(current.EMAP); break; //2 bytes for EMAP
+    case 122: statusValue = highByte(current.EMAP); break;
+    case 123: statusValue = current.fanDuty; break;
+    case 124: statusValue = buildAirConStatus(current); break;
+    case 125: statusValue = lowByte(current.actualDwell); break;
+    case 126: statusValue = highByte(current.actualDwell); break;
+    case 127: statusValue = buildStatus5(current); break;
+    case 128: statusValue = current.knockCount; break;
+    case 129: statusValue = current.knockRetard; break;
 #if INJ_CHANNELS >= 5
     case 130: statusValue = lowByte(fuelSchedule5.pw); break;
     case 131: statusValue = highByte(fuelSchedule5.pw); break;
@@ -360,12 +343,19 @@ byte getTSLogEntry(uint16_t byteNum)
     case 136: statusValue = lowByte(fuelSchedule8.pw); break;
     case 137: statusValue = highByte(fuelSchedule8.pw); break;
 #endif
-    case 138: statusValue = currentStatus.systemTemp; break;
+    case 138: statusValue = current.systemTemp; break;
     default: statusValue = 0; // MISRA check
   }
 
   return statusValue;
 }
+
+// LCOV_EXCL_START
+byte getTSLogEntry(uint16_t byteNum)
+{
+  return getTSLogEntry(currentStatus, byteNum);
+}
+// LCOV_EXCL_STOP
 
 /** 
  * Similar to the @ref getTSLogEntry function, however this returns a full, unadjusted (ie human readable) log entry value.
@@ -373,75 +363,68 @@ byte getTSLogEntry(uint16_t byteNum)
  * @param logIndex - The log index required. Note that this is NOT the byte number, but the index in the log
  * @return Raw, unadjusted value of the log entry. No offset or multiply is applied like it is with the TS log
  */
-int16_t getReadableLogEntry(uint16_t logIndex)
+TESTABLE_STATIC int16_t getReadableLogEntry(const statuses &current, uint16_t logIndex)
 {
   int16_t statusValue = 0;
 
   switch(logIndex)
   {
-    case 0: statusValue = currentStatus.secl; break; //secl is simply a counter that increments each second. Used to track unexpected resets (Which will reset this count to 0)
-    case 1: statusValue = buildStatus1(currentStatus); break; //status1 Bitfield
-    case 2: statusValue = buildEngineStatus(currentStatus); break; //Engine Status Bitfield
-    case 3: statusValue = currentStatus.syncLossCounter; break;
-    case 4: statusValue = currentStatus.MAP; break; //2 bytes for MAP
-    case 5: statusValue = currentStatus.IAT; break; //mat
-    case 6: statusValue = currentStatus.coolant; break; //Coolant ADC
-    case 7: statusValue = currentStatus.batCorrection; break; //Battery voltage correction (%)
-    case 8: statusValue = currentStatus.battery10; break; //battery voltage
-    case 9: statusValue = currentStatus.O2; break; //O2
-    case 10: statusValue = currentStatus.egoCorrection; break; //Exhaust gas correction (%)
-    case 11: statusValue = currentStatus.iatCorrection; break; //Air temperature Correction (%)
-    case 12: statusValue = currentStatus.wueCorrection; break; //Warmup enrichment (%)
-    case 13: statusValue = currentStatus.RPM; break; //rpm HB
-    case 14: statusValue = currentStatus.AEamount; break; //TPS acceleration enrichment (%)
-    case 15: statusValue = currentStatus.corrections; break; //Total GammaE (%)
-    case 16: statusValue = currentStatus.VE1; break; //VE 1 (%)
-    case 17: statusValue = currentStatus.VE2; break; //VE 2 (%)
-    case 18: statusValue = currentStatus.afrTarget; break;
-    case 19: statusValue = currentStatus.tpsDOT; break; //TPS DOT
-    case 20: statusValue = currentStatus.advance; break;
-    case 21: statusValue = currentStatus.TPS; break; // TPS (0% to 100%)
+    case 0: statusValue = current.secl; break; //secl is simply a counter that increments each second. Used to track unexpected resets (Which will reset this count to 0)
+    case 1: statusValue = buildStatus1(current); break; //status1 Bitfield
+    case 2: statusValue = buildEngineStatus(current); break; //Engine Status Bitfield
+    case 3: statusValue = current.syncLossCounter; break;
+    case 4: statusValue = current.MAP; break; //2 bytes for MAP
+    case 5: statusValue = current.IAT; break; //mat
+    case 6: statusValue = current.coolant; break; //Coolant ADC
+    case 7: statusValue = current.batCorrection; break; //Battery voltage correction (%)
+    case 8: statusValue = current.battery10; break; //battery voltage
+    case 9: statusValue = current.O2; break; //O2
+    case 10: statusValue = current.egoCorrection; break; //Exhaust gas correction (%)
+    case 11: statusValue = current.iatCorrection; break; //Air temperature Correction (%)
+    case 12: statusValue = current.wueCorrection; break; //Warmup enrichment (%)
+    case 13: statusValue = current.RPM; break; //rpm HB
+    case 14: statusValue = current.AEamount; break; //TPS acceleration enrichment (%)
+    case 15: statusValue = current.corrections; break; //Total GammaE (%)
+    case 16: statusValue = current.VE1; break; //VE 1 (%)
+    case 17: statusValue = current.VE2; break; //VE 2 (%)
+    case 18: statusValue = current.afrTarget; break;
+    case 19: statusValue = current.tpsDOT; break; //TPS DOT
+    case 20: statusValue = current.advance; break;
+    case 21: statusValue = current.TPS; break; // TPS (0% to 100%)
+    case 22: statusValue = current.loopsPerSecond; break;
     
-    case 22: 
-      if(currentStatus.loopsPerSecond > 60000U) { currentStatus.loopsPerSecond = 60000U;}
-      statusValue = currentStatus.loopsPerSecond; 
-      break;
-    
-    case 23: 
-      currentStatus.freeRAM = freeRam();
-      statusValue = currentStatus.freeRAM;
-      break; 
+    case 23: statusValue = freeRam(); break; 
 
-    case 24: statusValue = currentStatus.boostTarget; break;
-    case 25: statusValue = currentStatus.boostDuty; break;
-    case 26: statusValue = buildStatus2(currentStatus); break; //Spark related bitfield
-    case 27: statusValue = currentStatus.rpmDOT; break;
-    case 28: statusValue = currentStatus.ethanolPct; break; //Flex sensor value (or 0 if not used)
-    case 29: statusValue = currentStatus.flexCorrection; break; //Flex fuel correction (% above or below 100)
-    case 30: statusValue = currentStatus.flexIgnCorrection; break; //Ignition correction (Increased degrees of advance) for flex fuel
-    case 31: statusValue = currentStatus.idleLoad; break;
-    case 32: statusValue = buildTestOutput(currentStatus); break;
-    case 33: statusValue = currentStatus.O2_2; break; //O2
-    case 34: statusValue = currentStatus.baro; break; //Barometer value
+    case 24: statusValue = current.boostTarget; break;
+    case 25: statusValue = current.boostDuty; break;
+    case 26: statusValue = buildStatus2(current); break; //Spark related bitfield
+    case 27: statusValue = current.rpmDOT; break;
+    case 28: statusValue = current.ethanolPct; break; //Flex sensor value (or 0 if not used)
+    case 29: statusValue = current.flexCorrection; break; //Flex fuel correction (% above or below 100)
+    case 30: statusValue = current.flexIgnCorrection; break; //Ignition correction (Increased degrees of advance) for flex fuel
+    case 31: statusValue = current.idleLoad; break;
+    case 32: statusValue = buildTestOutput(current); break;
+    case 33: statusValue = current.O2_2; break; //O2
+    case 34: statusValue = current.baro; break; //Barometer value
 
-    case 35: statusValue = currentStatus.canin[0]; break;
-    case 36: statusValue = currentStatus.canin[1]; break;
-    case 37: statusValue = currentStatus.canin[2]; break;
-    case 38: statusValue = currentStatus.canin[3]; break;
-    case 39: statusValue = currentStatus.canin[4]; break;
-    case 40: statusValue = currentStatus.canin[5]; break;
-    case 41: statusValue = currentStatus.canin[6]; break;
-    case 42: statusValue = currentStatus.canin[7]; break;
-    case 43: statusValue = currentStatus.canin[8]; break;
-    case 44: statusValue = currentStatus.canin[9]; break;
-    case 45: statusValue = currentStatus.canin[10]; break;
-    case 46: statusValue = currentStatus.canin[11]; break;
-    case 47: statusValue = currentStatus.canin[12]; break;
-    case 48: statusValue = currentStatus.canin[13]; break;
-    case 49: statusValue = currentStatus.canin[14]; break;
-    case 50: statusValue = currentStatus.canin[15]; break;
+    case 35: statusValue = current.canin[0]; break;
+    case 36: statusValue = current.canin[1]; break;
+    case 37: statusValue = current.canin[2]; break;
+    case 38: statusValue = current.canin[3]; break;
+    case 39: statusValue = current.canin[4]; break;
+    case 40: statusValue = current.canin[5]; break;
+    case 41: statusValue = current.canin[6]; break;
+    case 42: statusValue = current.canin[7]; break;
+    case 43: statusValue = current.canin[8]; break;
+    case 44: statusValue = current.canin[9]; break;
+    case 45: statusValue = current.canin[10]; break;
+    case 46: statusValue = current.canin[11]; break;
+    case 47: statusValue = current.canin[12]; break;
+    case 48: statusValue = current.canin[13]; break;
+    case 49: statusValue = current.canin[14]; break;
+    case 50: statusValue = current.canin[15]; break;
     
-    case 51: statusValue = currentStatus.tpsADC; break;
+    case 51: statusValue = current.tpsADC; break;
     case 52: statusValue = 0U /*getNextError()*/; break;
 
     case 53: statusValue = fuelSchedule1.pw; break;
@@ -455,45 +438,45 @@ int16_t getReadableLogEntry(uint16_t logIndex)
     case 56: statusValue = fuelSchedule4.pw; break;
 #endif
 
-    case 57: statusValue = buildStatus3(currentStatus); break;
-    case 58: statusValue = buildEngineProtectStatus(currentStatus); break;
+    case 57: statusValue = buildStatus3(current); break;
+    case 58: statusValue = buildEngineProtectStatus(current); break;
 
     case 59: break; //UNUSED!!
 
-    case 60: statusValue = currentStatus.fuelLoad; break;
-    case 61: statusValue = currentStatus.ignLoad; break;
-    case 62: statusValue = (int16_t)currentStatus.dwell; break;
-    case 63: statusValue = currentStatus.CLIdleTarget; break;
-    case 64: statusValue = currentStatus.mapDOT; break;
-    case 65: statusValue = currentStatus.vvt1.angle; break;
-    case 66: statusValue = currentStatus.vvt1.targetAngle; break;
-    case 67: statusValue = currentStatus.vvt1.duty; break;
-    case 68: statusValue = currentStatus.flexBoostCorrection; break;
-    case 69: statusValue = currentStatus.baroCorrection; break;
-    case 70: statusValue = currentStatus.VE; break; //Current VE (%). Can be equal to VE1 or VE2 or a calculated value from both of them
-    case 71: statusValue = currentStatus.ASEValue; break; //Current ASE (%)
-    case 72: statusValue = currentStatus.vss; break;
-    case 73: statusValue = currentStatus.gear; break;
-    case 74: statusValue = currentStatus.fuelPressure; break;
-    case 75: statusValue = currentStatus.oilPressure; break;
-    case 76: statusValue = currentStatus.wmiPW; break;
-    case 77: statusValue = buildStatus4(currentStatus); break;
-    case 78: statusValue = currentStatus.vvt2.angle; break; //2 bytes for vvt2.angle
-    case 79: statusValue = currentStatus.vvt2.targetAngle; break;
-    case 80: statusValue = currentStatus.vvt2.duty; break;
+    case 60: statusValue = current.fuelLoad; break;
+    case 61: statusValue = current.ignLoad; break;
+    case 62: statusValue = (int16_t)current.dwell; break;
+    case 63: statusValue = current.CLIdleTarget; break;
+    case 64: statusValue = current.mapDOT; break;
+    case 65: statusValue = current.vvt1.angle; break;
+    case 66: statusValue = current.vvt1.targetAngle; break;
+    case 67: statusValue = current.vvt1.duty; break;
+    case 68: statusValue = current.flexBoostCorrection; break;
+    case 69: statusValue = current.baroCorrection; break;
+    case 70: statusValue = current.VE; break; //Current VE (%). Can be equal to VE1 or VE2 or a calculated value from both of them
+    case 71: statusValue = current.ASEValue; break; //Current ASE (%)
+    case 72: statusValue = current.vss; break;
+    case 73: statusValue = current.gear; break;
+    case 74: statusValue = current.fuelPressure; break;
+    case 75: statusValue = current.oilPressure; break;
+    case 76: statusValue = current.wmiPW; break;
+    case 77: statusValue = buildStatus4(current); break;
+    case 78: statusValue = current.vvt2.angle; break; //2 bytes for vvt2.angle
+    case 79: statusValue = current.vvt2.targetAngle; break;
+    case 80: statusValue = current.vvt2.duty; break;
     case 81: statusValue = getProgrammableIOOutputStatus(); break;
-    case 82: statusValue = currentStatus.fuelTemp; break; //Fuel temperature from flex sensor
-    case 83: statusValue = currentStatus.fuelTempCorrection; break; //Fuel temperature Correction (%)
-    case 84: statusValue = currentStatus.advance1; break; //advance 1 (%)
-    case 85: statusValue = currentStatus.advance2; break; //advance 2 (%)
-    case 86: statusValue = buildSdCardStatus(currentStatus); break; //SD card status
-    case 87: statusValue = currentStatus.EMAP; break;
-    case 88: statusValue = currentStatus.fanDuty; break;
-    case 89: statusValue = buildAirConStatus(currentStatus); break;
-    case 90: statusValue = currentStatus.actualDwell; break;
-    case 91: statusValue = buildStatus5(currentStatus); break;
-    case 92: statusValue = currentStatus.knockCount; break;
-    case 93: statusValue = currentStatus.knockRetard; break;
+    case 82: statusValue = current.fuelTemp; break; //Fuel temperature from flex sensor
+    case 83: statusValue = current.fuelTempCorrection; break; //Fuel temperature Correction (%)
+    case 84: statusValue = current.advance1; break; //advance 1 (%)
+    case 85: statusValue = current.advance2; break; //advance 2 (%)
+    case 86: statusValue = buildSdCardStatus(current); break; //SD card status
+    case 87: statusValue = current.EMAP; break;
+    case 88: statusValue = current.fanDuty; break;
+    case 89: statusValue = buildAirConStatus(current); break;
+    case 90: statusValue = current.actualDwell; break;
+    case 91: statusValue = buildStatus5(current); break;
+    case 92: statusValue = current.knockCount; break;
+    case 93: statusValue = current.knockRetard; break;
 #if INJ_CHANNELS >= 5
     case 94: statusValue = fuelSchedule5.pw; break;
 #endif
@@ -506,12 +489,19 @@ int16_t getReadableLogEntry(uint16_t logIndex)
 #if INJ_CHANNELS >= 8
     case 97: statusValue = fuelSchedule8.pw; break;
 #endif
-    case 98: statusValue = currentStatus.systemTemp; break;
+    case 98: statusValue = current.systemTemp; break;
     default: statusValue = 0; // MISRA check
   }
 
   return statusValue;
 }
+
+// LCOV_EXCL_START
+int16_t getReadableLogEntry(uint16_t logIndex)
+{
+  return getReadableLogEntry(currentStatus, logIndex);
+}
+// LCOV_EXCL_STOP
 
 #if defined(FPU_MAX_SIZE) && FPU_MAX_SIZE >= 32 //cppcheck-suppress misra-c2012-20.9
 /** 
@@ -520,17 +510,17 @@ int16_t getReadableLogEntry(uint16_t logIndex)
  * @param logIndex - The log index required. Note that this is NOT the byte number, but the index in the log
  * @return float value of the requested log entry. 
  */
-float getReadableFloatLogEntry(uint16_t logIndex)
+TESTABLE_STATIC float getReadableFloatLogEntry(const statuses &current, uint16_t logIndex)
 {
   float statusValue = 0.0;
 
   switch(logIndex)
   {
-    case 8: statusValue = currentStatus.battery10 / 10.0; break; //battery voltage
-    case 9: statusValue = currentStatus.O2 / 10.0; break;
-    case 18: statusValue = currentStatus.afrTarget / 10.0; break;
-    case 21: statusValue = currentStatus.TPS / 2.0; break; // TPS (0% to 100% = 0 to 200)
-    case 33: statusValue = currentStatus.O2_2 / 10.0; break; //O2
+    case 8: statusValue = current.battery10 / 10.0; break; //battery voltage
+    case 9: statusValue = current.O2 / 10.0; break;
+    case 18: statusValue = current.afrTarget / 10.0; break;
+    case 21: statusValue = current.TPS / 2.0; break; // TPS (0% to 100% = 0 to 200)
+    case 33: statusValue = current.O2_2 / 10.0; break; //O2
 
     case 53: statusValue = fuelSchedule1.pw / 1000.0; break; //Pulsewidth 1 Have to convert from uS to mS.
 #if (INJ_CHANNELS >= 2)
@@ -548,95 +538,103 @@ float getReadableFloatLogEntry(uint16_t logIndex)
 
   return statusValue;
 }
+
+// LCOV_EXCL_START
+float getReadableFloatLogEntry(uint16_t logIndex)
+{
+  return getReadableFloatLogEntry(currentStatus, logIndex);
+}
+// LCOV_EXCL_STOP
+
 #endif
 
-uint8_t getLegacySecondarySerialLogEntry(uint16_t byteNum)
+TESTABLE_STATIC uint8_t getLegacySecondarySerialLogEntry(const statuses &current, uint16_t byteNum)
 {
   uint8_t statusValue = 0;
 
   switch(byteNum)
   {
     default:
-    case 0: statusValue = currentStatus.secl; break; //secl is simply a counter that increments each second. Used to track unexpected resets (Which will reset this count to 0)
-    case 1: statusValue = buildStatus1(currentStatus); break; //status1 Bitfield, inj1Status(0), inj2Status(1), inj3Status(2), inj4Status(3), DFCOOn(4), boostCutFuel(5), toothLog1Ready(6), toothLog2Ready(7)
-    case 2: statusValue = buildEngineStatus(currentStatus); break; //Engine Status Bitfield, running(0), crank(1), ase(2), warmup(3), tpsaccaen(4), tpsacden(5), mapaccaen(6), mapaccden(7)
-    case 3: statusValue = (byte)div100(currentStatus.dwell); break; //Dwell in ms * 10
-    case 4: statusValue = lowByte(currentStatus.MAP); break; //2 bytes for MAP
-    case 5: statusValue = highByte(currentStatus.MAP); break;
-    case 6: statusValue = temperatureAddOffset(currentStatus.IAT); break; //mat
-    case 7: statusValue = temperatureAddOffset(currentStatus.coolant); break; //Coolant ADC
-    case 8: statusValue = currentStatus.batCorrection; break; //Battery voltage correction (%)
-    case 9: statusValue = currentStatus.battery10; break; //battery voltage
-    case 10: statusValue = currentStatus.O2; break; //O2
-    case 11: statusValue = currentStatus.egoCorrection; break; //Exhaust gas correction (%)
-    case 12: statusValue = currentStatus.iatCorrection; break; //Air temperature Correction (%)
-    case 13: statusValue = currentStatus.wueCorrection; break; //Warmup enrichment (%)
-    case 14: statusValue = lowByte(currentStatus.RPM); break; //rpm HB
-    case 15: statusValue = highByte(currentStatus.RPM); break; //rpm LB
-    case 16: statusValue = currentStatus.AEamount; break; //acceleration enrichment (%)
-    case 17: statusValue = currentStatus.corrections; break; //Total GammaE (%)
-    case 18: statusValue = currentStatus.VE; break; //Current VE 1 (%)
-    case 19: statusValue = currentStatus.afrTarget; break;
+    case 0: statusValue = current.secl; break; //secl is simply a counter that increments each second. Used to track unexpected resets (Which will reset this count to 0)
+    case 1: statusValue = buildStatus1(current); break; //status1 Bitfield, inj1Status(0), inj2Status(1), inj3Status(2), inj4Status(3), DFCOOn(4), boostCutFuel(5), toothLog1Ready(6), toothLog2Ready(7)
+    case 2: statusValue = buildEngineStatus(current); break; //Engine Status Bitfield, running(0), crank(1), ase(2), warmup(3), tpsaccaen(4), tpsacden(5), mapaccaen(6), mapaccden(7)
+    case 3: statusValue = (byte)div100(current.dwell); break; //Dwell in ms * 10
+    case 4: statusValue = lowByte(current.MAP); break; //2 bytes for MAP
+    case 5: statusValue = highByte(current.MAP); break;
+    case 6: statusValue = temperatureAddOffset(current.IAT); break; //mat
+    case 7: statusValue = temperatureAddOffset(current.coolant); break; //Coolant ADC
+    case 8: statusValue = current.batCorrection; break; //Battery voltage correction (%)
+    case 9: statusValue = current.battery10; break; //battery voltage
+    case 10: statusValue = current.O2; break; //O2
+    case 11: statusValue = current.egoCorrection; break; //Exhaust gas correction (%)
+    case 12: statusValue = current.iatCorrection; break; //Air temperature Correction (%)
+    case 13: statusValue = current.wueCorrection; break; //Warmup enrichment (%)
+    case 14: statusValue = lowByte(current.RPM); break; //rpm HB
+    case 15: statusValue = highByte(current.RPM); break; //rpm LB
+    case 16: statusValue = current.AEamount; break; //acceleration enrichment (%)
+    case 17: statusValue = current.corrections; break; //Total GammaE (%)
+    case 18: statusValue = current.VE; break; //Current VE 1 (%)
+    case 19: statusValue = current.afrTarget; break;
     case 20: statusValue = lowByte(fuelSchedule1.pw); break; //Pulsewidth 1 multiplied by 10 in ms. Have to convert from uS to mS.
     case 21: statusValue = highByte(fuelSchedule1.pw); break; //Pulsewidth 1 multiplied by 10 in ms. Have to convert from uS to mS.
-    case 22: statusValue = (uint8_t)(currentStatus.tpsDOT / 10); break; //TPS DOT
-    case 23: statusValue = currentStatus.advance; break;
-    case 24: statusValue = currentStatus.TPS; break; // TPS (0% to 100%)
-    case 25: statusValue = lowByte(currentStatus.loopsPerSecond); break;
-    case 26: statusValue = highByte(currentStatus.loopsPerSecond); break;
+    case 22: statusValue = (uint8_t)(current.tpsDOT / 10); break; //TPS DOT
+    case 23: statusValue = current.advance; break;
+    case 24: statusValue = current.TPS; break; // TPS (0% to 100%)
+    case 25: statusValue = lowByte(current.loopsPerSecond); break;
+    case 26: statusValue = highByte(current.loopsPerSecond); break;
 
-    case 27: currentStatus.freeRAM = freeRam(); statusValue = lowByte(currentStatus.freeRAM); break; //(byte)((currentStatus.loopsPerSecond >> 8) & 0xFF); break;
-    case 28: currentStatus.freeRAM = freeRam(); statusValue = highByte(currentStatus.freeRAM); break;
+    case 27: statusValue = lowByte(freeRam()); break;
+    case 28: statusValue = highByte(freeRam()); break;
 
-    case 29: statusValue = currentStatus.boostTarget / 2; break; //Divide boost target by 2 to fit in a byte
-    case 30: statusValue = currentStatus.boostDuty / 100; break;
-    case 31: statusValue = buildStatus2(currentStatus); break; //Spark related bitfield, launchHard(0), launchSoft(1), hardLimitOn(2), softLimitOn(3), boostCutSpark(4), error(5), idleControlOn(6), sync(7)
-    case 32: statusValue = lowByte(currentStatus.rpmDOT); break;
-    case 33: statusValue = highByte(currentStatus.rpmDOT); break;
-    case 34: statusValue = currentStatus.ethanolPct; break; //Flex sensor value (or 0 if not used)
-    case 35: statusValue = currentStatus.flexCorrection; break; //Flex fuel correction (% above or below 100)
-    case 36: statusValue = currentStatus.flexIgnCorrection; break; //Ignition correction (Increased degrees of advance) for flex fuel
-    case 37: statusValue = currentStatus.idleLoad; break;
-    case 38: statusValue = buildTestOutput(currentStatus); break; // testEnabled(0), testActive(1)
-    case 39: statusValue = currentStatus.O2_2; break; //O2
-    case 40: statusValue = currentStatus.baro; break; //Barometer value
-    case 41: statusValue = lowByte(currentStatus.canin[0]); break;
-    case 42: statusValue = highByte(currentStatus.canin[0]); break;
-    case 43: statusValue = lowByte(currentStatus.canin[1]); break;
-    case 44: statusValue = highByte(currentStatus.canin[1]); break;
-    case 45: statusValue = lowByte(currentStatus.canin[2]); break;
-    case 46: statusValue = highByte(currentStatus.canin[2]); break;
-    case 47: statusValue = lowByte(currentStatus.canin[3]); break;
-    case 48: statusValue = highByte(currentStatus.canin[3]); break;
-    case 49: statusValue = lowByte(currentStatus.canin[4]); break;
-    case 50: statusValue = highByte(currentStatus.canin[4]); break;
-    case 51: statusValue = lowByte(currentStatus.canin[5]); break;
-    case 52: statusValue = highByte(currentStatus.canin[5]); break;
-    case 53: statusValue = lowByte(currentStatus.canin[6]); break;
-    case 54: statusValue = highByte(currentStatus.canin[6]); break;
-    case 55: statusValue = lowByte(currentStatus.canin[7]); break;
-    case 56: statusValue = highByte(currentStatus.canin[7]); break;
-    case 57: statusValue = lowByte(currentStatus.canin[8]); break;
-    case 58: statusValue = highByte(currentStatus.canin[8]); break;
-    case 59: statusValue = lowByte(currentStatus.canin[9]); break;
-    case 60: statusValue = highByte(currentStatus.canin[9]); break;
-    case 61: statusValue = lowByte(currentStatus.canin[10]); break;
-    case 62: statusValue = highByte(currentStatus.canin[10]); break;
-    case 63: statusValue = lowByte(currentStatus.canin[11]); break;
-    case 64: statusValue = highByte(currentStatus.canin[11]); break;
-    case 65: statusValue = lowByte(currentStatus.canin[12]); break;
-    case 66: statusValue = highByte(currentStatus.canin[12]); break;
-    case 67: statusValue = lowByte(currentStatus.canin[13]); break;
-    case 68: statusValue = highByte(currentStatus.canin[13]); break;
-    case 69: statusValue = lowByte(currentStatus.canin[14]); break;
-    case 70: statusValue = highByte(currentStatus.canin[14]); break;
-    case 71: statusValue = lowByte(currentStatus.canin[15]); break;
-    case 72: statusValue = highByte(currentStatus.canin[15]); break;
+    case 29: statusValue = current.boostTarget / 2; break; //Divide boost target by 2 to fit in a byte
+    case 30: statusValue = current.boostDuty / 100; break;
+    case 31: statusValue = buildStatus2(current); break; //Spark related bitfield, launchHard(0), launchSoft(1), hardLimitOn(2), softLimitOn(3), boostCutSpark(4), error(5), idleControlOn(6), sync(7)
+    case 32: statusValue = lowByte(current.rpmDOT); break;
+    case 33: statusValue = highByte(current.rpmDOT); break;
+    case 34: statusValue = current.ethanolPct; break; //Flex sensor value (or 0 if not used)
+    case 35: statusValue = current.flexCorrection; break; //Flex fuel correction (% above or below 100)
+    case 36: statusValue = current.flexIgnCorrection; break; //Ignition correction (Increased degrees of advance) for flex fuel
+    case 37: statusValue = current.idleLoad; break;
+    case 38: statusValue = buildTestOutput(current); break; // testEnabled(0), testActive(1)
+    case 39: statusValue = current.O2_2; break; //O2
+    case 40: statusValue = current.baro; break; //Barometer value
+    case 41: statusValue = lowByte(current.canin[0]); break;
+    case 42: statusValue = highByte(current.canin[0]); break;
+    case 43: statusValue = lowByte(current.canin[1]); break;
+    case 44: statusValue = highByte(current.canin[1]); break;
+    case 45: statusValue = lowByte(current.canin[2]); break;
+    case 46: statusValue = highByte(current.canin[2]); break;
+    case 47: statusValue = lowByte(current.canin[3]); break;
+    case 48: statusValue = highByte(current.canin[3]); break;
+    case 49: statusValue = lowByte(current.canin[4]); break;
+    case 50: statusValue = highByte(current.canin[4]); break;
+    case 51: statusValue = lowByte(current.canin[5]); break;
+    case 52: statusValue = highByte(current.canin[5]); break;
+    case 53: statusValue = lowByte(current.canin[6]); break;
+    case 54: statusValue = highByte(current.canin[6]); break;
+    case 55: statusValue = lowByte(current.canin[7]); break;
+    case 56: statusValue = highByte(current.canin[7]); break;
+    case 57: statusValue = lowByte(current.canin[8]); break;
+    case 58: statusValue = highByte(current.canin[8]); break;
+    case 59: statusValue = lowByte(current.canin[9]); break;
+    case 60: statusValue = highByte(current.canin[9]); break;
+    case 61: statusValue = lowByte(current.canin[10]); break;
+    case 62: statusValue = highByte(current.canin[10]); break;
+    case 63: statusValue = lowByte(current.canin[11]); break;
+    case 64: statusValue = highByte(current.canin[11]); break;
+    case 65: statusValue = lowByte(current.canin[12]); break;
+    case 66: statusValue = highByte(current.canin[12]); break;
+    case 67: statusValue = lowByte(current.canin[13]); break;
+    case 68: statusValue = highByte(current.canin[13]); break;
+    case 69: statusValue = lowByte(current.canin[14]); break;
+    case 70: statusValue = highByte(current.canin[14]); break;
+    case 71: statusValue = lowByte(current.canin[15]); break;
+    case 72: statusValue = highByte(current.canin[15]); break;
 
-    case 73: statusValue = currentStatus.tpsADC; break;
+    case 73: statusValue = current.tpsADC; break;
     case 74: statusValue = 0U /*getNextError()*/; break; // errorNum (0:1), currentError(2:7)
 
-    case 75: statusValue = currentStatus.launchCorrection; break;
+    case 75: statusValue = current.launchCorrection; break;
 #if INJ_CHANNELS>=2
     case 76: statusValue = lowByte(fuelSchedule2.pw); break; //Pulsewidth 2 multiplied by 10 in ms. Have to convert from uS to mS.
     case 77: statusValue = highByte(fuelSchedule2.pw); break; //Pulsewidth 2 multiplied by 10 in ms. Have to convert from uS to mS.
@@ -650,51 +648,58 @@ uint8_t getLegacySecondarySerialLogEntry(uint16_t byteNum)
     case 81: statusValue = highByte(fuelSchedule4.pw); break; //Pulsewidth 4 multiplied by 10 in ms. Have to convert from uS to mS.
 #endif
 
-    case 82: statusValue = buildStatus3(currentStatus); break;
-    case 83: statusValue = buildEngineProtectStatus(currentStatus); break; //RPM(0), MAP(1), OIL(2), AFR(3), Unused(4:7)
-    case 84: statusValue = lowByte(currentStatus.fuelLoad); break;
-    case 85: statusValue = highByte(currentStatus.fuelLoad); break;
-    case 86: statusValue = lowByte(currentStatus.ignLoad); break;
-    case 87: statusValue = highByte(currentStatus.ignLoad); break;
-    case 88: statusValue = lowByte(currentStatus.injAngle); break; 
-    case 89: statusValue = highByte(currentStatus.injAngle); break; 
-    case 90: statusValue = currentStatus.idleLoad; break;
-    case 91: statusValue = currentStatus.CLIdleTarget; break; //closed loop idle target
-    case 92: statusValue = currentStatus.mapDOT / 10; break; //rate of change of the map 
-    case 93: statusValue = (int8_t)currentStatus.vvt1.angle; break;
-    case 94: statusValue = currentStatus.vvt1.targetAngle; break;
-    case 95: statusValue = currentStatus.vvt1.duty; break;
-    case 96: statusValue = lowByte(currentStatus.flexBoostCorrection); break;
-    case 97: statusValue = highByte(currentStatus.flexBoostCorrection); break;
-    case 98: statusValue = currentStatus.baroCorrection; break;
-    case 99: statusValue = currentStatus.ASEValue; break; //Current ASE (%)
-    case 100: statusValue = lowByte(currentStatus.vss); break; //speed reading from the speed sensor
-    case 101: statusValue = highByte(currentStatus.vss); break;
-    case 102: statusValue = currentStatus.gear; break; 
-    case 103: statusValue = currentStatus.fuelPressure; break;
-    case 104: statusValue = currentStatus.oilPressure; break;
-    case 105: statusValue = currentStatus.wmiPW; break;
-    case 106: statusValue = buildStatus4(currentStatus); break;
-    case 107: statusValue = (int8_t)currentStatus.vvt2.angle; break;
-    case 108: statusValue = currentStatus.vvt2.targetAngle; break;
-    case 109: statusValue = currentStatus.vvt2.duty; break;
+    case 82: statusValue = buildStatus3(current); break;
+    case 83: statusValue = buildEngineProtectStatus(current); break; //RPM(0), MAP(1), OIL(2), AFR(3), Unused(4:7)
+    case 84: statusValue = lowByte(current.fuelLoad); break;
+    case 85: statusValue = highByte(current.fuelLoad); break;
+    case 86: statusValue = lowByte(current.ignLoad); break;
+    case 87: statusValue = highByte(current.ignLoad); break;
+    case 88: statusValue = lowByte(current.injAngle); break; 
+    case 89: statusValue = highByte(current.injAngle); break; 
+    case 90: statusValue = current.idleLoad; break;
+    case 91: statusValue = current.CLIdleTarget; break; //closed loop idle target
+    case 92: statusValue = current.mapDOT / 10; break; //rate of change of the map 
+    case 93: statusValue = (int8_t)current.vvt1.angle; break;
+    case 94: statusValue = current.vvt1.targetAngle; break;
+    case 95: statusValue = current.vvt1.duty; break;
+    case 96: statusValue = lowByte(current.flexBoostCorrection); break;
+    case 97: statusValue = highByte(current.flexBoostCorrection); break;
+    case 98: statusValue = current.baroCorrection; break;
+    case 99: statusValue = current.ASEValue; break; //Current ASE (%)
+    case 100: statusValue = lowByte(current.vss); break; //speed reading from the speed sensor
+    case 101: statusValue = highByte(current.vss); break;
+    case 102: statusValue = current.gear; break; 
+    case 103: statusValue = current.fuelPressure; break;
+    case 104: statusValue = current.oilPressure; break;
+    case 105: statusValue = current.wmiPW; break;
+    case 106: statusValue = buildStatus4(current); break;
+    case 107: statusValue = (int8_t)current.vvt2.angle; break;
+    case 108: statusValue = current.vvt2.targetAngle; break;
+    case 109: statusValue = current.vvt2.duty; break;
     case 110: statusValue = getProgrammableIOOutputStatus(); break;
-    case 111: statusValue = temperatureAddOffset(currentStatus.fuelTemp); break; //Fuel temperature from flex sensor
-    case 112: statusValue = currentStatus.fuelTempCorrection; break; //Fuel temperature Correction (%)
-    case 113: statusValue = currentStatus.VE1; break; //VE 1 (%)
-    case 114: statusValue = currentStatus.VE2; break; //VE 2 (%)
-    case 115: statusValue = currentStatus.advance1; break; //advance 1 
-    case 116: statusValue = currentStatus.advance2; break; //advance 2 
-    case 117: statusValue = currentStatus.nitrousStatus; break;
-    case 118: statusValue = buildSdCardStatus(currentStatus); break; //SD card status
-    case 119: statusValue = lowByte(currentStatus.EMAP); break; //2 bytes for EMAP
-    case 120: statusValue = highByte(currentStatus.EMAP); break;
-    case 121: statusValue = currentStatus.fanDuty; break;
-    case 122: statusValue = buildAirConStatus(currentStatus); break;
+    case 111: statusValue = temperatureAddOffset(current.fuelTemp); break; //Fuel temperature from flex sensor
+    case 112: statusValue = current.fuelTempCorrection; break; //Fuel temperature Correction (%)
+    case 113: statusValue = current.VE1; break; //VE 1 (%)
+    case 114: statusValue = current.VE2; break; //VE 2 (%)
+    case 115: statusValue = current.advance1; break; //advance 1 
+    case 116: statusValue = current.advance2; break; //advance 2 
+    case 117: statusValue = current.nitrousStatus; break;
+    case 118: statusValue = buildSdCardStatus(current); break; //SD card status
+    case 119: statusValue = lowByte(current.EMAP); break; //2 bytes for EMAP
+    case 120: statusValue = highByte(current.EMAP); break;
+    case 121: statusValue = current.fanDuty; break;
+    case 122: statusValue = buildAirConStatus(current); break;
   }
 
   return statusValue;
 }
+
+// LCOV_EXCL_START
+uint8_t getLegacySecondarySerialLogEntry(uint16_t byteNum)
+{
+  return getLegacySecondarySerialLogEntry(currentStatus, byteNum);
+}
+// LCOV_EXCL_STOP
 
 /** 
  * Searches the log 2 byte array to determine whether a given index is a regular single byte or a 2 byte field

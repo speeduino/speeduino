@@ -350,8 +350,7 @@ TESTABLE_STATIC void legacySerialCommand(char cmd, Stream &serial)
     // LCOV_EXCL_STOP
 
     case 'm': //Send the current free memory
-      currentStatus.freeRAM = freeRam();
-      (void)writeLittleEndian(serial, currentStatus.freeRAM);
+      (void)writeLittleEndian(serial, freeRam());
       break;
 
     case 'M':
