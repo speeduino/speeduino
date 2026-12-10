@@ -91,6 +91,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
       }
       else{
         decoderState.triggerFilterTime = 0;
+        decoderState.toothLastToothTime = curTime; // Teeth are arriving. Otherwise the main loop sees a stall and rebuilds the decoder before sync is found
         return;//Zero, no sync yet.
       }
     }
