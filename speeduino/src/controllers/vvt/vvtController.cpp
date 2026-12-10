@@ -78,8 +78,13 @@ void __attribute__((optimize("Os"))) initialiseVvtWmi(statuses &current, const p
   vvtChannel1 = vvtPwmChannel(pins.pinVVT_1, FREQUENCY.toUser(page6.vvtFreq));
   vvtChannel2 = vvtPwmChannel(pins.pinVVT_2, FREQUENCY.toUser(page6.vvtFreq));
 
-  wmiTankEmptyPin.setPin(pins.pinWMIEmpty);
-  wmiIsEnabledPin.setPin(pins.pinWMIEnabled);
+  // Only claim the WMI pins when WMI is enabled. Otherwise stale WMI pin settings can take pins
+  // used by something else (E.g. the SD card on a Teensy 4.1)
+  if (page10.wmiEnabled)
+  {
+    wmiIsEnabledPin.setPin(pins.pinWMIEnabled);
+    if (page10.wmiEmptyEnabled) { wmiTankEmptyPin.setPin(pins.pinWMIEmpty); }
+  }
 
   current.wmiTankEmpty = false;
   current.wmiPW = 0;
