@@ -548,6 +548,24 @@ void test_calc_ign_timeout_720()
   test_calc_ign_timeout(&test_data[0], &test_data[0]+_countof(test_data));
 }
 
+// Odd fire: the channel angle can be larger than CRANK_ANGLE_MAX_IGN (e.g. 4 cylinder wasted spark, odd fire angles 180/430/610).
+// With 29 deg advance and 41 deg dwell the charge angle of the 430 deg channel lands on 360 deg.
+void test_calc_ign_timeout_oddfire_above_max()
+{
+    setEngineSpeed(4000, 360);
+    dwellAngle = 41;
+
+  static const ign_test_parameters test_data[] PROGMEM = {
+    // ChannelAngle (deg), Advance, Crank, Expected Pending, Expected Running, Expected StartAngle, Expected EndAngle
+    { 430                , 29     , 10   , 0               , 14583           , 360                , 41 }, // Charge was 10 deg ago
+    { 430                , 29     , 60   , 0               , 12500           , 360                , 41 }, // Charge was 60 deg ago
+    { 430                , 29     , 100  , 10833           , 10833           , 360                , 41 },
+    { 430                , 29     , 300  , 2500            , 2500            , 360                , 41 },
+  };
+
+  test_calc_ign_timeout(&test_data[0], &test_data[0]+_countof(test_data));
+}
+
 void test_rotary_channel_calcs(void)
 {
     setEngineSpeed(4000, 360);
@@ -610,6 +628,7 @@ void test_calc_ign_timeout(void)
 
     RUN_TEST(test_calc_ign_timeout_360);
     RUN_TEST(test_calc_ign_timeout_720);
+    RUN_TEST(test_calc_ign_timeout_oddfire_above_max);
     RUN_TEST(test_rotary_channel_calcs);
   }
 }

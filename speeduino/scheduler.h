@@ -248,7 +248,8 @@ static FORCE_INLINE uint32_t _calculateAngularTime(const Schedule &schedule, uin
 
 static FORCE_INLINE uint16_t _adjustToTDC(int16_t angle, uint16_t angleOffset, uint16_t maxAngle) {
   angle = angle - (int16_t)angleOffset;
-  if( angle < 0) { return angle + (int16_t)maxAngle; }
+  // The offset can be larger than maxAngle (E.g. odd fire angles above 360 in a 360 degree cycle), so one correction is not always enough
+  while (angle < 0) { angle += (int16_t)maxAngle; }
   return angle;
 }
 
