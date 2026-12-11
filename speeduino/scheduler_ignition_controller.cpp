@@ -270,13 +270,13 @@ static void __attribute__((optimize("Os"))) setOddfireScheduleAngles(const confi
 {
   ignitionSchedule1.channelDegrees = 0;
 #if IGN_CHANNELS >= 2
-  ignitionSchedule2.channelDegrees = page2.oddfire[0];
+  ignitionSchedule2.channelDegrees = normalize((uint16_t)0, (uint16_t)CRANK_ANGLE_MAX_IGN, page2.oddfire[0]);
 #endif
 #if IGN_CHANNELS >= 3
-  ignitionSchedule3.channelDegrees = page2.oddfire[1];
+  ignitionSchedule3.channelDegrees = normalize((uint16_t)0, (uint16_t)CRANK_ANGLE_MAX_IGN, page2.oddfire[1]);
 #endif
 #if IGN_CHANNELS >= 4
-  ignitionSchedule4.channelDegrees = page2.oddfire[2];
+  ignitionSchedule4.channelDegrees = normalize((uint16_t)0, (uint16_t)CRANK_ANGLE_MAX_IGN, page2.oddfire[2]);
 #endif
 }
 
