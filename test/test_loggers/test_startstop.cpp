@@ -1,4 +1,5 @@
 #include "../test_utils.h"
+#include "../optispark8_test_utils.h"
 #include "logger.h"
 #include "decoder_init.h"
 #include "decoders.h"
@@ -34,9 +35,8 @@ static void test_start_stop(void)
 
     if (decoderToTest == DECODER_OPTISPARK_8)
     {
-        extern void processOptispark8Edge(uint32_t now, bool pinHigh);
         // Prime the first edge; only the second has an interval for the tooth log.
-        processOptispark8Edge(micros() - 9000U, !currentStatus.decoder.primary.isPinHigh());
+        primeOptispark8BeforeNextEdge(micros());
     }
     loggerPrimaryISR();
     TEST_ASSERT_EQUAL(1, toothHistoryIndex);

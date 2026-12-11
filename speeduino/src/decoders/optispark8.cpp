@@ -60,10 +60,9 @@ static bool isOptispark8Sync(uint32_t gap)
       && (optispark8.gaps[1] * 1000U <= optispark8.gaps[2] * 110U);
 }
 
-// Separate timestamp/pin sampling from decoding, also allowing deterministic edge-stream tests.
-void triggerPrimary(uint32_t now, bool pinHigh, statuses &current, shared::state_t &state, const config4 &page4)
+void triggerPrimary(uint32_t now, statuses &current, shared::state_t &state, const config4 &page4)
 {
-  const bool high = pinHigh != (page4.TrigEdge != 0U);
+  const bool high = current.decoder.primary.isPinHigh() != (page4.TrigEdge != 0U);
   const uint32_t gap = now - state.toothLastToothTime;
   state.decoderStatus.validTrigger = false;
   if (optispark8.history != 0U)

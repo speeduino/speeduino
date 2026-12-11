@@ -4,7 +4,15 @@
 #include "crankMaths.h"
 #include "../test_utils.h"
 
-extern void processOptispark8Edge(uint32_t now, bool pinHigh);
+#include "../optispark8_test_utils.h"
+#define CUSTOM_TEARDOWN
+#include "../test_harness_device.h"
+#include "../test_harness_native.h"
+
+void tearDown(void)
+{
+  detachInterrupt(digitalPinToInterrupt(pinNumbers.pinTrigger));
+}
 
 // Independent absolute crank-angle timestamps from the published Ardu-Stim stream.
 static constexpr uint16_t edges[] = {86,100,176,180,266,290,356,360,446,480,536,540,626,670,716,720};
@@ -23,13 +31,15 @@ static decoder_t prepare(bool inverted = false)
   currentStatus.syncLossCounter = 0;
   CRANK_ANGLE_MAX_IGN = CRANK_ANGLE_MAX_INJ = 720;
   now = 1000;
-  return triggerSetup_Optispark8();
+  currentStatus.decoder = triggerSetup_Optispark8();
+  currentStatus.decoder.primary._pin.setPin(2, OUTPUT);
+  return currentStatus.decoder;
 }
 
 static void feed(uint8_t index, uint32_t interval)
 {
   now += interval;
-  processOptispark8Edge(now, ((index & 1U) == 0U) != (configPage4.TrigEdge != 0U));
+  feedOptispark8Edge(now, ((index & 1U) == 0U) != (configPage4.TrigEdge != 0U));
 }
 
 static void expectPhase(const decoder_t &decoder, uint8_t index)
@@ -83,7 +93,7 @@ static void test_reverse_and_equal_width_rejected(void)
     {
       const uint8_t index = (start + 16U - n % 16U) % 16U;
       now += (uint32_t)gapBefore((index + 1U) % 16U) * 100U;
-      processOptispark8Edge(now, (index & 1U) != 0U); // Reverse motion swaps edge polarity.
+      feedOptispark8Edge(now, (index & 1U) != 0U); // Reverse motion swaps edge polarity.
       TEST_ASSERT_EQUAL(SyncStatus::None, decoder.getStatus().syncStatus);
       TEST_ASSERT_EQUAL_UINT32(0, decoder.getRevolutionTime());
     }
@@ -120,9 +130,9 @@ static void test_extra_pulse_and_recovery(void)
   const auto decoder = prepare();
   runCycles(decoder, 3);
   // Last real edge was falling. Insert a short complete pulse into the next low interval.
-  processOptispark8Edge(now + 100U, true);
+  feedOptispark8Edge(now + 100U, true);
   TEST_ASSERT_EQUAL(SyncStatus::None, decoder.getStatus().syncStatus);
-  processOptispark8Edge(now + 200U, false);
+  feedOptispark8Edge(now + 200U, false);
   runCycles(decoder, 3);
   TEST_ASSERT_EQUAL_UINT16(1, currentStatus.syncLossCounter);
 }
@@ -199,20 +209,21 @@ static void test_configuration_and_repeated_edge(void)
   prepare();
   pinNumbers.pinTrigger = 2;
   configPage2.perToothIgn = true;
-  const auto decoder = buildDecoder(DECODER_OPTISPARK_8);
+  currentStatus.decoder = buildDecoder(DECODER_OPTISPARK_8);
+  const auto &decoder = currentStatus.decoder;
   TEST_ASSERT_FALSE(configPage2.perToothIgn);
   TEST_ASSERT_EQUAL_UINT8(CHANGE, decoder.primary.edge);
   TEST_ASSERT_EQUAL_UINT8(TRIGGER_EDGE_NONE, decoder.secondary.edge);
   TEST_ASSERT_TRUE(decoder.getFeatures().supportsSequential);
   TEST_ASSERT_FALSE(decoder.getFeatures().supportsPerToothIgnition);
   runCycles(decoder, 3);
-  processOptispark8Edge(now + 100U, false); // Duplicate falling edge
+  feedOptispark8Edge(now + 100U, false); // Duplicate falling edge
   TEST_ASSERT_EQUAL(SyncStatus::None, decoder.getStatus().syncStatus);
   TEST_ASSERT_EQUAL_UINT16(1, currentStatus.syncLossCounter);
   runCycles(decoder, 3);
 }
 
-void testOptispark8(void)
+static void runAllTests(void)
 {
   SET_UNITY_FILENAME()
   {
@@ -227,3 +238,5 @@ void testOptispark8(void)
     RUN_TEST_P(test_configuration_and_repeated_edge);
   }
 }
+
+TEST_HARNESS(runAllTests)

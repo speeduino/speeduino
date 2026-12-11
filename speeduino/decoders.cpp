@@ -1315,11 +1315,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_FordTFI(void)
                   .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
-// Optispark's variable-width edge decoding lives alongside the other decoders.
-void processOptispark8Edge(uint32_t now, bool pinHigh)
-{
-  decoders::optispark8::triggerPrimary(now, pinHigh, currentStatus, _decoderState, configPage4);
-}
 
 decoder_t triggerSetup_Optispark8(void)
 {
@@ -1330,7 +1325,9 @@ decoder_t triggerSetup_Optispark8(void)
   reset();
   _decoderState.decoderFeatures.supportsSequential = true;
   return decoder_builder_t()
-      .setPrimaryTrigger([]() { processOptispark8Edge(micros(), currentStatus.decoder.primary.isPinHigh()); }, CHANGE)
+      .setPrimaryTrigger([]() {
+        decoders::optispark8::triggerPrimary(micros(), currentStatus, _decoderState, configPage4);
+      }, CHANGE)
       .setGetRevolutionTime([]() { return decoders::optispark8::getRevolutionTime(_decoderState); })
       .setGetCrankAngle([](uint32_t now) { return decoders::optispark8::getCrankAngle(now, _decoderState, configPage4, std::max(CRANK_ANGLE_MAX_IGN, CRANK_ANGLE_MAX_INJ)); })
       .setReset(reset)

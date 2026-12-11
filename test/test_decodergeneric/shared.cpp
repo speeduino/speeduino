@@ -3,14 +3,14 @@
 #include "src/decoders/shared/decoder_state.h"
 #include "globals.h"
 
-extern void processOptispark8Edge(uint32_t now, bool pinHigh);
+#include "../optispark8_test_utils.h"
 
 extern decoders::shared::state_t _decoderState;
 
 void configureStateForPrimaryTrigger(uint8_t decoder, decoder_status_t &status)
 {
     if (decoder==DECODER_OPTISPARK_8) {
-        processOptispark8Edge(micros() - 9000U, !currentStatus.decoder.primary.isPinHigh());
+        primeOptispark8BeforeNextEdge(micros());
     } else if (decoder==DECODER_24X) {
         _decoderState.toothCurrentCount = 0U;
     } else if (decoder==DECODER_JEEP2000) {
