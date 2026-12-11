@@ -1,3 +1,6 @@
+#define CUSTOM_TEARDOWN
+#include "../test_harness_device.h"
+#include "../test_harness_native.h"
 #include "decoders.h"
 #include "decoder_init.h"
 #include "globals.h"
@@ -5,9 +8,6 @@
 #include "../test_utils.h"
 
 #include "../optispark8_test_utils.h"
-#define CUSTOM_TEARDOWN
-#include "../test_harness_device.h"
-#include "../test_harness_native.h"
 
 void tearDown(void)
 {
