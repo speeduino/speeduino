@@ -86,12 +86,12 @@ void testStartStop(void)
         if (DECODER_AUDI135!=decoder
             && DECODER_HARLEY!=decoder
             && DECODER_NGC!=decoder // Only produces a valid trigger when primary is LOW
-            && DECODER_ROVERMEMS!=decoder) { // See issue #1348
-            decoderToTest = decoder;
-            char szName[128];
+        ) {
+          decoderToTest = decoder;
+          char szName[128];
 
-            snprintf(szName, sizeof(szName), "test_start_stop_%d", decoder);
-            UnityDefaultTestRun(test_start_stop, szName, __LINE__);
+          snprintf(szName, sizeof(szName), "test_start_stop_%d", decoder);
+          UnityDefaultTestRun(test_start_stop, szName, __LINE__);
         }
     }
   }
