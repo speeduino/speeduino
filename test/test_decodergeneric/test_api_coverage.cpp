@@ -79,6 +79,8 @@ static void test_tertiary_trigger_coverage(uint8_t decoderNum)
 static uint32_t primeOptispark8(void)
 {
     const uint16_t edges[] = {86,100,176,180,266,290,356,360,446,480,536,540,626,670,716,720};
+    // The test supplies timestamps, so suppress GPIO-generated interrupts.
+    detachInterrupt(digitalPinToInterrupt(pinNumbers.pinTrigger));
     currentStatus.decoder.primary._pin.setPin(pinNumbers.pinTrigger, OUTPUT);
     uint32_t now = 1000;
     for (uint8_t n = 0; n < 32U; ++n)

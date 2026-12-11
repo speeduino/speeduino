@@ -216,6 +216,8 @@ static void test_configuration_and_repeated_edge(void)
   TEST_ASSERT_EQUAL_UINT8(TRIGGER_EDGE_NONE, decoder.secondary.edge);
   TEST_ASSERT_TRUE(decoder.getFeatures().supportsSequential);
   TEST_ASSERT_FALSE(decoder.getFeatures().supportsPerToothIgnition);
+  detachInterrupt(digitalPinToInterrupt(pinNumbers.pinTrigger));
+  currentStatus.decoder.primary._pin.setPin(pinNumbers.pinTrigger, OUTPUT);
   runCycles(decoder, 3);
   feedOptispark8Edge(now + 100U, false); // Duplicate falling edge
   TEST_ASSERT_EQUAL(SyncStatus::None, decoder.getStatus().syncStatus);
