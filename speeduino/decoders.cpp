@@ -34,6 +34,7 @@ A full copy of the license may be found in the projects root directory
  */
 #include "globals.h"
 #include "decoders.h"
+#include "src/decoders/optispark8.h"
 #include "scheduler.h"
 #include "crankMaths.h"
 #include "unit_testing.h"
@@ -1313,4 +1314,25 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_FordTFI(void)
                   .setGetStatus(sharedGetStatus)
                   .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
+}
+
+decoder_t triggerSetup_Optispark8(void)
+{
+  _decoderState = state_t{};
+  static const auto reset = []() {
+    decoders::optispark8::reset(currentStatus, _decoderState);
+  };
+  reset();
+  _decoderState.decoderFeatures.supportsSequential = true;
+  return decoder_builder_t()
+      .setPrimaryTrigger([]() {
+        decoders::optispark8::triggerPrimary(micros(), currentStatus, _decoderState, configPage4);
+      }, CHANGE)
+      .setGetRevolutionTime([]() { return decoders::optispark8::getRevolutionTime(_decoderState); })
+      .setGetCrankAngle([](uint32_t now) { return decoders::optispark8::getCrankAngle(now, _decoderState, configPage4, std::max(CRANK_ANGLE_MAX_IGN, CRANK_ANGLE_MAX_INJ)); })
+      .setReset(reset)
+      .setIsEngineRunning(sharedEngineIsRunning)
+      .setGetStatus(sharedGetStatus)
+      .setGetFeatures(sharedGetDecoderFeatures)
+      .build();
 }

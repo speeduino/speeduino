@@ -1,4 +1,5 @@
 #include "../test_utils.h"
+#include "../optispark8_test_utils.h"
 #include "logger.h"
 #include "decoder_init.h"
 #include "decoders.h"
@@ -32,6 +33,11 @@ static void test_start_stop(void)
     TEST_ASSERT_FALSE(currentStatus.isToothLog1Full);
     TEST_ASSERT_EQUAL(0, toothHistoryIndex);
 
+    if (decoderToTest == DECODER_OPTISPARK_8)
+    {
+        // Prime the first edge; only the second has an interval for the tooth log.
+        primeOptispark8BeforeNextEdge(micros());
+    }
     loggerPrimaryISR();
     TEST_ASSERT_EQUAL(1, toothHistoryIndex);
 
