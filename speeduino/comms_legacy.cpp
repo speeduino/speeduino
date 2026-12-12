@@ -29,6 +29,7 @@ A full copy of the license may be found in the projects root directory
 #include "table3d_visitor.h"
 #include "src/comms/write_utils.h"
 #include "src/comms/read_utils.h"
+#include "src/tslogging/tsStatus.h"
 
 // This minimizes RAM usage at no performance cost
 #pragma GCC optimize ("Os") 
@@ -89,7 +90,7 @@ TESTABLE_STATIC void sendValuesLegacy(Stream &serial, const statuses &current)
   bytestosend -= writeLegacyU16(serial, current.RPM);
   bytestosend -= writeLegacyS16(serial, current.advance * INT16_C(10));
   bytestosend -= writeLegacyU8(serial, current.nSquirts);
-  bytestosend -= writeLegacyU8(serial, getTSLogEntry(current, 3));
+  bytestosend -= writeLegacyU8(serial, getPrimaryTSLogEntry(current, 3));
   bytestosend -= writeLegacyU8(serial, current.afrTarget);
   bytestosend -= writeLegacyU8(serial, current.afrTarget); // send twice so afrtgt1 == afrtgt2
   bytestosend -= writeLegacyU8(serial, 99); // send dummy data as we don't have wbo2_en1
