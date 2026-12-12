@@ -118,7 +118,7 @@ static void test_sendValuesLegacy(void)
   }
 }
 
-static uint8_t testLogValue(uint16_t offset)
+static uint8_t testLogValue(const statuses&, uint8_t offset)
 {
   return static_cast<uint8_t>(offset + 0x10U);
 }
@@ -308,7 +308,7 @@ static void test_legacySerialCommand_A(void)
   currentStatus.secl = 0U;
   for (uint16_t i = 0U; i < LOG_ENTRY_SIZE; ++i)
   {
-    expected[i] = getTSLogEntry(i);
+    expected[i] = getPrimaryTSLogEntry(currentStatus, i);
   }
   currentStatus.secl = 42U;
 
