@@ -394,6 +394,30 @@ TESTABLE_STATIC int16_t getMultiByteTSLogEntry(const statuses &current, LogIndex
   return statusValue;
 }
 
+#if defined(FPU_MAX_SIZE) && FPU_MAX_SIZE >= 32 //cppcheck-suppress misra-c2012-20.9
+float getReadableFloatTSLogEntry(const statuses &current, uint8_t logIndex)
+{
+  float statusValue = 0.0;
+
+  switch(logIndex)
+  {
+    case 8: statusValue = getMultiByteTSLogEntry(current, LogIndex::BATTERY10) / 10.0; break; //battery voltage
+    case 9: statusValue = getMultiByteTSLogEntry(current, LogIndex::O2) / 10.0; break;
+    case 18: statusValue = getMultiByteTSLogEntry(current, LogIndex::AFR_TARGET) / 10.0; break;
+    case 21: statusValue = getMultiByteTSLogEntry(current, LogIndex::TPS) / 2.0; break; // TPS (0% to 100% = 0 to 200)
+    case 33: statusValue = getMultiByteTSLogEntry(current, LogIndex::O2_2) / 10.0; break; //O2
+    case 53: statusValue = getMultiByteTSLogEntry(current, LogIndex::INJ1_PW) / 1000.0; break; //Pulsewidth 1 Have to convert from uS to mS.
+    case 54: statusValue = getMultiByteTSLogEntry(current, LogIndex::INJ2_PW) / 1000.0; break; //Pulsewidth 2 Have to convert from uS to mS.
+    case 55: statusValue = getMultiByteTSLogEntry(current, LogIndex::INJ3_PW) / 1000.0; break; //Pulsewidth 3 Have to convert from uS to mS.
+    case 56: statusValue = getMultiByteTSLogEntry(current, LogIndex::INJ4_PW) / 1000.0; break; //Pulsewidth 4 Have to convert from uS to mS.
+    default: statusValue = getMultiByteTSLogEntry(current, logIndex); break; //If logIndex value is NOT a float based one, use the regular function
+  }
+
+  return statusValue;
+}
+
+#endif
+
 int16_t getMultiByteTSLogEntry(const statuses &current, uint8_t logIndex)
 {
   return getMultiByteTSLogEntry(current, static_cast<LogIndex>(logIndex));
