@@ -11,14 +11,6 @@
 
 #include "statuses.h"
 
-/** 
- * @brief An expansion to the @ref getReadableLogEntry function for systems that have an FPU. It will provide a floating point value for any parameter that this is appropriate for, otherwise will return the result of @ref getReadableLogEntry.
- * 
- * @param logIndex - The log index required. Note that this is NOT the byte number, but the index in the log
- * @return float value of the requested log entry. 
- */
-float getReadableFloatLogEntry(uint16_t logIndex);
-
 bool is2ByteEntry(uint8_t key);
 
 void startToothLogger(void);
