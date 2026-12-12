@@ -24,7 +24,6 @@ constexpr uint8_t LOG_ENTRY_SIZE = 139; /**< The size of the live data packet. T
  * @return Field value in 1 byte size struct fields or 1 byte partial value (chunk) on multibyte fields.
  */
 byte getTSLogEntry(uint16_t byteNum);
-byte getTSLogEntry(const statuses &current, uint16_t byteNum);
 
 constexpr uint8_t READABLE_LOG_ENTRY_SIZE = 98;
 
