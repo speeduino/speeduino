@@ -785,7 +785,7 @@ void processSerialCommand(void)
           
           serialPayload[0] = SERIAL_RC_OK;
 
-          serialPayload[1] = buildSdCardStatus(currentStatus);
+          serialPayload[1] = getTSLogEntry(currentStatus, 120);
           serialPayload[2] = 0; //Error code
  
           //Sector size = 512

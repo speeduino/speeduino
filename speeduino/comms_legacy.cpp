@@ -89,7 +89,7 @@ TESTABLE_STATIC void sendValuesLegacy(Stream &serial, const statuses &current)
   bytestosend -= writeLegacyU16(serial, current.RPM);
   bytestosend -= writeLegacyS16(serial, current.advance * INT16_C(10));
   bytestosend -= writeLegacyU8(serial, current.nSquirts);
-  bytestosend -= writeLegacyU8(serial, buildEngineStatus(current));
+  bytestosend -= writeLegacyU8(serial, getTSLogEntry(current, 3));
   bytestosend -= writeLegacyU8(serial, current.afrTarget);
   bytestosend -= writeLegacyU8(serial, current.afrTarget); // send twice so afrtgt1 == afrtgt2
   bytestosend -= writeLegacyU8(serial, 99); // send dummy data as we don't have wbo2_en1
