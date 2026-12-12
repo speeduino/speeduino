@@ -550,8 +550,8 @@ TESTABLE_STATIC uint8_t getLegacySecondarySerialLogEntry(const statuses &current
     case 13: statusValue = current.wueCorrection; break; //Warmup enrichment (%)
     case 14: statusValue = lowByte(current.RPM); break; //rpm HB
     case 15: statusValue = highByte(current.RPM); break; //rpm LB
-    case 16: statusValue = current.AEamount; break; //acceleration enrichment (%)
-    case 17: statusValue = current.corrections; break; //Total GammaE (%)
+    case 16: statusValue = lowByte(current.AEamount); break; //acceleration enrichment (%)
+    case 17: statusValue = lowByte(current.corrections); break; //Total GammaE (%)
     case 18: statusValue = current.VE; break; //Current VE 1 (%)
     case 19: statusValue = current.afrTarget; break;
     case 20: statusValue = lowByte(fuelSchedule1.pw); break; //Pulsewidth 1 multiplied by 10 in ms. Have to convert from uS to mS.
@@ -565,8 +565,8 @@ TESTABLE_STATIC uint8_t getLegacySecondarySerialLogEntry(const statuses &current
     case 27: statusValue = lowByte(freeRam()); break;
     case 28: statusValue = highByte(freeRam()); break;
 
-    case 29: statusValue = current.boostTarget / 2; break; //Divide boost target by 2 to fit in a byte
-    case 30: statusValue = current.boostDuty / 100; break;
+    case 29: statusValue = lowByte(current.boostTarget >> 1); break; //Divide boost target by 2 to fit in a byte
+    case 30: statusValue = lowByte(div100(current.boostDuty)); break;
     case 31: statusValue = buildStatus2(current); break; //Spark related bitfield, launchHard(0), launchSoft(1), hardLimitOn(2), softLimitOn(3), boostCutSpark(4), error(5), idleControlOn(6), sync(7)
     case 32: statusValue = lowByte(current.rpmDOT); break;
     case 33: statusValue = highByte(current.rpmDOT); break;
