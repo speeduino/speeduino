@@ -13,44 +13,6 @@
 #include "src/controllers/progammableIO/programmableIOControl.h"
 #include "src/tslogging/tsStatus.h"
 
-#if defined(FPU_MAX_SIZE) && FPU_MAX_SIZE >= 32 //cppcheck-suppress misra-c2012-20.9
-TESTABLE_STATIC float getReadableFloatLogEntry(const statuses &current, uint16_t logIndex)
-{
-  float statusValue = 0.0;
-
-  switch(logIndex)
-  {
-    case 8: statusValue = current.battery10 / 10.0; break; //battery voltage
-    case 9: statusValue = current.O2 / 10.0; break;
-    case 18: statusValue = current.afrTarget / 10.0; break;
-    case 21: statusValue = current.TPS / 2.0; break; // TPS (0% to 100% = 0 to 200)
-    case 33: statusValue = current.O2_2 / 10.0; break; //O2
-
-    case 53: statusValue = fuelSchedule1.pw / 1000.0; break; //Pulsewidth 1 Have to convert from uS to mS.
-#if (INJ_CHANNELS >= 2)
-    case 54: statusValue = fuelSchedule2.pw / 1000.0; break; //Pulsewidth 2 Have to convert from uS to mS.
-#endif
-#if (INJ_CHANNELS >= 3)
-    case 55: statusValue = fuelSchedule3.pw / 1000.0; break; //Pulsewidth 3 Have to convert from uS to mS.
-#endif
-#if (INJ_CHANNELS >= 4)
-    case 56: statusValue = fuelSchedule4.pw / 1000.0; break; //Pulsewidth 4 Have to convert from uS to mS.
-#endif
-
-    default: statusValue = getMultiByteTSLogEntry(current, logIndex); break; //If logIndex value is NOT a float based one, use the regular function
-  }
-
-  return statusValue;
-}
-
-// LCOV_EXCL_START
-float getReadableFloatLogEntry(uint16_t logIndex)
-{
-  return getReadableFloatLogEntry(currentStatus, logIndex);
-}
-// LCOV_EXCL_STOP
-
-#endif
 
 /** 
  * Searches the log 2 byte array to determine whether a given index is a regular single byte or a 2 byte field

@@ -6,8 +6,6 @@
 #include "decoder_builder.h"
 #include "src/tslogging/tsStatus.h"
 
-extern float getReadableFloatLogEntry(const statuses &current, uint16_t logIndex);
-
 // Mirror of the static fsIntIndex[] table inside is2ByteEntry().
 // MUST be kept in sync with logger.cpp.
 static constexpr uint8_t expected_2byte_keys[] = {
@@ -434,30 +432,30 @@ static void test_getMultiByteTSLogEntry_rpm_returns_full_value(void)
 // ============================ Float log sweep ===============================
 
 #if defined(FPU_MAX_SIZE) && FPU_MAX_SIZE >= 32
-static void test_getReadableFloatLogEntry_sweep(void)
+static void test_getReadableFloatTSLogEntry_sweep(void)
 {
-  currentStatus = {};
+  statuses current = {};
   for (uint16_t i = 0U; i < LOG_ENTRY_SIZE; ++i)
   {
-    (void)getReadableFloatLogEntry(i);
+    (void)getReadableFloatTSLogEntry(current, i);
   }
   TEST_PASS();
 }
 
-static void test_getReadableFloatLogEntry_battery_voltage(void)
+static void test_getReadableFloatTSLogEntry_battery_voltage(void)
 {
-  currentStatus = {};
-  currentStatus.battery10 = 138U;   // 13.8V
-  TEST_ASSERT_FLOAT_WITHIN(0.01f, 13.8f, getReadableFloatLogEntry(8));
+  statuses current = {};
+  current.battery10 = 138U;   // 13.8V
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 13.8f, getReadableFloatTSLogEntry(current, 8));
 }
 
-static void test_getReadableFloatLogEntry_falls_back_to_int(void)
+static void test_getReadableFloatTSLogEntry_falls_back_to_int(void)
 {
   // logIndex 13 (RPM) is not a float field so it should pass through to
   // getMultiByteTSLogEntry().
-  currentStatus = {};
-  currentStatus.RPM = 4321U;
-  TEST_ASSERT_FLOAT_WITHIN(0.01f, 4321.0f, getReadableFloatLogEntry(13));
+  statuses current = {};
+  current.RPM = 4321U;
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 4321.0f, getReadableFloatTSLogEntry(current, 13));
 }
 #endif
 
@@ -519,9 +517,9 @@ void testGetEntry(void)
     RUN_TEST_P(test_getMultiByteTSLogEntry_rpm_returns_full_value);
 
 #if defined(FPU_MAX_SIZE) && FPU_MAX_SIZE >= 32
-    RUN_TEST_P(test_getReadableFloatLogEntry_sweep);
-    RUN_TEST_P(test_getReadableFloatLogEntry_battery_voltage);
-    RUN_TEST_P(test_getReadableFloatLogEntry_falls_back_to_int);
+    RUN_TEST_P(test_getReadableFloatTSLogEntry_sweep);
+    RUN_TEST_P(test_getReadableFloatTSLogEntry_battery_voltage);
+    RUN_TEST_P(test_getReadableFloatTSLogEntry_falls_back_to_int);
 #endif
 
     RUN_TEST_P(test_getSecondaryTSLogEntry_sweep);

@@ -16,6 +16,14 @@ constexpr uint8_t READABLE_LOG_ENTRY_SIZE = 98;
  */
 int16_t getMultiByteTSLogEntry(const statuses &current, uint8_t logIndex);
 
+/** 
+ * @brief An expansion to the @ref getMultiByteLogEntry function for systems that have an FPU. It will provide a floating point value for any parameter that this is appropriate for, otherwise will return the result of @ref getReadableLogEntry.
+ * 
+ * @param logIndex - The log index required. Note that this is NOT the byte number, but the index in the log
+ * @return float value of the requested log entry. 
+ */
+float getReadableFloatTSLogEntry(const statuses &current, uint8_t logIndex);
+
 constexpr uint8_t LOG_ENTRY_SIZE = 139; /**< The size of the live data packet. This MUST match ochBlockSize setting in the ini file */
 
 /** 
