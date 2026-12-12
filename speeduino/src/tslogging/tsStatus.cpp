@@ -10,6 +10,8 @@
 #include "src/controllers/progammableIO/programmableIOControl.h"
 #include "prog_mem_support.h"
 
+#pragma GCC optimize("Os")
+
 template <uint8_t TCount>
 static inline byte compressStatusBits(bool (&bits)[TCount]) noexcept
 {
