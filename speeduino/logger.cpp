@@ -13,20 +13,6 @@
 #include "src/controllers/progammableIO/programmableIOControl.h"
 #include "src/tslogging/tsStatus.h"
 
-// LCOV_EXCL_START
-byte getTSLogEntry(uint16_t byteNum)
-{
-  return getPrimaryTSLogEntry(currentStatus, byteNum);
-}
-// LCOV_EXCL_STOP
-
-// LCOV_EXCL_START
-int16_t getReadableLogEntry(uint16_t logIndex)
-{
-  return getMultiByteTSLogEntry(currentStatus, logIndex);
-}
-// LCOV_EXCL_STOP
-
 #if defined(FPU_MAX_SIZE) && FPU_MAX_SIZE >= 32 //cppcheck-suppress misra-c2012-20.9
 TESTABLE_STATIC float getReadableFloatLogEntry(const statuses &current, uint16_t logIndex)
 {
@@ -65,13 +51,6 @@ float getReadableFloatLogEntry(uint16_t logIndex)
 // LCOV_EXCL_STOP
 
 #endif
-
-// LCOV_EXCL_START
-uint8_t getLegacySecondarySerialLogEntry(uint16_t byteNum)
-{
-  return getSecondaryTSLogEntry(currentStatus, byteNum);
-}
-// LCOV_EXCL_STOP
 
 /** 
  * Searches the log 2 byte array to determine whether a given index is a regular single byte or a 2 byte field

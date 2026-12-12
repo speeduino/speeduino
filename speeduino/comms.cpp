@@ -33,6 +33,7 @@ A full copy of the license may be found in the projects root directory
 #include "src/comms/write_utils.h"
 #include "src/comms/timeout.h"
 #include "src/comms/read_utils.h"
+#include "src/tslogging/tsStatus.h"
 
 /** @defgroup group-serial-comms-impl Serial comms implementation
  * @{
@@ -258,7 +259,7 @@ static void generateLiveValues(uint16_t offset, uint16_t packetLength)
   serialPayload[0] = SERIAL_RC_OK;
   for(uint16_t x=0; x<packetLength; x++)
   {
-    serialPayload[x+1U] = getTSLogEntry(offset+x); 
+    serialPayload[x+1U] = getPrimaryTSLogEntry(currentStatus, offset+x); 
   }
   // Reset any flags that are being used to trigger page refreshes
   currentStatus.vssUiRefresh = false;
