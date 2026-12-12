@@ -9,10 +9,6 @@
 #ifndef LOGGER_H
 #define LOGGER_H
 
-#include "statuses.h"
-
-bool is2ByteEntry(uint8_t key);
-
 void startToothLogger(void);
 void stopToothLogger(void);
 

@@ -2,46 +2,7 @@
 #include "logger.h"
 #include "decoders.h"
 #include "init.h"
-#include "maths.h"
-#include "preprocessor.h"
-#include "units.h"
 #include "src/hal/board_definition.h" 
-#include "decoder_init.h"
-#include "scheduledIO_inj.h"
-#include "src/controllers/reset/resetControl.h"
-#include "scheduler_fuel_controller.h"
-#include "src/controllers/progammableIO/programmableIOControl.h"
-#include "src/tslogging/tsStatus.h"
-
-
-/** 
- * Searches the log 2 byte array to determine whether a given index is a regular single byte or a 2 byte field
- * Uses a boundless binary search for improved performance, but requires the fsIntIndex to remain in order
- * 
- * @param key - Index in the log array to check
- * @return True if the index is a 2 byte log field. False if it is a single byte
- */
-bool is2ByteEntry(uint8_t key)
-{
-  // This array indicates which index values from the log are 2 byte values
-  // This array MUST remain in ascending order
-  // !!!! WARNING: If any value above 255 is required in this array, changes MUST be made to is2ByteEntry() function !!!!
-  static constexpr byte PROGMEM fsIntIndex[] = {4, 14, 17, 22, 26, 28, 33, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60, 62, 64, 66, 68, 70, 72, 76, 78, 80, 82, 86, 88, 90, 93, 95, 99, 104, 111, 121, 125, 130, 132, 134, 136 };
-
-  unsigned int bot = 0U;
-  unsigned int mid = _countof(fsIntIndex);
-  
-  while (mid > 1U)
-  {  
-    if (key >= pgm_read_byte( &fsIntIndex[bot + mid / 2U]) )
-    {
-      bot += mid++ / 2U;
-    }
-    mid /= 2U;
-  }
-
-  return key == pgm_read_byte(&fsIntIndex[bot]);
-}
 
 static inline void attachLoggerInterrupt(uint8_t pin, void (*loggerISR)(void))
 {

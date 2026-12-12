@@ -16,6 +16,7 @@ constexpr uint8_t READABLE_LOG_ENTRY_SIZE = 98;
  */
 int16_t getMultiByteTSLogEntry(const statuses &current, uint8_t logIndex);
 
+#if defined(FPU_MAX_SIZE) && FPU_MAX_SIZE >= 32
 /** 
  * @brief An expansion to the @ref getMultiByteLogEntry function for systems that have an FPU. It will provide a floating point value for any parameter that this is appropriate for, otherwise will return the result of @ref getReadableLogEntry.
  * 
@@ -23,6 +24,7 @@ int16_t getMultiByteTSLogEntry(const statuses &current, uint8_t logIndex);
  * @return float value of the requested log entry. 
  */
 float getReadableFloatTSLogEntry(const statuses &current, uint8_t logIndex);
+#endif
 
 constexpr uint8_t LOG_ENTRY_SIZE = 139; /**< The size of the live data packet. This MUST match ochBlockSize setting in the ini file */
 
@@ -44,3 +46,5 @@ constexpr uint8_t SECONDARY_LOG_ENTRY_SIZE = 122; /**< The size of the live data
 byte getSecondaryTSLogEntry(const statuses &current, uint8_t logIndex);
 
 using pLogFunction_t = uint8_t (*)(const statuses &, uint8_t);
+
+bool is2ByteEntry(uint8_t key);
