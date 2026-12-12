@@ -94,7 +94,7 @@ static byte buildStatus5(const statuses &current)
   return compressStatusBits(bits);
 }
 
-byte buildEngineStatus(const statuses &current)
+TESTABLE_STATIC byte buildEngineStatus(const statuses &current)
 {
   bool bits[] = {
     current.rotationStatus==EngineRotationStatus::Running,
@@ -116,7 +116,7 @@ static byte buildTestOutput(const statuses &current)
   return compressStatusBits(bits);
 }
 
-byte buildSdCardStatus(const statuses &current)
+TESTABLE_STATIC byte buildSdCardStatus(const statuses &current)
 {
   bool bits[] = {
     current.sdCardPresent,
@@ -160,7 +160,7 @@ static byte buildEngineProtectStatus(const statuses &current)
   return compressStatusBits(bits);
 }
 
-TESTABLE_STATIC byte getTSLogEntry(const statuses &current, uint16_t byteNum)
+byte getTSLogEntry(const statuses &current, uint16_t byteNum)
 {
   byte statusValue = 0;
 
