@@ -772,7 +772,7 @@ void legacySerialHandler(byte cmd, Stream &targetPort, SerialStatus &targetStatu
 // LCOV_EXCL_START
 void sendValues(uint16_t offset, uint16_t packetLength, byte cmd, Stream &targetPort, SerialStatus &targetStatusFlag)
 {
-   sendValues(offset, packetLength, cmd, targetPort, targetStatusFlag, &getTSLogEntry); //Defaults to using the standard TS log function
+   sendValues(offset, packetLength, cmd, targetPort, targetStatusFlag, &getPrimaryTSLogEntry); //Defaults to using the standard TS log function
 }
 // LCOV_EXCL_STOP
 
@@ -786,7 +786,7 @@ void sendValues(uint16_t offset, uint16_t packetLength, byte cmd, Stream &target
  * @param logFunction - The function that should be called to retrieve the log value
  * E.g. tuning sw command 'A' (Send all values) will send data from field number 0, LOG_ENTRY_SIZE fields.
   */
-void sendValues(uint16_t offset, uint16_t packetLength, byte cmd, Stream &targetPort, SerialStatus &targetStatusFlag, uint8_t (*logFunction)(uint16_t))
+void sendValues(uint16_t offset, uint16_t packetLength, byte cmd, Stream &targetPort, SerialStatus &targetStatusFlag, pLogFunction_t logFunction)
 {  
   if (&targetPort == &secondarySerial)
   {
@@ -826,7 +826,7 @@ void sendValues(uint16_t offset, uint16_t packetLength, byte cmd, Stream &target
   {
     bool bufferFull = false;
 
-    (void)targetPort.write(logFunction(offset+x));
+    (void)targetPort.write(logFunction(currentStatus, (uint8_t)(offset+x)));
 
     if( (&targetPort == &Serial) ) 
     { 

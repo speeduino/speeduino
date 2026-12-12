@@ -530,7 +530,7 @@ void writeSDLogEntry()
           }
           else { rb.print(entryValue); }
         #else
-          rb.print(getReadableLogEntry(x));
+          rb.print(getMultiByteLogEntry(currentStatus, x));
         #endif
         if(x < (SD_LOG_NUM_FIELDS - 1)) { rb.print(","); }
       }
