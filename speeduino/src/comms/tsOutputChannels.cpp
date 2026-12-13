@@ -407,17 +407,28 @@ float getReadableFloatTSLogEntry(const statuses &current, uint8_t logIndex)
 {
   float statusValue = 0.0f;
 
-  switch(logIndex)
+  switch ((LogIndex)logIndex)
   {
-    case 8: statusValue = getMultiByteTSLogEntry(current, LogIndex::BATTERY10) / 10.0f; break; //battery voltage
-    case 9: statusValue = getMultiByteTSLogEntry(current, LogIndex::O2) / 10.0f; break;
-    case 18: statusValue = getMultiByteTSLogEntry(current, LogIndex::AFR_TARGET) / 10.0f; break;
-    case 21: statusValue = getMultiByteTSLogEntry(current, LogIndex::TPS) / 2.0f; break; // TPS (0% to 100% = 0 to 200)
-    case 33: statusValue = getMultiByteTSLogEntry(current, LogIndex::O2_2) / 10.0f; break; //O2
-    case 53: statusValue = getMultiByteTSLogEntry(current, LogIndex::INJ1_PW) / 1000.0f; break; //Pulsewidth 1 Have to convert from uS to mS.
-    case 54: statusValue = getMultiByteTSLogEntry(current, LogIndex::INJ2_PW) / 1000.0f; break; //Pulsewidth 2 Have to convert from uS to mS.
-    case 55: statusValue = getMultiByteTSLogEntry(current, LogIndex::INJ3_PW) / 1000.0f; break; //Pulsewidth 3 Have to convert from uS to mS.
-    case 56: statusValue = getMultiByteTSLogEntry(current, LogIndex::INJ4_PW) / 1000.0f; break; //Pulsewidth 4 Have to convert from uS to mS.
+    case LogIndex::BATTERY10:
+    case LogIndex::O2:
+    case LogIndex::O2_2:
+    case LogIndex::AFR_TARGET:
+      statusValue = getMultiByteTSLogEntry(current, (LogIndex)logIndex) / 10.0f; 
+      break;
+    case LogIndex::TPS: 
+      statusValue = getMultiByteTSLogEntry(current, (LogIndex)logIndex) / 2.0f; // TPS (0% to 100% = 0 to 200)
+      break;    
+    case LogIndex::INJ1_PW:
+    case LogIndex::INJ2_PW:
+    case LogIndex::INJ3_PW:
+    case LogIndex::INJ4_PW:
+    case LogIndex::INJ5_PW:
+    case LogIndex::INJ6_PW:
+    case LogIndex::INJ7_PW:
+    case LogIndex::INJ8_PW:
+      statusValue = getMultiByteTSLogEntry(current, (LogIndex)logIndex) / 1000.0f; 
+      break;
+
     default: statusValue = getMultiByteTSLogEntry(current, (LogIndex)logIndex); break; //If logIndex value is NOT a float based one, use the regular function
   }
 
