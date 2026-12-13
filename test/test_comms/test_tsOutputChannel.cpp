@@ -1,10 +1,6 @@
-#include <unity.h>
-#include "logger.h"
 #include "../test_utils.h"
-#include "globals.h"
 #include "scheduler_fuel_controller.h"
-#include "decoder_builder.h"
-#include "src/tslogging/tsStatus.h"
+#include "src/comms/tsOutputChannels.h"
 
 // Mirror of the static fsIntIndex[] table inside is2ByteEntry().
 // MUST be kept in sync with logger.cpp.
@@ -500,7 +496,7 @@ static void test_getSecondaryTSLogEntry_secl_byte0(void)
   TEST_ASSERT_EQUAL_UINT8(99U, getSecondaryTSLogEntry(current, 0));
 }
 
-void testGetEntry(void)
+void testTSOutputChannels(void)
 {
   SET_UNITY_FILENAME()
   {

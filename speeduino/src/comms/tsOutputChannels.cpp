@@ -1,5 +1,5 @@
 #include <algorithm>
-#include "tsStatus.h"
+#include "tsOutputChannels.h"
 #include "maths.h"
 #include "units.h"
 #include "bit_manip.h"
