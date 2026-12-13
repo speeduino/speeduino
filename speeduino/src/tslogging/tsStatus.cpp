@@ -11,11 +11,10 @@
 
 #pragma GCC optimize("Os")
 
-template <uint8_t TCount>
-static inline byte compressStatusBits(bool (&bits)[TCount]) noexcept
+static byte compressStatusBits(const bool *bits, uint8_t count) noexcept
 {
   byte status = 0;
-  for (uint8_t i = 0; i < TCount; i++)
+  for (uint8_t i = 0; i < count; i++)
   {
     BIT_WRITE(status, i, bits[i]);
   }
@@ -33,7 +32,7 @@ TESTABLE_STATIC byte buildStatus1(const statuses &current)
     false, // Unused
     current.isToothLog1Full,
   };
-  return compressStatusBits(bits);
+  return compressStatusBits(bits, _countof(bits));
 }
 
 static byte buildStatus2(const statuses &current)
@@ -48,7 +47,7 @@ static byte buildStatus2(const statuses &current)
     current.idleOn,
     current.decoder.getStatus().syncStatus==SyncStatus::Full,
   };
-  return compressStatusBits(bits);
+  return compressStatusBits(bits, _countof(bits));
 }
 
 static byte buildStatus3(const statuses &current)
@@ -60,7 +59,7 @@ static byte buildStatus3(const statuses &current)
     current.vssUiRefresh,
     current.decoder.getStatus().syncStatus==SyncStatus::Partial,
   };
-  byte status3 = compressStatusBits(bits);
+  byte status3 = compressStatusBits(bits, _countof(bits));
   status3 |= (current.nSquirts << 5U); // Uses bits 5-7
   return status3;
 }
@@ -77,7 +76,7 @@ static byte buildStatus4(const statuses &current)
     current.commCompat,
     current.allowLegacyComms,
   };
-  return compressStatusBits(bits);
+  return compressStatusBits(bits, _countof(bits));
 }
 
 static byte buildStatus5(const statuses &current)
@@ -90,7 +89,7 @@ static byte buildStatus5(const statuses &current)
     current.knockPulseDetected,
     current.launchStatus.clutchTrigger,
   };
-  return compressStatusBits(bits);
+  return compressStatusBits(bits, _countof(bits));
 }
 
 TESTABLE_STATIC byte buildEngineStatus(const statuses &current)
@@ -103,7 +102,7 @@ TESTABLE_STATIC byte buildEngineStatus(const statuses &current)
     current.isAcceleratingTPS,
     current.isDeceleratingTPS,
   };
-  return compressStatusBits(bits);
+  return compressStatusBits(bits, _countof(bits));
 }
 
 static byte buildTestOutput(const statuses &current)
@@ -112,7 +111,7 @@ static byte buildTestOutput(const statuses &current)
     false,                    // Bit 0: testenabled in the INI. Must stay 0, otherwise TS greys out all test buttons
     current.isTestModeActive, // Bit 1: testactive in the INI
   };
-  return compressStatusBits(bits);
+  return compressStatusBits(bits, _countof(bits));
 }
 
 TESTABLE_STATIC byte buildSdCardStatus(const statuses &current)
@@ -127,7 +126,7 @@ TESTABLE_STATIC byte buildSdCardStatus(const statuses &current)
     current.sdCardFS==1U,
     current.sdCardUnused,
   };
-  return compressStatusBits(bits);
+  return compressStatusBits(bits, _countof(bits));
 }
 
 static byte buildAirConStatus(const statuses &current)
@@ -141,7 +140,7 @@ static byte buildAirConStatus(const statuses &current)
     current.acStatus.cltLockoutActive,
     current.acStatus.fanOn,
   };
-  return compressStatusBits(bits);
+  return compressStatusBits(bits, _countof(bits));
 }
 
 static byte buildEngineProtectStatus(const statuses &current)
@@ -156,7 +155,7 @@ static byte buildEngineProtectStatus(const statuses &current)
     false, // Unused
     current.ioError,    
   };
-  return compressStatusBits(bits);
+  return compressStatusBits(bits, _countof(bits));
 }
 
 enum class LogIndex : uint8_t
