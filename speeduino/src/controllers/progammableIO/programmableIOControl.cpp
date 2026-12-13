@@ -96,7 +96,7 @@ void programmableIOControl(const config13& page13)
 TESTABLE_INLINE_STATIC int16_t programmableIOGetData(uint16_t index, pLogFunction_t pGetLogEntry)
 {
   int16_t result;
-  if ( index < LOG_ENTRY_SIZE )
+  if ( index < TS_PRIMARY_OUTPUT_CHANNELS )
   {
     if(is2ByteEntry(index)) { result = word(pGetLogEntry(currentStatus, index+1), pGetLogEntry(currentStatus, index)); }
     else { result = pGetLogEntry(currentStatus, index); }
