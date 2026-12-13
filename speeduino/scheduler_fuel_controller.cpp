@@ -239,7 +239,7 @@ TESTABLE_INLINE_STATIC void setFuelChannelSchedule(FuelSchedule &schedule, uint8
     // the timer fired, so the angle calculation puts it almost a full cycle away. Rescheduling it would skip this squirt.
     if ((timeOut>0U) && (schedule._status == PENDING))
     {
-      uint32_t remaining;
+      uint32_t remaining = 0U;
       ATOMIC() { remaining = ticksToMicros((COMPARE_TYPE)(schedule._compare - schedule._counter)); }
       if (timeOut > (remaining + angleToTime((uint16_t)CRANK_ANGLE_MAX_INJ / 2U))) { timeOut = 0U; }
     }
