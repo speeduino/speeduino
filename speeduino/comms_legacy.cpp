@@ -30,7 +30,7 @@ A full copy of the license may be found in the projects root directory
 #include "src/comms/write_utils.h"
 #include "src/comms/read_utils.h"
 #include "src/comms/timeout.h"
-#include "src/tslogging/tsStatus.h"
+#include "src/comms/tsOutputChannels.h"
 
 // This minimizes RAM usage at no performance cost
 #pragma GCC optimize ("Os") 

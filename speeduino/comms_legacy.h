@@ -10,7 +10,7 @@
 #ifndef COMMS_LEGACY_H
 #define COMMS_LEGACY_H
 
-#include "src/tslogging/tsStatus.h"
+#include "src/comms/tsOutputChannels.h"
 
 /** \enum SerialStatus
  * @brief The current state of serial communication

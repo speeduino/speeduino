@@ -7,11 +7,13 @@ void runAllTests(void)
   extern void testSecondaryCan(void);
   extern void testSerialReceive(void);
   extern void testSerialTransmit(void);
+  extern void testTSOutputChannels(void);
 
   testComms();
   testSecondaryCan();
   testSerialReceive();
   testSerialTransmit();
+  testTSOutputChannels();
 }
 
 TEST_HARNESS(runAllTests)

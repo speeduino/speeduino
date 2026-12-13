@@ -12,7 +12,7 @@
 #include "storage.h"
 #include "fake_storage.h"
 #include "sensors.h"
-#include "src/tslogging/tsStatus.h"
+#include "src/comms/tsOutputChannels.h"
 
 extern void sendValuesLegacy(Stream &serial, const statuses &current);
 extern void sendPage(Stream &serial, uint8_t pageNum);

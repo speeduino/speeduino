@@ -1,5 +1,6 @@
 #include "globals.h"
 #include "src/hal/board_definition.h"
+#include "src/comms/tsOutputChannels.h"
 
 #ifdef SD_LOGGING
 #include <SPI.h>

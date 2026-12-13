@@ -33,7 +33,7 @@ A full copy of the license may be found in the projects root directory
 #include "src/comms/write_utils.h"
 #include "src/comms/timeout.h"
 #include "src/comms/read_utils.h"
-#include "src/tslogging/tsStatus.h"
+#include "src/comms/tsOutputChannels.h"
 
 /** @defgroup group-serial-comms-impl Serial comms implementation
  * @{

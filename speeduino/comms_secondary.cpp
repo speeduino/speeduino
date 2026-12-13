@@ -26,7 +26,7 @@ sendcancommand is called when a command is to be sent either to serial3
 #include "page_crc.h"
 #include "src/hal/board_definition.h"
 #include "unit_testing.h"
-#include "src/tslogging/tsStatus.h"
+#include "src/comms/tsOutputChannels.h"
 
 uint8_t currentSecondaryCommand;
 SECONDARY_SERIAL_T* pSecondarySerial;
