@@ -225,7 +225,7 @@ TESTABLE_STATIC void legacySerialCommand(char cmd, Stream &serial)
       break;
 
     case 'A': // send x bytes of realtime values
-      sendValues(0, LOG_ENTRY_SIZE, 0x31, serial, serialStatusFlag);   //send values to serial0
+      sendValues(0, TS_PRIMARY_OUTPUT_CHANNELS, 0x31, serial, serialStatusFlag);   //send values to serial0
       firstCommsRequest = false;
       break;
 

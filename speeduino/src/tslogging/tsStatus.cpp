@@ -1,7 +1,6 @@
 #include <algorithm>
 #include "tsStatus.h"
 #include "maths.h"
-#include "preprocessor.h"
 #include "units.h"
 #include "bit_manip.h"
 #include "scheduler_fuel_controller.h"
@@ -628,10 +627,10 @@ static const LogDescriptor primaryLogDescriptors[] PROGMEM = {
   { 138, LogIndex::SYSTEM_TEMP,         false, (uint8_t)LogTransform::RAW },
 };
 
-bool is2ByteEntry(uint8_t key)
+bool is2ByteEntry(uint8_t logIndex)
 {
-  auto pDesc = findDescriptor(std::begin(primaryLogDescriptors), std::end(primaryLogDescriptors), key);
-  auto pDescNext = findDescriptor(std::begin(primaryLogDescriptors), std::end(primaryLogDescriptors), key+1);
+  auto pDesc = findDescriptor(std::begin(primaryLogDescriptors), std::end(primaryLogDescriptors), logIndex);
+  auto pDescNext = findDescriptor(std::begin(primaryLogDescriptors), std::end(primaryLogDescriptors), logIndex+1);
   if ((pDesc == nullptr) || (pDescNext==nullptr))
   {
     return false;

@@ -297,16 +297,16 @@ static void test_legacySerialCommand_m(void)
 
 static void test_legacySerialCommand_A(void)
 {
-  LegacyTestStream<LOG_ENTRY_SIZE> serial;
+  LegacyTestStream<TS_PRIMARY_OUTPUT_CHANNELS> serial;
   serial.inputBytes = {0xA5U, 0x5AU};
   serial.inputLength = 2U;
   serialStatusFlag = SERIAL_INACTIVE;
   firstCommsRequest = true;
   currentStatus.secl = 42U;
   currentStatus.vssUiRefresh = true;
-  std::array<uint8_t, LOG_ENTRY_SIZE> expected;
+  std::array<uint8_t, TS_PRIMARY_OUTPUT_CHANNELS> expected;
   currentStatus.secl = 0U;
-  for (uint16_t i = 0U; i < LOG_ENTRY_SIZE; ++i)
+  for (uint16_t i = 0U; i < TS_PRIMARY_OUTPUT_CHANNELS; ++i)
   {
     expected[i] = getPrimaryTSLogEntry(currentStatus, i);
   }
@@ -314,8 +314,8 @@ static void test_legacySerialCommand_A(void)
 
   legacySerialCommand('A', serial);
 
-  TEST_ASSERT_EQUAL_UINT16(LOG_ENTRY_SIZE, serial.index);
-  for (uint16_t i = 0U; i < LOG_ENTRY_SIZE; ++i)
+  TEST_ASSERT_EQUAL_UINT16(TS_PRIMARY_OUTPUT_CHANNELS, serial.index);
+  for (uint16_t i = 0U; i < TS_PRIMARY_OUTPUT_CHANNELS; ++i)
   {
     if ((i == 28U) || (i == 29U)) { continue; }
     TEST_ASSERT_EQUAL_UINT8(expected[i], serial.bytes[i]);

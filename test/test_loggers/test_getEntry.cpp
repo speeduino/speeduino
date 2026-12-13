@@ -83,7 +83,7 @@ static T16 nextFill(T16 &fill)
 
 // ============================ getPrimaryTSLogEntry sweep ===========================
 //
-// The TS log has one byte per index in [0, LOG_ENTRY_SIZE). Asserting every
+// The TS log has one byte per index in [0, TS_PRIMARY_OUTPUT_CHANNELS). Asserting every
 // returned value would mean re-encoding the whole struct mapping, which is
 // the implementation we're trying to test. So the sweep just checks every
 // byte can be retrieved without crashing — that fires every case branch in
@@ -290,7 +290,7 @@ static void test_getPrimaryTSLogEntry_sweep_all_indices(void)
 {
   auto current = initialiseLogEntries();
 
-  uint8_t actual[LOG_ENTRY_SIZE] = {};
+  uint8_t actual[TS_PRIMARY_OUTPUT_CHANNELS] = {};
   for (uint16_t i = 0U; i < _countof(actual); ++i)
   {
     actual[i] = getPrimaryTSLogEntry(current, i);
@@ -369,7 +369,7 @@ static void test_getMultiByteTSLogEntry_sweep_all_indices(void)
 {
   auto current = initialiseLogEntries();
 
-  int16_t actual[READABLE_LOG_ENTRY_SIZE+1] = {};
+  int16_t actual[TS_MULTIBYTE_LOG_COUNT+1] = {};
   for (uint16_t i = 0U; i < _countof(actual); ++i)
   {
     actual[i] = getMultiByteTSLogEntry(current, i);
@@ -435,7 +435,7 @@ static void test_getMultiByteTSLogEntry_rpm_returns_full_value(void)
 static void test_getReadableFloatTSLogEntry_sweep(void)
 {
   statuses current = {};
-  for (uint16_t i = 0U; i < LOG_ENTRY_SIZE; ++i)
+  for (uint16_t i = 0U; i < TS_PRIMARY_OUTPUT_CHANNELS; ++i)
   {
     (void)getReadableFloatTSLogEntry(current, i);
   }
@@ -465,7 +465,7 @@ static void test_getSecondaryTSLogEntry_sweep(void)
 {
   auto current = initialiseLogEntries();
 
-  uint8_t actual[SECONDARY_LOG_ENTRY_SIZE+1] = {};
+  uint8_t actual[TS_SECONDARY_LOG_COUNT+1] = {};
   for (uint16_t i = 0U; i < _countof(actual); ++i)
   {
     actual[i] = getSecondaryTSLogEntry(current, i);

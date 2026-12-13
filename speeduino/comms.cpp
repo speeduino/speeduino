@@ -331,7 +331,7 @@ static void loadPageValuesToBuffer(uint8_t pageNum, uint16_t offset, byte *buffe
  * This will "live" information from @ref currentStatus struct.
  * @param offset - Start field number
  * @param packetLength - Length of actual message (after possible ack/confirm headers)
- * E.g. tuning sw command 'A' (Send all values) will send data from field number 0, LOG_ENTRY_SIZE fields.
+ * E.g. tuning sw command 'A' (Send all values) will send data from field number 0, TS_PRIMARY_OUTPUT_CHANNELS fields.
  */
 static void generateLiveValues(uint16_t offset, uint16_t packetLength)
 {  
@@ -624,7 +624,7 @@ void processSerialCommand(void)
   {
 
     case 'A': // send x bytes of realtime values in legacy support format
-      generateLiveValues(0, LOG_ENTRY_SIZE); 
+      generateLiveValues(0, TS_PRIMARY_OUTPUT_CHANNELS); 
       break;
 
     case 'b': // New EEPROM burn command to only burn a single page at a time 
