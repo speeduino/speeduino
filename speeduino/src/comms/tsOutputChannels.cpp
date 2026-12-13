@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <type_traits>
 #include "tsOutputChannels.h"
 #include "maths.h"
 #include "units.h"
@@ -8,6 +9,11 @@
 #include "scheduledIO_inj.h"
 #include "src/controllers/progammableIO/programmableIOControl.h"
 #include "prog_mem_support.h"
+
+static_assert(
+  std::is_same<decltype(getSecondaryTSLogEntry), pLogFunction_t>::value, 
+  "Primary and secondary log getters must be interchangeable"
+);
 
 #pragma GCC optimize("Os")
 
@@ -219,52 +225,51 @@ enum class LogIndex : uint8_t
   INJ4_PW = 56,
   STATUS3 = 57,
   ENGINE_PROTECT_STATUS = 58,
-  UNUSED_59 = 59,
-  FUEL_LOAD = 60,
-  IGN_LOAD = 61,
-  DWELL = 62,
-  CL_IDLE_TARGET = 63,
-  MAP_DOT = 64,
-  VVT1_ANGLE = 65,
-  VVT1_TARGET_ANGLE = 66,
-  VVT1_DUTY = 67,
-  FLEX_BOOST_CORRECTION = 68,
-  BARO_CORRECTION = 69,
-  VE = 70,
-  ASE_VALUE = 71,
-  VSS = 72,
-  GEAR = 73,
-  FUEL_PRESSURE = 74,
-  OIL_PRESSURE = 75,
-  WMI_PW = 76,
-  STATUS4 = 77,
-  VVT2_ANGLE = 78,
-  VVT2_TARGET_ANGLE = 79,
-  VVT2_DUTY = 80,
-  PROG_IO_STATUS = 81,
-  FUEL_TEMP = 82,
-  FUEL_TEMP_CORRECTION = 83,
-  ADVANCE1 = 84,
-  ADVANCE2 = 85,
-  SD_CARD_STATUS = 86,
-  EMAP = 87,
-  FAN_DUTY = 88,
-  AIR_CON_STATUS = 89,
-  ACTUAL_DWELL = 90,
-  STATUS5 = 91,
-  KNOCK_COUNT = 92,
-  KNOCK_RETARD = 93,
-  INJ5_PW = 94,
-  INJ6_PW = 95,
-  INJ7_PW = 96,
-  INJ8_PW = 97,
-  SYSTEM_TEMP = 98,
-  LAUNCH_CORRECTION = 100,
-  INJ_ANGLE = 101,
-  NITROUS_STATUS = 102,
+  FUEL_LOAD = 59,
+  IGN_LOAD = 60,
+  DWELL = 61,
+  CL_IDLE_TARGET = 62,
+  MAP_DOT = 63,
+  VVT1_ANGLE = 64,
+  VVT1_TARGET_ANGLE = 65,
+  VVT1_DUTY = 66,
+  FLEX_BOOST_CORRECTION = 67,
+  BARO_CORRECTION = 68,
+  VE = 69,
+  ASE_VALUE = 70,
+  VSS = 71,
+  GEAR = 72,
+  FUEL_PRESSURE = 73,
+  OIL_PRESSURE = 74,
+  WMI_PW = 75,
+  STATUS4 = 76,
+  VVT2_ANGLE = 77,
+  VVT2_TARGET_ANGLE = 78,
+  VVT2_DUTY = 79,
+  PROG_IO_STATUS = 80,
+  FUEL_TEMP = 81,
+  FUEL_TEMP_CORRECTION = 82,
+  ADVANCE1 = 83,
+  ADVANCE2 = 84,
+  SD_CARD_STATUS = 85,
+  EMAP = 86,
+  FAN_DUTY = 87,
+  AIR_CON_STATUS = 88,
+  ACTUAL_DWELL = 89,
+  STATUS5 = 90,
+  KNOCK_COUNT = 91,
+  KNOCK_RETARD = 92,
+  INJ5_PW = 93,
+  INJ6_PW = 94,
+  INJ7_PW = 95,
+  INJ8_PW = 96,
+  SYSTEM_TEMP = 97,
+  LAUNCH_CORRECTION = 98,
+  INJ_ANGLE = 99,
+  NITROUS_STATUS = 100,
 };
 
-TESTABLE_STATIC int16_t getMultiByteTSLogEntry(const statuses &current, LogIndex logIndex)
+static int16_t getMultiByteTSLogEntry(const statuses &current, LogIndex logIndex)
 {
   int16_t statusValue = 0;
 
@@ -335,7 +340,6 @@ TESTABLE_STATIC int16_t getMultiByteTSLogEntry(const statuses &current, LogIndex
 #endif
     case LogIndex::STATUS3: statusValue = buildStatus3(current); break;
     case LogIndex::ENGINE_PROTECT_STATUS: statusValue = buildEngineProtectStatus(current); break;
-    case LogIndex::UNUSED_59: break; // UNUSED!!
     case LogIndex::FUEL_LOAD: statusValue = current.fuelLoad; break;
     case LogIndex::IGN_LOAD: statusValue = current.ignLoad; break;
     case LogIndex::DWELL: statusValue = (int16_t)current.dwell; break;
@@ -392,34 +396,36 @@ TESTABLE_STATIC int16_t getMultiByteTSLogEntry(const statuses &current, LogIndex
   return statusValue;
 }
 
+#if defined(UNIT_TEST)
+int16_t getMultiByteTSLogEntry(const statuses &current, uint8_t logIndex)
+{
+  return getMultiByteTSLogEntry(current, static_cast<LogIndex>(logIndex));
+}
+#endif
+
 #if defined(FPU_MAX_SIZE) && FPU_MAX_SIZE >= 32 //cppcheck-suppress misra-c2012-20.9
 float getReadableFloatTSLogEntry(const statuses &current, uint8_t logIndex)
 {
-  float statusValue = 0.0;
+  float statusValue = 0.0f;
 
   switch(logIndex)
   {
-    case 8: statusValue = getMultiByteTSLogEntry(current, LogIndex::BATTERY10) / 10.0; break; //battery voltage
-    case 9: statusValue = getMultiByteTSLogEntry(current, LogIndex::O2) / 10.0; break;
-    case 18: statusValue = getMultiByteTSLogEntry(current, LogIndex::AFR_TARGET) / 10.0; break;
-    case 21: statusValue = getMultiByteTSLogEntry(current, LogIndex::TPS) / 2.0; break; // TPS (0% to 100% = 0 to 200)
-    case 33: statusValue = getMultiByteTSLogEntry(current, LogIndex::O2_2) / 10.0; break; //O2
-    case 53: statusValue = getMultiByteTSLogEntry(current, LogIndex::INJ1_PW) / 1000.0; break; //Pulsewidth 1 Have to convert from uS to mS.
-    case 54: statusValue = getMultiByteTSLogEntry(current, LogIndex::INJ2_PW) / 1000.0; break; //Pulsewidth 2 Have to convert from uS to mS.
-    case 55: statusValue = getMultiByteTSLogEntry(current, LogIndex::INJ3_PW) / 1000.0; break; //Pulsewidth 3 Have to convert from uS to mS.
-    case 56: statusValue = getMultiByteTSLogEntry(current, LogIndex::INJ4_PW) / 1000.0; break; //Pulsewidth 4 Have to convert from uS to mS.
-    default: statusValue = getMultiByteTSLogEntry(current, logIndex); break; //If logIndex value is NOT a float based one, use the regular function
+    case 8: statusValue = getMultiByteTSLogEntry(current, LogIndex::BATTERY10) / 10.0f; break; //battery voltage
+    case 9: statusValue = getMultiByteTSLogEntry(current, LogIndex::O2) / 10.0f; break;
+    case 18: statusValue = getMultiByteTSLogEntry(current, LogIndex::AFR_TARGET) / 10.0f; break;
+    case 21: statusValue = getMultiByteTSLogEntry(current, LogIndex::TPS) / 2.0f; break; // TPS (0% to 100% = 0 to 200)
+    case 33: statusValue = getMultiByteTSLogEntry(current, LogIndex::O2_2) / 10.0f; break; //O2
+    case 53: statusValue = getMultiByteTSLogEntry(current, LogIndex::INJ1_PW) / 1000.0f; break; //Pulsewidth 1 Have to convert from uS to mS.
+    case 54: statusValue = getMultiByteTSLogEntry(current, LogIndex::INJ2_PW) / 1000.0f; break; //Pulsewidth 2 Have to convert from uS to mS.
+    case 55: statusValue = getMultiByteTSLogEntry(current, LogIndex::INJ3_PW) / 1000.0f; break; //Pulsewidth 3 Have to convert from uS to mS.
+    case 56: statusValue = getMultiByteTSLogEntry(current, LogIndex::INJ4_PW) / 1000.0f; break; //Pulsewidth 4 Have to convert from uS to mS.
+    default: statusValue = getMultiByteTSLogEntry(current, (LogIndex)logIndex); break; //If logIndex value is NOT a float based one, use the regular function
   }
 
   return statusValue;
 }
 
 #endif
-
-int16_t getMultiByteTSLogEntry(const statuses &current, uint8_t logIndex)
-{
-  return getMultiByteTSLogEntry(current, static_cast<LogIndex>(logIndex));
-}
 
 enum class LogTransform : uint8_t
 {
@@ -469,7 +475,7 @@ struct LogDescriptor
   uint8_t transform : 7;  // LogTransform applied to the logical value
 };
 
-static const LogDescriptor* findDescriptor(const LogDescriptor *first, const LogDescriptor  *last, uint16_t byteNum)
+static const LogDescriptor* findDescriptor(const LogDescriptor *first, const LogDescriptor  *last, uint8_t byteNum)
 {
   auto it = std::partition_point(first, last, [byteNum](const LogDescriptor &entry) {
     return pgm_read_byte(&entry.byteNum) < byteNum;
@@ -484,7 +490,7 @@ static const LogDescriptor* findDescriptor(const LogDescriptor *first, const Log
 }
 
 // Must stay strictly sorted in ascending order by byteNum
-static const LogDescriptor primaryLogDescriptors[] PROGMEM = {
+static const LogDescriptor primaryLogDescriptors[TS_PRIMARY_OUTPUT_CHANNELS] PROGMEM = {
   { 0,   LogIndex::SECL,                false, (uint8_t)LogTransform::RAW },
   { 1,   LogIndex::STATUS1,             false, (uint8_t)LogTransform::RAW },
   { 2,   LogIndex::ENGINE_STATUS,       false, (uint8_t)LogTransform::RAW },
@@ -629,7 +635,7 @@ static const LogDescriptor primaryLogDescriptors[] PROGMEM = {
 bool is2ByteEntry(uint8_t logIndex)
 {
   auto pDesc = findDescriptor(std::begin(primaryLogDescriptors), std::end(primaryLogDescriptors), logIndex);
-  auto pDescNext = findDescriptor(std::begin(primaryLogDescriptors), std::end(primaryLogDescriptors), logIndex+1);
+  auto pDescNext = findDescriptor(std::begin(primaryLogDescriptors), std::end(primaryLogDescriptors), logIndex+1U);
   if ((pDesc == nullptr) || (pDescNext==nullptr))
   {
     return false;
@@ -659,7 +665,7 @@ byte getPrimaryTSLogEntry(const statuses &current, uint8_t logIndex)
 }
 
 // Must stay strictly sorted in ascending order by byteNum
-static const LogDescriptor secondaryDescriptors[] PROGMEM = {
+static const LogDescriptor secondaryDescriptors[TS_SECONDARY_LOG_COUNT] PROGMEM = {
   { 0,   LogIndex::SECL,                false, (uint8_t)LogTransform::RAW },
   { 1,   LogIndex::STATUS1,             false, (uint8_t)LogTransform::RAW },
   { 2,   LogIndex::ENGINE_STATUS,       false, (uint8_t)LogTransform::RAW },
@@ -750,7 +756,7 @@ static const LogDescriptor secondaryDescriptors[] PROGMEM = {
   { 87,  LogIndex::IGN_LOAD,            true,  (uint8_t)LogTransform::RAW },
   { 88,  LogIndex::INJ_ANGLE,           false, (uint8_t)LogTransform::RAW },
   { 89,  LogIndex::INJ_ANGLE,           true,  (uint8_t)LogTransform::RAW },
-  { 90,  LogIndex::IDLE_LOAD,           false, (uint8_t)LogTransform::RAW },
+  { 90,  LogIndex::IDLE_LOAD,           false, (uint8_t)LogTransform::RAW }, // Same as byte 37, see #1784
   { 91,  LogIndex::CL_IDLE_TARGET,      false, (uint8_t)LogTransform::RAW },
   { 92,  LogIndex::MAP_DOT,             false, (uint8_t)LogTransform::DIV_10 },
   { 93,  LogIndex::VVT1_ANGLE,          false, (uint8_t)LogTransform::SIGNED_BYTE },
