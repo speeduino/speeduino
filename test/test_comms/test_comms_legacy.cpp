@@ -12,7 +12,7 @@
 #include "storage.h"
 #include "fake_storage.h"
 #include "sensors.h"
-#include "src/tslogging/tsStatus.h"
+#include "src/comms/tsOutputChannels.h"
 
 extern void sendValuesLegacy(Stream &serial, const statuses &current);
 extern void sendToothLog_legacy(Stream &serial, byte startOffset);

@@ -9,7 +9,7 @@
 #include "../../../unit_testing.h"
 #include "../../../globals.h"
 #include "../../../preprocessor.h"
-#include "src/tslogging/tsStatus.h"
+#include "src/comms/tsOutputChannels.h"
 
 using namespace programmableIOControl_details;
 

@@ -31,7 +31,7 @@ A full copy of the license may be found in the projects root directory
 #include "src/controllers/reset/resetControl.h"
 #include "preprocessor.h"
 #include "src/comms/write_utils.h"
-#include "src/tslogging/tsStatus.h"
+#include "src/comms/tsOutputChannels.h"
 
 /** @defgroup group-serial-comms-impl Serial comms implementation
  * @{
