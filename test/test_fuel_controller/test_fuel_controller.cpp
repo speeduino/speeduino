@@ -569,6 +569,47 @@ static void test_setFuelChannelSchedule_starts_pending_when_enabled(void)
   TEST_ASSERT_GREATER_THAN(0U, schedule._compare);
 }
 
+// A PENDING squirt with its open angle just before the angle wrap (359 deg) while the crank angle has
+// already wrapped (1 deg) is about to fire on its timer. It must not be moved a full cycle later.
+static void test_setFuelChannelSchedule_keeps_pending_across_wrap(void)
+{
+  constexpr uint16_t REMAINING_US = 100U;
+  raw_counter_t counter = {1000U};
+  raw_compare_t compare = {(COMPARE_TYPE)(1000U + uS_TO_TIMER_COMPARE(REMAINING_US))};
+  FuelSchedule schedule(counter, compare);
+  CRANK_ANGLE_MAX_INJ = 360U;
+  setAngleConverterRevolutionTime(15000UL); // 4000 RPM
+  schedule.pw = 1000U; // 24 deg
+  schedule.channelDegrees = 0U;
+  schedule._status = PENDING;
+
+  injectorAngleCalcCache cache = {};
+  setFuelChannelSchedule(schedule, UINT8_C(1), 1U, 0xFF, 23U, &cache); // Open angle 23-24 = 359 deg
+
+  TEST_ASSERT_EQUAL(PENDING, schedule._status);
+  TEST_ASSERT_EQUAL((COMPARE_TYPE)(1000U + uS_TO_TIMER_COMPARE(REMAINING_US)), compare);
+}
+
+// A normal correction of a PENDING squirt (new time close to the time left on its timer) is still applied.
+static void test_setFuelChannelSchedule_corrects_pending(void)
+{
+  constexpr uint16_t REMAINING_US = 10000U;
+  raw_counter_t counter = {1000U};
+  raw_compare_t compare = {(COMPARE_TYPE)(1000U + uS_TO_TIMER_COMPARE(REMAINING_US))};
+  FuelSchedule schedule(counter, compare);
+  CRANK_ANGLE_MAX_INJ = 360U;
+  setAngleConverterRevolutionTime(15000UL); // 4000 RPM
+  schedule.pw = 1000U; // 24 deg
+  schedule.channelDegrees = 0U;
+  schedule._status = PENDING;
+
+  injectorAngleCalcCache cache = {};
+  setFuelChannelSchedule(schedule, UINT8_C(1), 100U, 0xFF, 23U, &cache); // Open angle 359 deg, 259 deg (~10792uS) away
+
+  TEST_ASSERT_EQUAL(PENDING, schedule._status);
+  TEST_ASSERT_NOT_EQUAL((COMPARE_TYPE)(1000U + uS_TO_TIMER_COMPARE(REMAINING_US)), compare);
+}
+
 static void test_lookupInjectorAngle_clamp_max_inj(void)
 {
   statuses current = {};
@@ -949,6 +990,8 @@ void testFuelController(void)
     RUN_TEST_P(test_setFuelChannelSchedule_ignores_zero_pw);
     RUN_TEST_P(test_setFuelChannelSchedule_ignores_disabled_channel);
     RUN_TEST_P(test_setFuelChannelSchedule_starts_pending_when_enabled);
+    RUN_TEST_P(test_setFuelChannelSchedule_keeps_pending_across_wrap);
+    RUN_TEST_P(test_setFuelChannelSchedule_corrects_pending);
     RUN_TEST_P(test_setFuelChannelSchedule_ignores_zero_timeout);
     RUN_TEST_P(test_lookupInjectorAngle_clamp_max_inj);
     RUN_TEST_P(test_beginInjectorPriming_floodclear);
