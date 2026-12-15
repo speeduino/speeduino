@@ -60,18 +60,45 @@ static bool isOptispark8Sync(uint32_t gap)
       && (optispark8.gaps[1] * 1000U <= optispark8.gaps[2] * 110U);
 }
 
+static bool updateToothPosition(bool high, bool syncEdge, uint32_t gap, shared::state_t &state)
+{
+  if (state.decoderStatus.syncStatus != SyncStatus::Full)
+  {
+    if (syncEdge && (optispark8.quarterPeriod != 0U))
+    {
+      state.toothCurrentCount = 2; // Falling edge at 100 reference crank degrees
+      state.decoderStatus.syncStatus = SyncStatus::Full;
+    }
+    return true;
+  }
+
+  const uint8_t next = state.toothCurrentCount == 16U ? 1U : state.toothCurrentCount + 1U;
+  const uint16_t degrees = next == 1U ? 86U : edgeAngles[next - 1U] - edgeAngles[next - 2U];
+  const uint32_t expected = optispark8.quarterPeriod * degrees;
+  const uint32_t measured = gap * 90U;
+  // Check every edge and allow one-third timing variation.
+  if ((high != ((next & 1U) != 0U))
+      || (measured < expected - expected / 3U)
+      || (measured > expected + expected / 3U)
+      || (syncEdge != (next == 2U)))
+  {
+    return false;
+  }
+
+  state.toothCurrentCount = next;
+  return true;
+}
+
 void triggerPrimary(uint32_t now, statuses &current, shared::state_t &state, const config4 &page4)
 {
   const bool high = current.decoder.primary.isPinHigh() != (page4.TrigEdge != 0U);
   const uint32_t gap = now - state.toothLastToothTime;
   state.decoderStatus.validTrigger = false;
-  if (optispark8.history != 0U)
+  // A timeout, duplicate edge or impossible interval invalidates the history.
+  if ((optispark8.history != 0U)
+      && ((gap == 0U) || (gap > state.MAX_STALL_TIME) || (high == optispark8.lastHigh)))
   {
-    // A timeout, duplicate edge or impossible interval invalidates the history.
-    if ((gap == 0U) || (gap > state.MAX_STALL_TIME) || (high == optispark8.lastHigh))
-    {
-      loseOptispark8Sync(current, state);
-    }
+    loseOptispark8Sync(current, state);
   }
   if (optispark8.history == 0U)
   {
@@ -82,30 +109,13 @@ void triggerPrimary(uint32_t now, statuses &current, shared::state_t &state, con
   }
 
   const bool syncEdge = !high && (optispark8.history >= 4U) && isOptispark8Sync(gap);
-  if (state.decoderStatus.syncStatus == SyncStatus::Full)
+  if (!updateToothPosition(high, syncEdge, gap, state))
   {
-    const uint8_t next = state.toothCurrentCount == 16U ? 1U : state.toothCurrentCount + 1U;
-    const uint16_t degrees = next == 1U ? 86U : edgeAngles[next - 1U] - edgeAngles[next - 2U];
-    const uint32_t expected = optispark8.quarterPeriod * degrees;
-    const uint32_t measured = gap * 90U;
-    // Check every edge, not just the sync marker. Allow one-third timing variation.
-    if ((high != ((next & 1U) != 0U))
-        || (measured < expected - expected / 3U)
-        || (measured > expected + expected / 3U)
-        || (syncEdge != (next == 2U)))
-    {
-      loseOptispark8Sync(current, state);
-      state.toothLastToothTime = now;
-      optispark8.lastHigh = high;
-      optispark8.history = 1;
-      return;
-    }
-    state.toothCurrentCount = next;
-  }
-  else if (syncEdge && (optispark8.quarterPeriod != 0U))
-  {
-    state.toothCurrentCount = 2; // Falling edge at 100 reference crank degrees
-    state.decoderStatus.syncStatus = SyncStatus::Full;
+    loseOptispark8Sync(current, state);
+    state.toothLastToothTime = now;
+    optispark8.lastHigh = high;
+    optispark8.history = 1;
+    return;
   }
 
   if (high && (optispark8.history >= 2U))
@@ -127,9 +137,10 @@ void triggerPrimary(uint32_t now, statuses &current, shared::state_t &state, con
   {
     state.MAX_STALL_TIME = std::min(OPTISPARK_MAX_GAP, (uint32_t)optispark8.quarterPeriod * 2U);
     state.revolutionOne = (state.toothCurrentCount >= 8U) && (state.toothCurrentCount < 16U);
-    if ((state.toothCurrentCount == 8U) || (state.toothCurrentCount == 16U))
+    if (((state.toothCurrentCount == 8U) || (state.toothCurrentCount == 16U))
+        && (current.startRevolutions != UINT32_MAX))
     {
-      if (current.startRevolutions != UINT32_MAX) { ++current.startRevolutions; }
+      ++current.startRevolutions;
     }
     if (state.toothCurrentCount == 16U)
     {
