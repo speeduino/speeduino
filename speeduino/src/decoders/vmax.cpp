@@ -13,7 +13,7 @@ shared::state_t __attribute__((optimize("Os"), noinline)) initialise(uint32_t cu
   state.MAX_STALL_TIME = ((MICROS_PER_DEG_1_RPM/50U) * 60U); //Minimum 50rpm. (3333uS is the time per degree at 50rpm)
   if(!current.initialisationComplete) { state.toothLastToothTime = curMicros; } //Set a startup value here to avoid filter errors when starting. This MUST have the initial check to prevent the fuel pump just staying on all the time
   state.triggerFilterTime = 1500;
-  state.decoderStatus.validTrigger = true; // We must start with a valid trigger or we cannot start measuring the lobe width. We only have a false trigger on the lobe up event when it doesn't pass the filter. Then, the lobe width will also not be beasured.
+  state.validTrigger = true; // We must start with a valid trigger or we cannot start measuring the lobe width. We only have a false trigger on the lobe up event when it doesn't pass the filter. Then, the lobe width will also not be beasured.
   state.toothAngles[1] = 0;      //tooth #1, these are the absolute tooth positions
   state.toothAngles[2] = 40;     //tooth #2
   state.toothAngles[3] = 110;    //tooth #3
@@ -35,10 +35,10 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
     decoderState.curGap2 = curTime;
     decoderState.curGap = curTime - decoderState.toothLastToothTime;
     if ( (decoderState.curGap >= decoderState.triggerFilterTime) ){
-      decoderState.decoderStatus.validTrigger = true; //Flag this pulse as being a valid trigger (ie that it passed filters)
+      decoderState.validTrigger = true; //Flag this pulse as being a valid trigger (ie that it passed filters)
       if (decoderState.toothCurrentCount > 0) // We have sync based on the tooth width.
       {
-          decoderState.decoderStatus.validTrigger = true; //Flag this pulse as being a valid trigger (ie that it passed filters)
+          decoderState.validTrigger = true; //Flag this pulse as being a valid trigger (ie that it passed filters)
           if (decoderState.toothCurrentCount==1)
           {
             decoderState.secondaryToothCount = 1;
@@ -96,10 +96,10 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
       }
     }
     else{
-      decoderState.decoderStatus.validTrigger = false; //Flag this pulse as being an invalid trigger
+      decoderState.validTrigger = false; //Flag this pulse as being an invalid trigger
     }
   }
-  else if( decoderState.decoderStatus.validTrigger ) // Inverted due to vr conditioner. So this is the falling lobe. We only process if there was a valid trigger.
+  else if( decoderState.validTrigger ) // Inverted due to vr conditioner. So this is the falling lobe. We only process if there was a valid trigger.
   {
     unsigned long curGapLocal = curTime - decoderState.curGap2;
     if (curGapLocal > (decoderState.lastGap * 2)){// Small lobe is 5 degrees, big lobe is 45 degrees. So this should be the wide lobe.
@@ -123,7 +123,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
   }
   else
   {
-    decoderState.decoderStatus.validTrigger = true; //We reset this every time to ensure we only filter when needed.
+    decoderState.validTrigger = true; //We reset this every time to ensure we only filter when needed.
   }
 }
 

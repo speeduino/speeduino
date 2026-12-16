@@ -56,7 +56,7 @@ static void test_primary_tracks_pulses_before_sync(void)
 
   TEST_ASSERT_EQUAL_UINT16(13, decoderState.toothCurrentCount);
   TEST_ASSERT_EQUAL(SyncStatus::None, decoderState.decoderStatus.syncStatus);
-  TEST_ASSERT_FALSE(decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_FALSE(decoderState.validTrigger);
   TEST_ASSERT_EQUAL_UINT32(5000, decoderState.toothLastToothTime);
 }
 
@@ -79,17 +79,17 @@ static void test_primary_waits_for_every_third_tooth_when_synced(void)
   decoders::audi135::triggerPrimary(1100, current, decoderState, page4);
   TEST_ASSERT_EQUAL_UINT8(1, decoderState.toothSystemCount);
   TEST_ASSERT_EQUAL_UINT16(1, decoderState.toothCurrentCount);
-  TEST_ASSERT_FALSE(decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_FALSE(decoderState.validTrigger);
 
   decoders::audi135::triggerPrimary(1200, current, decoderState, page4);
   TEST_ASSERT_EQUAL_UINT8(2, decoderState.toothSystemCount);
   TEST_ASSERT_EQUAL_UINT16(1, decoderState.toothCurrentCount);
-  TEST_ASSERT_FALSE(decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_FALSE(decoderState.validTrigger);
 
   decoders::audi135::triggerPrimary(1300, current, decoderState, page4);
   TEST_ASSERT_EQUAL_UINT8(0, decoderState.toothSystemCount);
   TEST_ASSERT_EQUAL_UINT16(2, decoderState.toothCurrentCount);
-  TEST_ASSERT_TRUE(decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_TRUE(decoderState.validTrigger);
   TEST_ASSERT_EQUAL_UINT32(1300, decoderState.toothSystemLastToothTime);
   TEST_ASSERT_EQUAL_UINT32(1300, decoderState.toothLastToothTime);
 }
@@ -111,7 +111,7 @@ static void test_primary_rejects_gap_at_filter_threshold(void)
   TEST_ASSERT_EQUAL_UINT32(100, decoderState.curGap);
   TEST_ASSERT_EQUAL_UINT8(2, decoderState.toothSystemCount);
   TEST_ASSERT_EQUAL_UINT16(10, decoderState.toothCurrentCount);
-  TEST_ASSERT_FALSE(decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_FALSE(decoderState.validTrigger);
   TEST_ASSERT_EQUAL_UINT32(1000, decoderState.toothSystemLastToothTime);
 }
 
@@ -140,7 +140,7 @@ static void test_primary_wraps_after_tooth_45(void)
   TEST_ASSERT_TRUE(decoderState.revolutionOne);
   TEST_ASSERT_EQUAL_UINT32(600, decoderState.toothOneMinusOneTime);
   TEST_ASSERT_EQUAL_UINT32(1100, decoderState.toothOneTime);
-  TEST_ASSERT_TRUE(decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_TRUE(decoderState.validTrigger);
 }
 
 static void test_secondary_acquires_sync(void)

@@ -12,7 +12,7 @@ static void test_primary_initializes_first_tooth(void)
 
     decoders::gm7x::triggerPrimary(1000, current, decoderState, page2, page4);
 
-    TEST_ASSERT_TRUE(decoderState.decoderStatus.validTrigger);
+    TEST_ASSERT_TRUE(decoderState.validTrigger);
     TEST_ASSERT_EQUAL_UINT16(1, decoderState.toothCurrentCount);
     TEST_ASSERT_EQUAL_UINT32(0, decoderState.toothLastMinusOneToothTime);
     TEST_ASSERT_EQUAL_UINT32(1000, decoderState.toothLastToothTime);

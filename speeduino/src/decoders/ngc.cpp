@@ -66,7 +66,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
   if ( decoderState.curGap >= decoderState.triggerFilterTime ) //Pulses should never be less than decoderState.triggerFilterTime, so if they are it means a false trigger.
   {
     decoderState.toothCurrentCount++;
-    decoderState.decoderStatus.validTrigger = true; //Flag this pulse as being a valid trigger (ie that it passed filters)
+    decoderState.validTrigger = true; //Flag this pulse as being a valid trigger (ie that it passed filters)
     bool isMissingTooth = false;
 
     if ( decoderState.toothLastToothTime > 0 && decoderState.toothLastMinusOneToothTime > 0 ) { //Make sure we haven't enough tooth information to calculate missing tooth length

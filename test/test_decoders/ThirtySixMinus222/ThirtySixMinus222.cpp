@@ -156,7 +156,7 @@ static void test_triggerPrimary_gapcheck_with_pass(void)
   context.triggerPrimary(100000 + 2000); // curTime = 102000
 
   TEST_ASSERT_EQUAL(6, context.decoderState.toothCurrentCount); // Incremented
-  TEST_ASSERT_EQUAL(true, context.decoderState.decoderStatus.validTrigger); // Flag set
+  TEST_ASSERT_EQUAL(true, context.decoderState.validTrigger); // Flag set
 }
 
 static void test_triggerPrimary_wrap_count(void)

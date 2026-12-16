@@ -13,7 +13,7 @@ static void test_triggerPrimary_rejects_filtered_pulse(void)
 
   ctx.triggerPrimary(calcNextTimePassPrimaryFilter(ctx.decoderState)-2);
 
-  TEST_ASSERT_FALSE(ctx.decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_FALSE(ctx.decoderState.validTrigger);
   TEST_ASSERT_EQUAL_UINT8(0, ctx.decoderState.toothCurrentCount);
   TEST_ASSERT_EQUAL_UINT32(500, ctx.decoderState.triggerFilterTime);
   TEST_ASSERT_EQUAL_UINT32(BASE_1ST_TOOTH_TIME, ctx.decoderState.toothLastToothTime);
@@ -28,7 +28,7 @@ static void test_triggerPrimary_startup_bypasses_filter(void)
   auto nextTime = calcNextTimePassPrimaryFilter(ctx.decoderState);
   ctx.triggerPrimary(nextTime);
 
-  TEST_ASSERT_TRUE(ctx.decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_TRUE(ctx.decoderState.validTrigger);
   TEST_ASSERT_EQUAL_UINT8(1, ctx.decoderState.toothCurrentCount);
   TEST_ASSERT_EQUAL_UINT32(0, ctx.decoderState.triggerFilterTime);
   TEST_ASSERT_EQUAL_UINT32(nextTime, ctx.decoderState.toothLastToothTime);
@@ -45,7 +45,7 @@ static void test_triggerPrimary_accepts_unsynced_tooth_and_disables_filter(void)
   auto nextTime = calcNextTimePassPrimaryFilter(ctx.decoderState);
   ctx.triggerPrimary(nextTime);
 
-  TEST_ASSERT_TRUE(ctx.decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_TRUE(ctx.decoderState.validTrigger);
   TEST_ASSERT_EQUAL_UINT8(1, ctx.decoderState.toothCurrentCount);
   TEST_ASSERT_EQUAL_UINT32(0, ctx.decoderState.triggerFilterTime);
   TEST_ASSERT_EQUAL_UINT32(nextTime, ctx.decoderState.toothLastToothTime);
@@ -63,7 +63,7 @@ static void test_triggerPrimary_recalculates_filter_when_synced(void)
 
   ctx.triggerPrimary(calcNextTimePassPrimaryFilter(ctx.decoderState));
 
-  TEST_ASSERT_TRUE(ctx.decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_TRUE(ctx.decoderState.validTrigger);
   TEST_ASSERT_EQUAL_UINT8(2, ctx.decoderState.toothCurrentCount);
   TEST_ASSERT_EQUAL_UINT32(500, ctx.decoderState.triggerFilterTime);
 }
@@ -79,7 +79,7 @@ static void test_triggerPrimary_handles_timer_rollover(void)
   ctx.triggerPrimary(0x00000100UL);
 
   TEST_ASSERT_EQUAL_UINT32(512, ctx.decoderState.curGap);
-  TEST_ASSERT_TRUE(ctx.decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_TRUE(ctx.decoderState.validTrigger);
   TEST_ASSERT_EQUAL_UINT8(1, ctx.decoderState.toothCurrentCount);
   TEST_ASSERT_EQUAL_UINT32(0x00000100UL, ctx.decoderState.toothLastToothTime);
 }

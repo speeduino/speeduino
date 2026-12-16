@@ -79,7 +79,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
   decoderState.curGap = curTime - decoderState.toothLastToothTime;
   if ( (decoderState.curGap >= decoderState.triggerFilterTime) || (current.startRevolutions == 0) )
   {
-    decoderState.decoderStatus.validTrigger = true; //Flag this pulse as being a valid trigger (ie that it passed filters)
+    decoderState.validTrigger = true; //Flag this pulse as being a valid trigger (ie that it passed filters)
     decoderState.triggerFilterTime = decoderState.curGap*ONE_QUARTER; //This only applies during non-sync conditions. If there is sync then decoderState.triggerFilterTime gets changed again below with a better value.
 
     decoderState.toothLastMinusOneToothTime = decoderState.toothLastToothTime;
@@ -272,7 +272,7 @@ void triggerSecondary(uint32_t curTime, statuses &current, shared::state_t &deco
   if (decoderState.curGap2 >= decoderState.triggerSecFilterTime)
   {
     decoderState.toothLastSecToothTime = curTime;
-    decoderState.decoderStatus.validTrigger = true; //Flag this pulse as being a valid trigger (ie that it passed filters)
+    decoderState.validTrigger = true; //Flag this pulse as being a valid trigger (ie that it passed filters)
     decoderState.triggerSecFilterTime = decoderState.curGap2*ONE_HALF; //Basic 50% filter for the secondary reading
 
     if (decoderState.decoderStatus.syncStatus!=SyncStatus::Full)

@@ -25,12 +25,12 @@ static void test_primary_trigger(decoder_t &decoder, uint8_t decoderNum)
 
     decoder.reset();
     configureStateForPrimaryTrigger(decoderNum, _decoderState.decoderStatus);
-    TEST_ASSERT_FALSE_MESSAGE(decoder.getStatus().validTrigger, szMsg);
+    TEST_ASSERT_FALSE_MESSAGE(_decoderState.validTrigger, szMsg);
 
     decoder.primary.callback();
     if (DECODER_RENIX!=decoderNum   // See issue #1347
         && DECODER_ROVERMEMS!=decoderNum) { // See issue #1348
-        TEST_ASSERT_TRUE_MESSAGE(decoder.getStatus().validTrigger, szMsg);
+        TEST_ASSERT_TRUE_MESSAGE(_decoderState.validTrigger, szMsg);
     }
 }
 

@@ -69,7 +69,7 @@ static void test_primary_counts_regular_tooth_while_unsynced(void)
   TEST_ASSERT_EQUAL_UINT16(1, decoderState.toothCurrentCount);
   TEST_ASSERT_EQUAL_UINT32(100, decoderState.lastGap);
   TEST_ASSERT_EQUAL_UINT32(1100, decoderState.toothLastToothTime);
-  TEST_ASSERT_TRUE(decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_TRUE(decoderState.validTrigger);
   TEST_ASSERT_EQUAL(SyncStatus::None, decoderState.decoderStatus.syncStatus);
 }
 
@@ -87,7 +87,7 @@ static void test_primary_counts_regular_tooth_while_synced(uint8_t initialTooth)
   TEST_ASSERT_EQUAL_UINT16(initialTooth+1, decoderState.toothCurrentCount);
   TEST_ASSERT_EQUAL_UINT32(100, decoderState.lastGap);
   TEST_ASSERT_EQUAL_UINT32(1100, decoderState.toothLastToothTime);
-  TEST_ASSERT_TRUE(decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_TRUE(decoderState.validTrigger);
   TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.decoderStatus.syncStatus);
 }
 

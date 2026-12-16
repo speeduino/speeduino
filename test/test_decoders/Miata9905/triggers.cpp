@@ -62,7 +62,7 @@ static void test_triggerPrimary_noSync(void)
 
   TEST_ASSERT_EQUAL(FILTER_TIME, decoderState.triggerFilterTime);
   TEST_ASSERT_EQUAL(FILTER_TIME, decoderState.triggerSecFilterTime);
-  TEST_ASSERT_TRUE(decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_TRUE(decoderState.validTrigger);
 }
 
 static void test_triggerPrimary_wrapCount(void)
@@ -81,7 +81,7 @@ static void test_triggerPrimary_wrapCount(void)
   decoderState.triggerFilterTime = 1000;
 
   decoders::miata9905::triggerPrimary(calcNextTimePassPrimaryFilter(decoderState), current, decoderState, page2, page4);
-  TEST_ASSERT_TRUE(decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_TRUE(decoderState.validTrigger);
   TEST_ASSERT_EQUAL(1, decoderState.toothCurrentCount);
   TEST_ASSERT_EQUAL(2, current.startRevolutions);
 }
@@ -134,7 +134,7 @@ static void test_primaryFilter(uint8_t filter, uint16_t toothNum, uint16_t expec
   decoderState.decoderStatus.syncStatus = SyncStatus::Full;
 
   decoders::miata9905::triggerPrimary(calcNextTimePassPrimaryFilter(decoderState), current, decoderState, page2, page4);
-  TEST_ASSERT_TRUE(decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_TRUE(decoderState.validTrigger);
   TEST_ASSERT_EQUAL(expectedAngle, decoderState.triggerToothAngle);
   TEST_ASSERT_EQUAL(expectedFilterTime, decoderState.triggerFilterTime);
 }

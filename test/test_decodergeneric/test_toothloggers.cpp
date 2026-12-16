@@ -35,13 +35,13 @@ static void assertValidTrigger(const decoder_t &decoder, uint8_t decoderNum, uin
   // We only expect a valid trigger when the decoder trigger conditions are met.
   bool expected = currentStatus.decoder.primary.isTriggered();
   // The NGC decoder triggers on change, but only sets 
-  // _decoderState.decoderStatus.validTrigger on falling interrupts.
+  // _decoderState.validTrigger on falling interrupts.
   if (DECODER_NGC==decoderNum)
   {
     expected = testEdge==FALLING;
   }
 
-  TEST_ASSERT_EQUAL(expected, decoder.getStatus().validTrigger);
+  TEST_ASSERT_EQUAL(expected, _decoderState.validTrigger);
 }
 
 static void test_toothLogger(decoder_t &decoder, uint8_t decoderNum, uint8_t testEdge)

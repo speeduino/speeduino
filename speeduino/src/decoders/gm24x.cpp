@@ -69,7 +69,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
       decoderState.triggerToothAngle = decoderState.toothAngles[decoderState.toothCurrentCount-1] - decoderState.toothAngles[decoderState.toothCurrentCount-2]; //Calculate the last tooth gap in degrees
     }
 
-    decoderState.decoderStatus.validTrigger = true; //Flag this pulse as being a valid trigger (ie that it passed filters)
+    decoderState.validTrigger = true; //Flag this pulse as being a valid trigger (ie that it passed filters)
 
     decoderState.toothLastToothTime = curTime;
   }

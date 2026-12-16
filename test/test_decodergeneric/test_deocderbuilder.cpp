@@ -170,7 +170,7 @@ static void test_setIsEngineRunning(void)
 
 static decoder_status_t fakeGetStatus(void) noexcept
 {
-    return decoder_status_t{ .validTrigger = true, .toothAngleIsCorrect  = false, .syncStatus = SyncStatus::Full };
+    return decoder_status_t{ .toothAngleIsCorrect  = false, .syncStatus = SyncStatus::Full };
 }
 
 static void test_setGetStatus(void)

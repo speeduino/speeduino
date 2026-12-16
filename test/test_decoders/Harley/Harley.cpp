@@ -169,7 +169,7 @@ static void test_triggerPrimary_filter_fail_early(void)
   context.triggerPrimary(shortTime);
   
   TEST_ASSERT_EQUAL(0, context.decoderState.toothCurrentCount); // Should not increment/change
-  TEST_ASSERT_FALSE(context.decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_FALSE(context.decoderState.validTrigger);
 }
 
 static void test_triggerPrimary_valid_trigger_start_of_cycle(void)
@@ -195,7 +195,7 @@ static void test_triggerPrimary_valid_trigger_start_of_cycle(void)
   TEST_ASSERT_EQUAL(1, context.decoderState.toothCurrentCount);
   TEST_ASSERT_EQUAL(SyncStatus::Full, context.decoderState.decoderStatus.syncStatus);
   TEST_ASSERT_EQUAL(0, context.decoderState.triggerToothAngle);
-  TEST_ASSERT_TRUE(context.decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_TRUE(context.decoderState.validTrigger);
   TEST_ASSERT_EQUAL(startTime + 1000, context.decoderState.toothLastToothTime);
   TEST_ASSERT_EQUAL(1, context.current.startRevolutions);
 }
@@ -222,7 +222,7 @@ static void test_triggerPrimary_valid_trigger_mid_cycle(void)
   // Verify increment to 2 and angle 157
   TEST_ASSERT_EQUAL(2, context.decoderState.toothCurrentCount);
   TEST_ASSERT_EQUAL(157, context.decoderState.triggerToothAngle);
-  TEST_ASSERT_TRUE(context.decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_TRUE(context.decoderState.validTrigger);
   TEST_ASSERT_EQUAL(triggerTime, context.decoderState.toothLastToothTime);
   TEST_ASSERT_EQUAL(1, context.current.startRevolutions);
 }

@@ -113,7 +113,7 @@ void triggerPrimary(uint32_t now, statuses &current, shared::state_t &state, con
 {
   const bool high = current.decoder.primary.isPinHigh() != (page4.TrigEdge != 0U);
   const uint32_t gap = now - state.toothLastToothTime;
-  state.decoderStatus.validTrigger = false;
+  state.validTrigger = false;
   // A timeout, duplicate edge or impossible interval invalidates the history.
   if ((state.toothSystemCount != 0U)
       && ((gap == 0U) || (gap > state.MAX_STALL_TIME) || (high == (state.secondaryToothCount != 0U))))
@@ -150,7 +150,7 @@ void triggerPrimary(uint32_t now, statuses &current, shared::state_t &state, con
   state.curGap = gap; // The common tooth logger uses this interval.
   state.secondaryToothCount = high;
   if (state.toothSystemCount < 5U) { ++state.toothSystemCount; }
-  state.decoderStatus.validTrigger = true;
+  state.validTrigger = true;
 
   if (state.decoderStatus.syncStatus == SyncStatus::Full)
   {
