@@ -10,7 +10,7 @@ static void test_getRevolutionTime(void)
   // Cranking path: current.RPM < current.crankRPM
   current.setRpm(0);
   current.crankRPM = 400;
-  decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  current.syncStatus = SyncStatus::Full;
 
   // Simulate two tooth times 500us apart -> delta = 500
   decoderState.toothLastToothTime = 2000;
@@ -30,11 +30,11 @@ static void test_getRevolutionTime(void)
   // Clear toothOne* so stdGetRevolutionTime can't calculate the revolution time
   decoderState.toothOneTime = 0;
   decoderState.toothOneMinusOneTime = 0;
-  decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  current.syncStatus = SyncStatus::Full;
   TEST_ASSERT_EQUAL_UINT32(60000UL, decoders::fourg63::getRevolutionTime(current, decoderState));
 
   // No sync: the speed is unknown
-  decoderState.decoderStatus.syncStatus = SyncStatus::None;
+  current.syncStatus = SyncStatus::None;
   TEST_ASSERT_EQUAL_UINT32(0UL, decoders::fourg63::getRevolutionTime(current, decoderState));
 }
 
@@ -48,7 +48,7 @@ static void test_getRevolutionTime(void)
     current.setRpm(0);
     current.crankRPM = 400;
     current.revolutionTime = 123456UL;
-    decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+    current.syncStatus = SyncStatus::Full;
     decoderState.triggerToothAngle = 70;
     decoderState.toothLastToothTime = 0;
     decoderState.toothLastMinusOneToothTime = 0;

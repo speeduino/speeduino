@@ -28,7 +28,7 @@ static void enable_cycle_average(statuses &current, config2 &page2) {
   current.setRpm( 4300U);
   page2.mapSwitchPoint = 15; 
   current.startRevolutions = 55;
-  decoderStatus.syncStatus = SyncStatus::Full;
+  current.syncStatus = SyncStatus::Full;
 }
 
 static void test_canUseCycleAverge(void) {
@@ -38,9 +38,9 @@ static void test_canUseCycleAverge(void) {
 
   TEST_ASSERT_TRUE(canUseCycleAverage(current, page2));
 
-  decoderStatus.syncStatus = SyncStatus::None;
+  current.syncStatus = SyncStatus::None;
   TEST_ASSERT_FALSE(canUseCycleAverage(current, page2));
-  decoderStatus.syncStatus = SyncStatus::Full;
+  current.syncStatus = SyncStatus::Full;
 
   current.startRevolutions = 1;
   TEST_ASSERT_FALSE(canUseCycleAverage(current, page2));
@@ -78,7 +78,7 @@ static void test_cycleAverageMAPReading_fallback_instantaneous(void) {
   cycleAverageMAPReading_test_data test_data;
   setup_cycle_average(test_data);
 
-  decoderStatus.syncStatus = SyncStatus::None;
+  test_data.current.syncStatus = SyncStatus::None;
   test_data.sensorReadings.mapADC = 0x1234;
   test_data.sensorReadings.emapADC = 0x1234;
 
@@ -247,7 +247,7 @@ static eventAverageMAPReading_test_data setup_event_average(void) {
   context.current.setRpm( 4300U);
   context.page2.mapSwitchPoint = 15; 
   context.current.startRevolutions = 55;
-  decoderStatus.syncStatus = SyncStatus::Full;
+  context.current.syncStatus = SyncStatus::Full;
   context.current.engineProtect.reset();
 
   context.event_average.eventStartIndex = 0;
@@ -261,12 +261,12 @@ static eventAverageMAPReading_test_data setup_event_average(void) {
 static void test_canUseEventAverage(void) {
   auto context = setup_event_average();
 
-  decoderStatus.syncStatus = SyncStatus::Full;
+  context.current.syncStatus = SyncStatus::Full;
   TEST_ASSERT_TRUE(canUseEventAverage(context.current, context.page2));
 
-  decoderStatus.syncStatus = SyncStatus::None;
+  context.current.syncStatus = SyncStatus::None;
   TEST_ASSERT_FALSE(canUseEventAverage(context.current, context.page2));
-  decoderStatus.syncStatus = SyncStatus::Full;
+  context.current.syncStatus = SyncStatus::Full;
 
   context.current.startRevolutions = 1;
   TEST_ASSERT_FALSE(canUseEventAverage(context.current, context.page2));
@@ -303,7 +303,7 @@ static void test_canUseEventAverage(void) {
 static void test_eventAverageMAPReading_fallback_instantaneous(void) {
   auto test_data = setup_event_average();
 
-  decoderStatus.syncStatus = SyncStatus::None;
+  test_data.current.syncStatus = SyncStatus::None;
   test_data.sensorReadings.mapADC = 0x1234;
   test_data.sensorReadings.emapADC = 0x1234;
 
@@ -401,7 +401,7 @@ static void test_applyMapAlgorithm_cycleAverage_fallback_instantaneous(void) {
   page2.mapSwitchPoint = 15;
   // Ensure canUseCycleAverage is false (low RPM and no sync)
   current.setRpm( 0U);
-  decoderStatus.syncStatus = SyncStatus::None;
+  current.syncStatus = SyncStatus::None;
   alg.cycle_average.sampleCount = 0;
 
   bool ok = applyMapAlgorithm(page2, current, alg);
@@ -419,7 +419,7 @@ static void test_applyMapAlgorithm_cycleAverage_accumulate(void) {
   page2.mapSwitchPoint = 15;
   // Enable cycle averaging
   current.setRpm( RPM_COARSE.toUser(page2.mapSwitchPoint + 1U));
-  decoderStatus.syncStatus = SyncStatus::Full;
+  current.syncStatus = SyncStatus::Full;
   current.startRevolutions = 55;
   // Force accumulate path
   alg.cycle_average.cycleStartIndex = (uint8_t)current.startRevolutions;
@@ -456,7 +456,7 @@ static void test_applyMapAlgorithm_eventAverage_accumulate(void) {
   page2.mapSwitchPoint = 15;
   // Enable event average conditions
   current.setRpm( RPM_COARSE.toUser(page2.mapSwitchPoint + 1U));
-  decoderStatus.syncStatus = SyncStatus::Full;
+  current.syncStatus = SyncStatus::Full;
   current.startRevolutions = 55;
   // Ensure engine protect flags cleared
   current.engineProtect.reset();

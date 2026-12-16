@@ -3,6 +3,7 @@
 
 static void test_getCrankAngle(void)
 {
+  statuses current = {};
   config4 page4={};
   auto decoderState = decoders::subaru67::initialise();
 
@@ -12,14 +13,14 @@ static void test_getCrankAngle(void)
     decoderState.toothLastToothTime = 2000; // toothTime = 500
     decoderState.triggerToothAngle = 90; // scale interval-based angle to make delta noticeable
     decoderState.toothCurrentCount = toothNum;
-    decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+    current.syncStatus = SyncStatus::Full;
     decoderState.toothAngleIsValid = true;
     page4.triggerAngle = trigAngle;
   };
 
   auto run_case = [&](int toothNum, int trigAngle, int delta, int16_t expected) {
     setup_case(toothNum, trigAngle);
-    TEST_ASSERT_EQUAL(expected, decoders::subaru67::getCrankAngle(decoderState.toothLastToothTime + delta, decoderState, page4));
+    TEST_ASSERT_EQUAL(expected, decoders::subaru67::getCrankAngle(decoderState.toothLastToothTime + delta, current, decoderState, page4));
   };
 
   // dt = timeToAngleIntervalTooth(100) = 100*90/500 = 18
@@ -44,11 +45,11 @@ static void test_getCrankAngle(void)
 
   // Zero if not full sync
   setup_case(1, 0);
-  decoderState.decoderStatus.syncStatus = SyncStatus::None;
-  TEST_ASSERT_EQUAL(0, decoders::subaru67::getCrankAngle(decoderState.toothLastToothTime + 100, decoderState, page4));
+  current.syncStatus = SyncStatus::None;
+  TEST_ASSERT_EQUAL(0, decoders::subaru67::getCrankAngle(decoderState.toothLastToothTime + 100, current, decoderState, page4));
   setup_case(1, 0);
-  decoderState.decoderStatus.syncStatus = SyncStatus::Partial;
-  TEST_ASSERT_EQUAL(0, decoders::subaru67::getCrankAngle(decoderState.toothLastToothTime + 100, decoderState, page4));
+  current.syncStatus = SyncStatus::Partial;
+  TEST_ASSERT_EQUAL(0, decoders::subaru67::getCrankAngle(decoderState.toothLastToothTime + 100, current, decoderState, page4));
 }
 
 static void test_getRevolutionTime(void)
@@ -56,7 +57,7 @@ static void test_getRevolutionTime(void)
   statuses current={};
   auto decoderState = decoders::subaru67::initialise();
 
-  decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  current.syncStatus = SyncStatus::Full;
   current.revolutionTime = 12345UL;
   decoderState.toothOneMinusOneTime = 1000UL;
   decoderState.toothOneTime = decoderState.toothOneMinusOneTime + 120000UL; // Cam speed: >>1 -> 60000

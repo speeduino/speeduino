@@ -119,7 +119,7 @@ struct engineProtection_test_context_t
 
     void setSyncStatus(SyncStatus syncStatus)
     {
-        fakeDecoderStatus.syncStatus = syncStatus;
+        current.syncStatus = syncStatus;
     }
 
     void setOilPressureActive(void)
@@ -1527,7 +1527,7 @@ static void test_FullCut_masks_unused(void)
 {
     engineProtection_test_context_t context;
     context.setRpmActive(HARD_REV_FIXED);
-
+    context.setSyncStatus(SyncStatus::Full);
     context.current.engineProtect = checkEngineProtection(context.current, context.page4, context.page6, context.page9, context.page10);
 
     context.page6.engineProtectType = PROTECT_CUT_IGN;

@@ -33,7 +33,6 @@ void __attribute__((optimize("Os"))) state_t::reset(void)
   toothLastToothTime = 0;
   toothSystemCount = 0;
   secondaryToothCount = 0;
-  decoderStatus.syncStatus = SyncStatus::None;
   triggerFilterTime = 0;
   validTrigger = false;
 }

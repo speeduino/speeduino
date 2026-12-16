@@ -36,7 +36,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
           decoderState.triggerToothAngle = 0;// Has to be equal to Angle Routine
           decoderState.toothOneMinusOneTime = decoderState.toothOneTime;
           decoderState.toothOneTime = curTime;
-          decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+          current.syncStatus = SyncStatus::Full;
         }
         else
         {
@@ -51,8 +51,8 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
     }
     else
     {
-      if (decoderState.decoderStatus.syncStatus==SyncStatus::Full) { current.syncLossCounter++; }
-      decoderState.decoderStatus.syncStatus = SyncStatus::None;
+      if (current.syncStatus==SyncStatus::Full) { current.syncLossCounter++; }
+      current.syncStatus = SyncStatus::None;
       decoderState.toothCurrentCount = 0;
     } //Primary trigger high
   } //Trigger filter

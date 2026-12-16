@@ -10,7 +10,7 @@ static void test_getRevolutionTime(void)
   auto decoderState = decoders::daihatsu::initialise(page2);
 
   // Prepare state so the revolution time can be calculated
-  decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  current.syncStatus = SyncStatus::Full;
   current.startRevolutions = 1; // not cranking
   current.setRpm(2000);
   current.revolutionTime = 12345UL;
@@ -21,7 +21,7 @@ static void test_getRevolutionTime(void)
   TEST_ASSERT_EQUAL_UINT32(60000UL, decoders::daihatsu::getRevolutionTime(current, decoderState));
 
   // Fallback: when not synced, should return current.revolutionTime
-  decoderState.decoderStatus.syncStatus = SyncStatus::None;
+  current.syncStatus = SyncStatus::None;
   TEST_ASSERT_EQUAL_UINT32(12345UL, decoders::daihatsu::getRevolutionTime(current, decoderState));
 }
 
@@ -53,7 +53,7 @@ static auto setup_daihatsu_trigger(uint8_t cyls, SyncStatus syncStatus) {
   context.decoderState.toothOneMinusOneTime = 50000;
   context.decoderState.toothCurrentCount = 1;
   context.decoderState.curGap = 2000; // > triggerFilterTime (approx 35us max)
-  context.decoderState.decoderStatus.syncStatus = syncStatus;
+  context.current.syncStatus = syncStatus;
 
   return context;
 }
@@ -111,7 +111,7 @@ static void test_triggerPrimary_syncNone_failsGap_noaction(uint16_t toothCount)
   context.decoderState.toothSystemCount = toothCount;
   context.triggerPrimary(context.decoderState.toothLastToothTime+50000UL);
 
-  TEST_ASSERT_EQUAL(SyncStatus::None, context.decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::None, context.current.syncStatus);
 }
 
 static void test_triggerPrimary_syncNone_failsGap_noaction(void)
@@ -130,7 +130,7 @@ static void test_triggerPrimary_syncNone_passesGap_syncFull(uint8_t cyls, uint16
   context.decoderState.toothSystemCount = toothCount;
   context.triggerPrimary(context.decoderState.toothLastToothTime+1);
 
-  TEST_ASSERT_EQUAL(SyncStatus::Full, context.decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::Full, context.current.syncStatus);
 }
 
 static void test_triggerPrimary_syncNone_passesGap_syncFull(void)

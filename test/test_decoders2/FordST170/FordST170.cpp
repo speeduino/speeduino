@@ -40,7 +40,7 @@ static void test_getRevolutionTime(void)
   context.page4.StgCycles = 0;
   context.current.crankRPM = 400;
   context.current.startRevolutions = 1;
-  context.decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  context.current.syncStatus = SyncStatus::Full;
   context.current.revolutionTime = 12345UL;
   context.decoderState.toothOneMinusOneTime = 1000UL;
   context.decoderState.toothOneTime = context.decoderState.toothOneMinusOneTime + 60000UL; // Full revolution: 60000uS

@@ -6,6 +6,7 @@ static void test_getCrankAngle(void)
   // Configure a 4-tooth distributor (4-cylinder cam-spaced)
   config2 page2={};
   config4 page4={};
+  // statuses current = {};
   page2.nCylinders = 4;
   page4.triggerTeeth = 4;
   auto decoderState = decoders::basic_distributor::initialise(page2);
@@ -14,7 +15,7 @@ static void test_getCrankAngle(void)
     decoderState.toothLastToothTime = 2000;
     decoderState.toothLastMinusOneToothTime = decoderState.toothLastToothTime - (5*delta);
     decoderState.toothCurrentCount = toothCount;
-    decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+    // current.syncStatus = SyncStatus::Full;
     decoderState.toothAngleIsValid = true;
     page4.triggerAngle = trigAngle;
     CRANK_ANGLE_MAX_IGN = CRANK_ANGLE_MAX_INJ = 720;

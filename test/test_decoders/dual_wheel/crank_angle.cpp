@@ -18,6 +18,7 @@ static config4 setup_dualwheel_12_1(void)
 
 static void test_getCrankAngle(void)
 {
+    // statuses current = {};
     auto page4 = setup_dualwheel_12_1();
     auto decoderState = decoders::dual_wheel::initialise(page4);
 
@@ -25,7 +26,7 @@ static void test_getCrankAngle(void)
         decoderState.toothLastToothTime = 2000;
         decoderState.toothCurrentCount = toothCount;
         decoderState.revolutionOne = revOne;
-        decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+        // current.syncStatus = SyncStatus::Full;
         decoderState.toothAngleIsValid = true;
         page4.triggerAngle = trigAngle;
         CRANK_ANGLE_MAX_IGN = CRANK_ANGLE_MAX_INJ = 720;

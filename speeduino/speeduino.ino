@@ -231,6 +231,7 @@ BEGIN_LTO_ALWAYS_INLINE(void) loop(void)
       fuelSchedule1.pw = 0;
       currentStatus.VE = 0;
       currentStatus.VE2 = 0;
+      currentStatus.syncStatus = SyncStatus::None;
       currentStatus.decoder.reset();
       currentStatus.runSecs = 0; //Reset the counter for number of seconds running.
       currentStatus.startRevolutions = 0;
@@ -381,7 +382,7 @@ BEGIN_LTO_ALWAYS_INLINE(void) loop(void)
 
     //Always check for sync
     //Main loop runs within this clause
-    if ((currentStatus.decoder.getStatus().syncStatus!=SyncStatus::None) && (currentStatus.RPM > 0))
+    if ((currentStatus.syncStatus!=SyncStatus::None) && (currentStatus.RPM > 0))
     {
         //Check whether running or cranking
         if(currentStatus.RPM > currentStatus.crankRPM) //Crank RPM in the config is stored as a x10. currentStatus.crankRPM is set in timers.ino and represents the true value

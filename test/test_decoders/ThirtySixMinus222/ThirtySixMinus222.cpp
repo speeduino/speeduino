@@ -49,7 +49,7 @@ static void test_getRevolutionTime(void)
   context.current.startRevolutions = 1;
   context.current.revolutionTime = 12345UL;
 
-  context.decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  context.current.syncStatus = SyncStatus::Full;
   context.decoderState.toothOneMinusOneTime = 1000UL;
   context.decoderState.toothOneTime = context.decoderState.toothOneMinusOneTime + 60000UL; // Full revolution: 60000uS
   context.decoderState.toothLastMinusOneToothTime = 1000;
@@ -213,7 +213,7 @@ static void test_triggerPrimary_sync_single_missing_tooth_continues(uint8_t cyli
   
   // Should complete detection and reset
   TEST_ASSERT_EQUAL(expectedCount, context.decoderState.toothCurrentCount); // Reset to 35
-  TEST_ASSERT_EQUAL(SyncStatus::Full, context.decoderState.decoderStatus.syncStatus); // Full sync acquired
+  TEST_ASSERT_EQUAL(SyncStatus::Full, context.current.syncStatus); // Full sync acquired
   TEST_ASSERT_EQUAL(0, context.decoderState.toothSystemCount); // Reset system count
   TEST_ASSERT_TRUE(context.decoderState.toothAngleIsValid);
 }
@@ -250,7 +250,7 @@ static void test_triggerPrimary_sync_double_missing_tooth(uint8_t cylinders, uin
   // Should trigger full sync detection
   TEST_ASSERT_EQUAL(0, context.decoderState.toothSystemCount); // Reset to 0
   TEST_ASSERT_EQUAL(expectedCount, context.decoderState.toothCurrentCount); // Sync at 19
-  TEST_ASSERT_EQUAL(SyncStatus::Full, context.decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::Full, context.current.syncStatus);
 }
 
 static void test_triggerPrimary_sync_double_missing_tooth_h4(void)
@@ -268,7 +268,7 @@ static void setup_perTooth(context_36minus222_t &context)
   context.decoderState.toothCurrentCount = 7;
   context.decoderState.triggerToothAngle = 13;
   context.decoderState.ignitionEndTeeth[0] = context.decoderState.toothCurrentCount+1;
-  context.decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  context.current.syncStatus = SyncStatus::Full;
 
   context.page2.perToothIgn = true;
 

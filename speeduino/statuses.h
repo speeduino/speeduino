@@ -379,4 +379,6 @@ struct statuses {
   vvtStatus_t vvt2;
 
   launchStatus_t launchStatus;
+
+  SyncStatus syncStatus = SyncStatus::None; ///> Current sync status (none/partial/full)
 };

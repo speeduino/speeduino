@@ -21,7 +21,7 @@ static void test_getRevolutionTime(void)
     current.crankRPM = 400;
     current.setRpm(current.crankRPM/2U);
     current.startRevolutions = 0; // cranking
-    decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+    current.syncStatus = SyncStatus::Full;
     // Choose gap so that revTime = gap * 36 =~ 60000 -> gap ~= 1667
     decoderState.toothLastMinusOneToothTime = 1000UL;
     decoderState.toothLastToothTime = decoderState.toothLastMinusOneToothTime + 1667UL;
@@ -31,20 +31,20 @@ static void test_getRevolutionTime(void)
 
     // --- If at tooth #1, cranking path should return current.revolutionTime
     decoderState.toothCurrentCount = 1;
-    decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+    current.syncStatus = SyncStatus::Full;
     TEST_ASSERT_EQUAL_UINT32(99999UL, getRevolutionTime(current, decoderState, page4));
 
     // --- Running path: stdGetRevolutionTime should be used when not cranking
     current.setRpm(current.crankRPM*2U);
     current.startRevolutions = 1; // not cranking
-    decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+    current.syncStatus = SyncStatus::Full;
     current.revolutionTime = 12345UL;
     decoderState.toothOneMinusOneTime = 1000UL;
     decoderState.toothOneTime = decoderState.toothOneMinusOneTime + 60000UL; // revTime = 60000
     TEST_ASSERT_EQUAL_UINT32(60000UL, getRevolutionTime(current, decoderState, page4));
 
     // --- Fallback: when sync lost, return current.revolutionTime
-    decoderState.decoderStatus.syncStatus = SyncStatus::None;
+    current.syncStatus = SyncStatus::None;
     TEST_ASSERT_EQUAL_UINT32(12345UL, getRevolutionTime(current, decoderState, page4));
 }
 

@@ -44,7 +44,7 @@ static void feed(uint8_t index, uint32_t interval)
 
 static void expectPhase(const decoder_t &decoder, uint8_t index)
 {
-  TEST_ASSERT_EQUAL(SyncStatus::Full, decoder.getStatus().syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::Full, currentStatus.syncStatus);
   TEST_ASSERT_EQUAL_INT16(edges[index] % 720U, decoder.pGetCrankAngle(now));
 }
 
@@ -72,7 +72,7 @@ static void test_startup_phase_rpm_polarity(void)
           const uint8_t index = (start + n) % 16U;
           feed(index, (uint32_t)gapBefore(index) * 1000000U / (6UL * rpm));
           if (n >= 20U) { expectPhase(decoder, index); }
-          if (decoder.getStatus().syncStatus == SyncStatus::Full)
+          if (currentStatus.syncStatus == SyncStatus::Full)
           {
             expectPhase(decoder, index);
             TEST_ASSERT_UINT16_WITHIN(rpm / 100U + 1U, rpm, RpmFromRevolutionTimeUs(decoder.getRevolutionTime()));
@@ -94,7 +94,7 @@ static void test_reverse_and_equal_width_rejected(void)
       const uint8_t index = (start + 16U - n % 16U) % 16U;
       now += (uint32_t)gapBefore((index + 1U) % 16U) * 100U;
       feedOptispark8Edge(now, (index & 1U) != 0U); // Reverse motion swaps edge polarity.
-      TEST_ASSERT_EQUAL(SyncStatus::None, decoder.getStatus().syncStatus);
+      TEST_ASSERT_EQUAL(SyncStatus::None, currentStatus.syncStatus);
       TEST_ASSERT_EQUAL_UINT32(0, decoder.getRevolutionTime());
     }
   }
@@ -102,7 +102,7 @@ static void test_reverse_and_equal_width_rejected(void)
   for (uint8_t n = 0; n < 80U; ++n)
   {
     feed(n % 16U, 4500U);
-    TEST_ASSERT_EQUAL(SyncStatus::None, decoder.getStatus().syncStatus);
+    TEST_ASSERT_EQUAL(SyncStatus::None, currentStatus.syncStatus);
   }
 }
 
@@ -116,7 +116,7 @@ static void test_missing_pulse_and_recovery(void)
     else { feed(index, (uint32_t)gapBefore(index) * 100U); }
     if (index == 6U)
     {
-      TEST_ASSERT_EQUAL(SyncStatus::None, decoder.getStatus().syncStatus);
+      TEST_ASSERT_EQUAL(SyncStatus::None, currentStatus.syncStatus);
       TEST_ASSERT_EQUAL_UINT32(0, decoder.getRevolutionTime());
       TEST_ASSERT_EQUAL_UINT32(0, currentStatus.startRevolutions);
     }
@@ -131,7 +131,7 @@ static void test_extra_pulse_and_recovery(void)
   runCycles(decoder, 3);
   // Last real edge was falling. Insert a short complete pulse into the next low interval.
   feedOptispark8Edge(now + 100U, true);
-  TEST_ASSERT_EQUAL(SyncStatus::None, decoder.getStatus().syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::None, currentStatus.syncStatus);
   feedOptispark8Edge(now + 200U, false);
   runCycles(decoder, 3);
   TEST_ASSERT_EQUAL_UINT16(1, currentStatus.syncLossCounter);
@@ -144,11 +144,11 @@ static void test_stop_reset_and_restart(void)
   TEST_ASSERT_TRUE(decoder.isEngineRunning(now));
   TEST_ASSERT_FALSE(decoder.isEngineRunning(now + 500001UL));
   feed(0, 600000UL); // Timeout must clear old history even before main-loop reset.
-  TEST_ASSERT_EQUAL(SyncStatus::None, decoder.getStatus().syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::None, currentStatus.syncStatus);
   TEST_ASSERT_EQUAL_UINT32(0, decoder.getRevolutionTime());
   runCycles(decoder, 3);
   decoder.reset();
-  TEST_ASSERT_EQUAL(SyncStatus::None, decoder.getStatus().syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::None, currentStatus.syncStatus);
   TEST_ASSERT_EQUAL_INT16(0, decoder.pGetCrankAngle(now));
   TEST_ASSERT_EQUAL_UINT32(0, currentStatus.startRevolutions);
   runCycles(decoder, 3);
@@ -220,7 +220,7 @@ static void test_configuration_and_repeated_edge(void)
   currentStatus.decoder.primary._pin.setPin(pinNumbers.pinTrigger, OUTPUT);
   runCycles(decoder, 3);
   feedOptispark8Edge(now + 100U, false); // Duplicate falling edge
-  TEST_ASSERT_EQUAL(SyncStatus::None, decoder.getStatus().syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::None, currentStatus.syncStatus);
   TEST_ASSERT_EQUAL_UINT16(1, currentStatus.syncLossCounter);
   runCycles(decoder, 3);
 }

@@ -42,7 +42,7 @@ static void test_getRevolutionTime(void)
   statuses current = {};
   auto decoderState = decoders::hondaj32::initialise();
 
-  decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  current.syncStatus = SyncStatus::Full;
   current.revolutionTime = 12345UL;
   // No tooth #1 history yet: keep the published period
   TEST_ASSERT_EQUAL_UINT32(12345UL, decoders::hondaj32::getRevolutionTime(current, decoderState));
@@ -53,7 +53,7 @@ static void test_getRevolutionTime(void)
   TEST_ASSERT_EQUAL_UINT32(60000UL, decoders::hondaj32::getRevolutionTime(current, decoderState));
 
   // No sync: the tooth #1 times may be stale, so keep the published period
-  decoderState.decoderStatus.syncStatus = SyncStatus::None;
+  current.syncStatus = SyncStatus::None;
   TEST_ASSERT_EQUAL_UINT32(12345UL, decoders::hondaj32::getRevolutionTime(current, decoderState));
 }
 
@@ -70,14 +70,14 @@ static void test_primary_counts_regular_tooth_while_unsynced(void)
   TEST_ASSERT_EQUAL_UINT32(100, decoderState.lastGap);
   TEST_ASSERT_EQUAL_UINT32(1100, decoderState.toothLastToothTime);
   TEST_ASSERT_TRUE(decoderState.validTrigger);
-  TEST_ASSERT_EQUAL(SyncStatus::None, decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::None, current.syncStatus);
 }
 
 static void test_primary_counts_regular_tooth_while_synced(uint8_t initialTooth)
 {
   statuses current{};
   auto decoderState = decoders::hondaj32::initialise();
-  decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  current.syncStatus = SyncStatus::Full;
   decoderState.toothLastToothTime = 1000;
   decoderState.toothCurrentCount = initialTooth;
 
@@ -88,7 +88,7 @@ static void test_primary_counts_regular_tooth_while_synced(uint8_t initialTooth)
   TEST_ASSERT_EQUAL_UINT32(100, decoderState.lastGap);
   TEST_ASSERT_EQUAL_UINT32(1100, decoderState.toothLastToothTime);
   TEST_ASSERT_TRUE(decoderState.validTrigger);
-  TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::Full, current.syncStatus);
 }
 
 static void test_primary_counts_regular_tooth_while_synced(void)
@@ -110,7 +110,7 @@ static void test_primary_resets_count_on_ambiguous_gap(void)
   decoders::hondaj32::triggerPrimary(1400, current, decoderState);
 
   TEST_ASSERT_EQUAL_UINT16(1, decoderState.toothCurrentCount);
-  TEST_ASSERT_EQUAL(SyncStatus::None, decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::None, current.syncStatus);
   TEST_ASSERT_EQUAL_UINT32(100, decoderState.lastGap);
   TEST_ASSERT_EQUAL_UINT32(1400, decoderState.toothLastToothTime);
 }
@@ -126,7 +126,7 @@ static void test_primary_syncs_on_second_missing_gap(void)
   decoders::hondaj32::triggerPrimary(5000, current, decoderState);
 
   TEST_ASSERT_EQUAL_UINT16(16, decoderState.toothCurrentCount);
-  TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::Full, current.syncStatus);
   TEST_ASSERT_EQUAL_UINT32(3500, decoderState.toothOneTime);
   TEST_ASSERT_EQUAL_UINT32(1100, decoderState.toothOneMinusOneTime);
   TEST_ASSERT_EQUAL_UINT32(5000, decoderState.toothLastToothTime);
@@ -136,7 +136,7 @@ static void test_primary_keeps_last_gap_for_special_teeth(uint8_t initialToothNu
 {
   statuses current{};
   auto decoderState = decoders::hondaj32::initialise();
-  decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  current.syncStatus = SyncStatus::Full;
   decoderState.toothCurrentCount = initialToothNum;
   decoderState.lastGap = 200;
   decoderState.toothLastToothTime = 1000;
@@ -157,7 +157,7 @@ static void test_primary_keeps_sync_on_expected_missing_gap(uint8_t initialTooth
 {
   statuses current{};
   auto decoderState = decoders::hondaj32::initialise();
-  decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  current.syncStatus = SyncStatus::Full;
   decoderState.toothCurrentCount = initialToothNum;
   decoderState.lastGap = 200;
   decoderState.toothLastToothTime = 1000;
@@ -165,7 +165,7 @@ static void test_primary_keeps_sync_on_expected_missing_gap(uint8_t initialTooth
   decoders::hondaj32::triggerPrimary(1400, current, decoderState);
 
   TEST_ASSERT_EQUAL_UINT16(initialToothNum+2, decoderState.toothCurrentCount);
-  TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::Full, current.syncStatus);
   TEST_ASSERT_EQUAL_UINT32(200, decoderState.lastGap);
 }
 
@@ -179,7 +179,7 @@ static void test_primary_loses_sync_on_missing_gap_too_short(void)
 {
   statuses current{};
   auto decoderState = decoders::hondaj32::initialise();
-  decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  current.syncStatus = SyncStatus::Full;
   decoderState.toothCurrentCount = 14;
   decoderState.lastGap = 200;
   decoderState.toothLastToothTime = 1000;
@@ -187,7 +187,7 @@ static void test_primary_loses_sync_on_missing_gap_too_short(void)
   decoders::hondaj32::triggerPrimary(1100, current, decoderState);
 
   TEST_ASSERT_EQUAL_UINT16(1, decoderState.toothCurrentCount);
-  TEST_ASSERT_EQUAL(SyncStatus::None, decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::None, current.syncStatus);
   TEST_ASSERT_EQUAL_UINT32(100, decoderState.curGap);
 }
 
@@ -195,7 +195,7 @@ static void test_primary_rolls_over_after_tooth_24(void)
 {
   statuses current{};
   auto decoderState = decoders::hondaj32::initialise();
-  decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  current.syncStatus = SyncStatus::Full;
   decoderState.toothCurrentCount = 24;
   decoderState.toothOneMinusOneTime = 200;
   decoderState.toothOneTime = 600;

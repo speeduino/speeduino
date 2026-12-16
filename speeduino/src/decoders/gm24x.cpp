@@ -49,7 +49,7 @@ shared::state_t __attribute__((optimize("Os"), noinline)) initialise(uint32_t cu
 }
 void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decoderState)
 {
-  if(decoderState.toothCurrentCount == 25) { decoderState.decoderStatus.syncStatus = SyncStatus::None; } //Indicates sync has not been achieved (Still waiting for 1 revolution of the crank to take place)
+  if(decoderState.toothCurrentCount == 25) { current.syncStatus = SyncStatus::None; } //Indicates sync has not been achieved (Still waiting for 1 revolution of the crank to take place)
   else
   {
     decoderState.curGap = curTime - decoderState.toothLastToothTime;
@@ -60,7 +60,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
        decoderState.toothOneMinusOneTime = decoderState.toothOneTime;
        decoderState.toothOneTime = curTime;
        decoderState.revolutionOne = !decoderState.revolutionOne; //Sequential revolution flip
-       decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+       current.syncStatus = SyncStatus::Full;
        current.startRevolutions++; //Counter
        decoderState.triggerToothAngle = 15; //Always 15 degrees for tooth #15
     }

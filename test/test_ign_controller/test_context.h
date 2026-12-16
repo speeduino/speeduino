@@ -20,7 +20,7 @@ struct test_context_t
         page2.nCylinders = 4U;
         page2.strokes = FOUR_STROKE;
         page4.sparkMode = IGN_MODE_WASTED;
-        fakeDecoderStatus.syncStatus = SyncStatus::Full;
+        current.syncStatus = SyncStatus::Full;
         current.maxIgnOutputs = 4U;
         current.dwell = 3000U; // 3ms dwell
         current.advance = 15U;  // 15 degrees advance

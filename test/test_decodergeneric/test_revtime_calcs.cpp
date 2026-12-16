@@ -9,7 +9,7 @@ static void test_stdGetRevolutionTime(void)
   state_t decoderState;
   
   // Prepare state so the revolution time can be calculated
-  decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  current.syncStatus = SyncStatus::Full;
   current.startRevolutions = 1; // not cranking
   current.setRpm(2000);
   current.revolutionTime = 12345UL;
@@ -52,7 +52,7 @@ static void test_stdGetRevolutionTime(void)
   decoderState.toothOneMinusOneTime = 2000UL;
 
   // No sync
-  decoderState.decoderStatus.syncStatus = SyncStatus::None;
+  current.syncStatus = SyncStatus::None;
   TEST_ASSERT_EQUAL_UINT32(12345UL, stdGetRevolutionTime(current, decoderState,false));
 }
 
@@ -65,7 +65,7 @@ static void test_crankingGetRevolutionTime(void)
   // Ensure staging condition met
   page4.StgCycles = 0;
   current.startRevolutions = 0;
-  decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  current.syncStatus = SyncStatus::Full;
   current.revolutionTime = 99999UL;
 
   // Crank-speed case: choose gap*teeth = 60000us
@@ -91,7 +91,7 @@ static void test_crankingGetRevolutionTime(void)
   page4.StgCycles = 1;
   TEST_ASSERT_EQUAL_UINT32(99999UL, crankingGetRevolutionTime(current, decoderState, page4, 4, CRANK_SPEED));
   page4.StgCycles = 0;
-  decoderState.decoderStatus.syncStatus = SyncStatus::None;
+  current.syncStatus = SyncStatus::None;
   TEST_ASSERT_EQUAL_UINT32(99999UL, crankingGetRevolutionTime(current, decoderState, page4, 4, CRANK_SPEED));
 }
 

@@ -17,13 +17,13 @@ static void test_getCrankAngle(void)
     page4.triggerAngle = trigAngle;
     CRANK_ANGLE_MAX_IGN = CRANK_ANGLE_MAX_INJ = 720;
     setAngleConverterRevolutionTime(2000);
-    return decoders::fourg63::getCrankAngle(state.toothLastToothTime + deltaSinceLast, state, page4);
+    return decoders::fourg63::getCrankAngle(state.toothLastToothTime + deltaSinceLast, current, state, page4);
   };
 
   // Test 4-cylinder configuration
   page2.nCylinders = 4;
   auto decoder4 = decoders::fourg63::initialise(1000, current, page2);
-  decoder4.decoderStatus.syncStatus = SyncStatus::Full;
+  current.syncStatus = SyncStatus::Full;
 
   // timeToAngleIntervalTooth: delta=100 -> toothAngle*100 / toothTime = 180*100/500 = 36
   const int dt = 100;
@@ -39,7 +39,7 @@ static void test_getCrankAngle(void)
   // 6-cylinder configuration
   page2.nCylinders = 6;
   auto decoder6 = decoders::fourg63::initialise(1000, current, page2);
-  decoder6.decoderStatus.syncStatus = SyncStatus::Full;
+  current.syncStatus = SyncStatus::Full;
   TEST_ASSERT_EQUAL_INT16(31, call_angle(decoder6, 1, dt));
   TEST_ASSERT_EQUAL_INT16(81, call_angle(decoder6, 2, dt));
   TEST_ASSERT_EQUAL_INT16(151, call_angle(decoder6, 3, dt));
@@ -56,12 +56,12 @@ static void test_getCrankAngle(void)
   // trigger angle offset modifies result
   page2.nCylinders = 4;
   auto decoder4b = decoders::fourg63::initialise(1000, current, page2);
-  decoder4b.decoderStatus.syncStatus = SyncStatus::Full;
+  current.syncStatus = SyncStatus::Full;
   TEST_ASSERT_EQUAL_INT16(41, call_angle(decoder4b, 1, dt, 10)); // 31 + 10
 
   // If not synced, should return 0
-  decoder4b.decoderStatus.syncStatus = SyncStatus::None;
-  TEST_ASSERT_EQUAL_INT16(0, decoders::fourg63::getCrankAngle(decoder4b.toothLastToothTime + dt, decoder4b, page4));
+  current.syncStatus = SyncStatus::None;
+  TEST_ASSERT_EQUAL_INT16(0, decoders::fourg63::getCrankAngle(decoder4b.toothLastToothTime + dt, current, decoder4b, page4));
 }
 
 void test4G63CrankAngle(void)

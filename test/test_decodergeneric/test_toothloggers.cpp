@@ -54,7 +54,8 @@ static void test_toothLogger(decoder_t &decoder, uint8_t decoderNum, uint8_t tes
   configurePinState(currentStatus.decoder.primary._pin, testEdge);
 
   currentStatus.decoder.reset();
-  configureStateForPrimaryTrigger(decoderNum, _decoderState.decoderStatus);
+  currentStatus.syncStatus = SyncStatus::None;
+  configureStateForPrimaryTrigger(decoderNum, currentStatus);
 
   loggerPrimaryISR();
   assertValidTrigger(currentStatus.decoder, decoderNum, testEdge);

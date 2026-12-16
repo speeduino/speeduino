@@ -662,7 +662,7 @@ static void setup_changeToFullSequentialInjection(statuses &current, config2 &pa
   current.decoder = decoder_builder_t().setGetStatus(getFakeDecoderStatus).build();
   page2.nCylinders = nCylinders;
   page2.injLayout = INJ_SEQUENTIAL;
-  fakeDecoderStatus.syncStatus=SyncStatus::Full;
+  current.syncStatus=SyncStatus::Full;
 }
 
 static void test_changeToFullSequentialInjection(void)
@@ -690,7 +690,7 @@ static void test_changeToFullSequentialInjection(void)
   TEST_ASSERT_FALSE(changeToFullSequentialInjection(current, page2));
 
   setup_changeToFullSequentialInjection(current, page2, 4);
-  fakeDecoderStatus.syncStatus=SyncStatus::Partial;
+  current.syncStatus=SyncStatus::Partial;
   TEST_ASSERT_FALSE(changeToFullSequentialInjection(current, page2));
 
   setup_changeToFullSequentialInjection(current, page2, 4);
@@ -704,7 +704,7 @@ static void setup_changeToSemiSequentialInjection(statuses &current, config2 &pa
   current.decoder = decoder_builder_t().setGetStatus(getFakeDecoderStatus).build();
   page2.injLayout = INJ_SEQUENTIAL;
   page2.nCylinders = nCylinders;
-  fakeDecoderStatus.syncStatus=SyncStatus::Partial;
+  current.syncStatus=SyncStatus::Partial;
 }
 
 static void test_changeToSemiSequentialInjection(void)
@@ -732,7 +732,7 @@ static void test_changeToSemiSequentialInjection(void)
   TEST_ASSERT_FALSE(changeToSemiSequentialInjection(current, page2));
 
   setup_changeToSemiSequentialInjection(current, page2, 4);
-  fakeDecoderStatus.syncStatus=SyncStatus::Full;
+  current.syncStatus=SyncStatus::Full;
   TEST_ASSERT_FALSE(changeToSemiSequentialInjection(current, page2));
 
   setup_changeToSemiSequentialInjection(current, page2, 4);

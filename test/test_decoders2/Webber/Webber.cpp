@@ -90,7 +90,7 @@ static void setup_nosync(context_webber_t &context, uint16_t secondaryToothCount
   context.decoderState.checkSyncToothCount = checkSyncToothCount; 
   context.decoderState.secondaryToothCount = secondaryToothCount;
   context.decoderState.toothCurrentCount = 10;
-  context.decoderState.decoderStatus.syncStatus = SyncStatus::None;
+  context.current.syncStatus = SyncStatus::None;
   context.decoderState.revolutionOne = true;
 }
 
@@ -104,7 +104,7 @@ static void test_triggerPrimary_nosync_sync(void)
 
   // Verify sync acquisition and count reset to 2 (Webber uses 4-cam, 16-crank setup)
   TEST_ASSERT_EQUAL(2, context.decoderState.toothCurrentCount); 
-  TEST_ASSERT_EQUAL(SyncStatus::Full, context.decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::Full, context.current.syncStatus);
   TEST_ASSERT_FALSE(context.decoderState.revolutionOne);
 }
 
@@ -116,7 +116,7 @@ static void test_triggerPrimary_nosync_nosync(uint16_t secondaryToothCount, uint
   // Trigger time with valid gap
   context.triggerPrimary(calcNextTimePassPrimaryFilter(context.decoderState)+1000);
 
-  TEST_ASSERT_EQUAL(SyncStatus::None, context.decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::None, context.current.syncStatus);
   TEST_ASSERT_TRUE(context.decoderState.revolutionOne);
 }
 
@@ -137,7 +137,7 @@ static void test_triggerPrimary_revolution_wrap(void)
   context.decoderState.secondaryToothCount = 1;
   context.decoderState.revolutionOne = false;
   context.decoderState.toothCurrentCount = 16; // Just before wrap
-  context.decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  context.current.syncStatus = SyncStatus::Full;
 
   context.triggerPrimary(calcNextTimePassPrimaryFilter(context.decoderState)+1000);
 
@@ -152,7 +152,7 @@ static void setup_secondary_trigger(context_webber_t &context, SyncStatus syncSt
 {
   context.init();
   context.setup_secondaryfilter(1000);
-  context.decoderState.decoderStatus.syncStatus = syncStatus;
+  context.current.syncStatus = syncStatus;
   context.decoderState.toothCurrentCount = 13;
   context.decoderState.checkSyncToothCount = checkCount;
   context.decoderState.secondaryToothCount = secCount;
@@ -185,7 +185,7 @@ static void test_triggerSecondary_gap_fail(void)
   TEST_ASSERT_EQUAL(1, context.decoderState.checkSyncToothCount);
   TEST_ASSERT_EQUAL(1, context.decoderState.secondaryToothCount);
   TEST_ASSERT_EQUAL(1500, context.decoderState.triggerSecFilterTime);
-  TEST_ASSERT_EQUAL(SyncStatus::None, context.decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::None, context.current.syncStatus);
 }
 
 static void test_triggerSecondary_gap_pass(SyncStatus syncStatus, uint16_t checkCount, uint16_t secCount)
@@ -202,7 +202,7 @@ static void test_triggerSecondary_gap_pass(SyncStatus syncStatus, uint16_t check
   TEST_ASSERT_EQUAL(1, context.decoderState.checkSyncToothCount);
   TEST_ASSERT_EQUAL(6, context.decoderState.secondaryToothCount);
   TEST_ASSERT_EQUAL(1500, context.decoderState.triggerSecFilterTime);
-  TEST_ASSERT_EQUAL(syncStatus, context.decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(syncStatus, context.current.syncStatus);
 }
 
 static void test_triggerSecondary_gap_pass(void)
@@ -229,7 +229,7 @@ static void test_triggerSecondary_unsynced_3_2(void)
   TEST_ASSERT_EQUAL(nextTime, context.decoderState.toothLastToothTime);
   TEST_ASSERT_EQUAL(nextTime - 1500000, context.decoderState.toothLastMinusOneToothTime);
   TEST_ASSERT_EQUAL(3, context.decoderState.checkSyncToothCount);
-  TEST_ASSERT_EQUAL(SyncStatus::Full, context.decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::Full, context.current.syncStatus);
   TEST_ASSERT_EQUAL(context.page4.triggerTeeth-1, context.decoderState.toothCurrentCount);
   assert_triggerSecondary_3_2(context.decoderState);
 }
@@ -298,7 +298,7 @@ static void test_triggerSecondary_unsynced_n_0(void)
   TEST_ASSERT_EQUAL(nextTime, context.decoderState.toothLastToothTime);
   TEST_ASSERT_EQUAL(nextTime - 1500000, context.decoderState.toothLastMinusOneToothTime);
   TEST_ASSERT_EQUAL(3, context.decoderState.checkSyncToothCount);
-  TEST_ASSERT_EQUAL(SyncStatus::Full, context.decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::Full, context.current.syncStatus);
   TEST_ASSERT_EQUAL(1, context.decoderState.toothCurrentCount);
   TEST_ASSERT_TRUE(context.decoderState.revolutionOne);
 }

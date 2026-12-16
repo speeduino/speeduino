@@ -146,7 +146,7 @@ static inline void addToothLogEntry(unsigned long toothTime, byte whichTooth)
         }
         if(whichTooth > TOOTH_CRANK) { BIT_SET(compositeLogHistory[toothHistoryIndex], COMPOSITE_LOG_TRIG); }
       }  
-      if(_decoderState.decoderStatus.syncStatus==SyncStatus::Full) { BIT_SET(compositeLogHistory[toothHistoryIndex], COMPOSITE_LOG_SYNC); }
+      if(currentStatus.syncStatus==SyncStatus::Full) { BIT_SET(compositeLogHistory[toothHistoryIndex], COMPOSITE_LOG_SYNC); }
 
       if(_decoderState.revolutionOne == 1)
       { BIT_SET(compositeLogHistory[toothHistoryIndex], COMPOSITE_ENGINE_CYCLE);}
@@ -452,7 +452,7 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_4G63(void)
     return decoders::fourg63::getRevolutionTime(currentStatus, _decoderState);
   };
   static const auto getCrankAngle = [](uint32_t curMicros) {
-    return decoders::fourg63::getCrankAngle(curMicros, _decoderState, configPage4);
+    return decoders::fourg63::getCrankAngle(curMicros, currentStatus, _decoderState, configPage4);
   };
   static const auto setEndTeeth = []() {
     decoders::fourg63::setEndTeeth(_decoderState, configPage2, configPage4);
@@ -705,13 +705,13 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_MazdaAU(void)
     decoders::mazdaau::triggerPrimary(micros(), currentStatus, _decoderState, configPage4);
   };
   static const auto secondaryTrigger = [] () {
-    decoders::mazdaau::triggerSecondary(micros(), _decoderState);
+    decoders::mazdaau::triggerSecondary(micros(), currentStatus, _decoderState);
   };
   static const auto getRevolutionTime = [] () {
     return decoders::mazdaau::getRevolutionTime(currentStatus, _decoderState);
   };
   static const auto getCrankAngle = [] (uint32_t curTime) {
-    return decoders::mazdaau::getCrankAngle(curTime, _decoderState, configPage4);
+    return decoders::mazdaau::getCrankAngle(curTime, currentStatus, _decoderState, configPage4);
   };
 
   return decoder_builder_t()
@@ -813,7 +813,7 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_Subaru67(void)
     return decoders::subaru67::getRevolutionTime(currentStatus, _decoderState);
   };
   static const auto getCrankAngle = [] (uint32_t curMicros) {
-    return decoders::subaru67::getCrankAngle(curMicros, _decoderState, configPage4);
+    return decoders::subaru67::getCrankAngle(curMicros, currentStatus, _decoderState, configPage4);
   };
   static const auto setEndTeeth = [] () {
     decoders::subaru67::setEndTeeth(currentStatus, _decoderState, configPage4);
@@ -1328,8 +1328,8 @@ decoder_t __attribute__((optimize("Os"))) triggerSetup_Optispark8(void)
       .setPrimaryTrigger([]() {
         decoders::optispark8::triggerPrimary(micros(), currentStatus, _decoderState, configPage4);
       }, CHANGE)
-      .setGetRevolutionTime([]() { return decoders::optispark8::getRevolutionTime(_decoderState); })
-      .setGetCrankAngle([](uint32_t now) { return decoders::optispark8::getCrankAngle(now, _decoderState, configPage4, std::max(CRANK_ANGLE_MAX_IGN, CRANK_ANGLE_MAX_INJ)); })
+      .setGetRevolutionTime([]() { return decoders::optispark8::getRevolutionTime(currentStatus, _decoderState); })
+      .setGetCrankAngle([](uint32_t now) { return decoders::optispark8::getCrankAngle(now, currentStatus, _decoderState, configPage4, std::max(CRANK_ANGLE_MAX_IGN, CRANK_ANGLE_MAX_INJ)); })
       .setReset(reset)
       .setIsEngineRunning(sharedEngineIsRunning)
       .setGetStatus(sharedGetStatus)

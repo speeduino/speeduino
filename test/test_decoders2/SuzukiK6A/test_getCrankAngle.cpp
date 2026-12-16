@@ -35,7 +35,7 @@ static void test_getRevolutionTime(void)
   ctx.setup_primaryfilter(120000UL, 1000);
   
   // Standard calculation at cam speed: half the time between the last 2 tooth #1
-  ctx.decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  ctx.current.syncStatus = SyncStatus::Full;
   ctx.current.startRevolutions = 1; // not cranking
   TEST_ASSERT_EQUAL_UINT32(60000UL, ctx.getRevolutionTime());
 }

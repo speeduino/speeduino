@@ -45,14 +45,14 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
   decoderState.toothSystemCount++;
   decoderState.validTrigger = true; //Flag this pulse as being a valid trigger (ie that it passed filters)
 
-  if (decoderState.decoderStatus.syncStatus==SyncStatus::Full)
+  if (current.syncStatus==SyncStatus::Full)
   {
     if( decoderState.toothCurrentCount == decoderState.triggerActualTeeth ) //Check if we're back to the beginning of a revolution
     {
         decoderState.toothCurrentCount = 1; //Reset the counter
         decoderState.toothOneMinusOneTime = decoderState.toothOneTime;
         decoderState.toothOneTime = curTime;
-        decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+        current.syncStatus = SyncStatus::Full;
         current.startRevolutions++; //Counter
 
         //Need to set a special filter time for the next tooth
@@ -97,7 +97,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
       {
         //Means we're on the extra tooth here
         decoderState.toothCurrentCount = 2; //Reset the counter
-        decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+        current.syncStatus = SyncStatus::Full;
         decoderState.triggerFilterTime = targetTime; //Lazy, but it works
       }
     }
@@ -116,7 +116,7 @@ uint32_t getRevolutionTime(const statuses &current, const shared::state_t &decod
   }
 
   //Can't use standard cranking revolution time function due to extra tooth
-  if (decoderState.decoderStatus.syncStatus!=SyncStatus::Full) { return shared::publishedRevolutionTime(current); } //No sync
+  if (current.syncStatus!=SyncStatus::Full) { return shared::publishedRevolutionTime(current); } //No sync
   if ((decoderState.toothCurrentCount == 2U) || (decoderState.toothCurrentCount == 3U)) { return shared::publishedRevolutionTime(current); } //Extra tooth
   auto sample = atomicToothSpeedSample(current, decoderState);
   uint32_t interval = 0U;

@@ -13,7 +13,7 @@ static void assert_matchResetControlToEngineState_On(uint16_t rpm, SyncStatus sy
     current.setRpm( rpm);
 
     current.decoder.getStatus = fakeGetStatus;
-    fakeDecoderStatus.syncStatus = syncStatus;
+    current.syncStatus = syncStatus;
 
     matchResetControlToEngineState(current);
     TEST_ASSERT_EQUAL(HIGH, digitalRead(resetPin));
@@ -26,7 +26,7 @@ static void assert_matchResetControlToEngineState_Off(uint16_t rpm, SyncStatus s
     current.setRpm( rpm);
 
     current.decoder.getStatus = fakeGetStatus;
-    fakeDecoderStatus.syncStatus = syncStatus;
+    current.syncStatus = syncStatus;
 
     matchResetControlToEngineState(current);
     TEST_ASSERT_EQUAL(LOW, digitalRead(resetPin));
@@ -40,7 +40,7 @@ static void assert_matchResetControlToEngineState_NoChange(uint16_t rpm, SyncSta
     current.setRpm( rpm);
 
     current.decoder.getStatus = fakeGetStatus;
-    fakeDecoderStatus.syncStatus = syncStatus;
+    current.syncStatus = syncStatus;
 
     matchResetControlToEngineState(current);
     TEST_ASSERT_EQUAL(expectedState, digitalRead(resetPin));

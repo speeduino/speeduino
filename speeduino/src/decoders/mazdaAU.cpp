@@ -43,11 +43,11 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t & decod
        decoderState.toothCurrentCount = 1; //Reset the counter
        decoderState.toothOneMinusOneTime = decoderState.toothOneTime;
        decoderState.toothOneTime = curTime;
-       decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+       current.syncStatus = SyncStatus::Full;
        current.startRevolutions++; //Counter
     }
 
-    if (decoderState.decoderStatus.syncStatus==SyncStatus::Full)
+    if (current.syncStatus==SyncStatus::Full)
     {
       // LCOV_EXCL_START
       // Not testable ATM
@@ -69,20 +69,20 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t & decod
   } //Filter time
 }
 
-void triggerSecondary(uint32_t curTime, shared::state_t & decoderState)
+void triggerSecondary(uint32_t curTime, statuses &current, shared::state_t & decoderState)
 {
   decoderState.lastGap = decoderState.curGap2;
   decoderState.curGap2 = curTime - decoderState.toothLastSecToothTime;
   decoderState.toothLastSecToothTime = curTime;
 
-  if(decoderState.decoderStatus.syncStatus!=SyncStatus::Full)
+  if(current.syncStatus!=SyncStatus::Full)
   {
     //we find sync by looking for the 2 teeth that are close together. The next crank tooth after that is the one we're looking for.
     //For the sake of this decoder, the lone cam tooth will be designated #1
     if(decoderState.secondaryToothCount == 2)
     {
       decoderState.toothCurrentCount = 1;
-      decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+      current.syncStatus = SyncStatus::Full;
     }
     else
     {
@@ -116,10 +116,10 @@ uint32_t getRevolutionTime(const statuses &current, const shared::state_t &decod
   return stdGetRevolutionTime(current, decoderState, CRANK_SPEED);
 }
 
-int16_t getCrankAngle(uint32_t currMicros, const shared::state_t &decoderState, const config4 &page4)
+int16_t getCrankAngle(uint32_t currMicros, const statuses &current, const shared::state_t &decoderState, const config4 &page4)
 {
   int16_t crankAngle = 0;
-  if(decoderState.decoderStatus.syncStatus==SyncStatus::Full)
+  if(current.syncStatus==SyncStatus::Full)
   {
     crankAngle = decoders::shared::atomic_make_lookup_caa(decoderState).calculateCrankAngle(currMicros, decoderState.toothAngles, page4);
   }

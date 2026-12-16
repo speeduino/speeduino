@@ -47,7 +47,7 @@ static byte buildStatus2(const statuses &current)
     false, // Unused
     false, // Unused
     current.idleOn,
-    current.decoder.getStatus().syncStatus==SyncStatus::Full,
+    current.syncStatus==SyncStatus::Full,
   };
   return compressStatusBits(bits);
 }
@@ -59,7 +59,7 @@ static byte buildStatus3(const statuses &current)
     current.nitrousStatus!=NITROUS_OFF,
     current.secondFuelTableActive,
     current.vssUiRefresh,
-    current.decoder.getStatus().syncStatus==SyncStatus::Partial,
+    current.syncStatus==SyncStatus::Partial,
   };
   byte status3 = compressStatusBits(bits);
   status3 |= (current.nSquirts << 5U); // Uses bits 5-7

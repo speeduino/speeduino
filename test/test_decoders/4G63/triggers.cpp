@@ -18,7 +18,7 @@ static void assert_synced_filter(uint8_t cylinderCount, uint8_t filterMode, uint
     auto decoderState = decoders::fourg63::initialise(0, current, page2);
     current.startRevolutions = 1;
     current.setRpm(rpm);
-    decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+    current.syncStatus = SyncStatus::Full;
     decoderState.triggerFilterTime = 0;
     decoderState.toothLastMinusOneToothTime = 500;
     decoderState.toothLastToothTime = 1000;
@@ -54,7 +54,7 @@ static void assert_unsynced_pin_state(uint8_t cylinderCount, bool primaryHigh, b
 
     TEST_ASSERT_EQUAL_UINT16(expectedToothCount, decoderState.toothCurrentCount);
     TEST_ASSERT_EQUAL(expectedRevolutionOne, decoderState.revolutionOne);
-    TEST_ASSERT_EQUAL(expectedSyncStatus, decoderState.decoderStatus.syncStatus);
+    TEST_ASSERT_EQUAL(expectedSyncStatus, current.syncStatus);
 }
 
 static void assert_primary_per_tooth_schedule(uint8_t sparkMode, uint16_t endTooth)
@@ -69,7 +69,7 @@ static void assert_primary_per_tooth_schedule(uint8_t sparkMode, uint16_t endToo
     current.rotationStatus = EngineRotationStatus::Running;
     current.startRevolutions = 2000;
     current.setRpm(3000);
-    decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+    current.syncStatus = SyncStatus::Full;
     decoderState.triggerFilterTime = 0;
     decoderState.toothLastMinusOneToothTime = 500;
     decoderState.toothLastToothTime = 1000;
@@ -136,7 +136,7 @@ static void assert_secondary_primary_pin_sync(uint8_t cylinderCount, uint16_t to
 
     decoders::fourg63::triggerSecondary(1400, current, decoderState, page2, page4);
 
-    TEST_ASSERT_EQUAL(expectedSyncStatus, decoderState.decoderStatus.syncStatus);
+    TEST_ASSERT_EQUAL(expectedSyncStatus, current.syncStatus);
     TEST_ASSERT_TRUE(decoderState.validTrigger);
     TEST_ASSERT_EQUAL_UINT32(1400, decoderState.toothLastSecToothTime);
 }
@@ -196,7 +196,7 @@ static void test_primary_syncs_six_cylinder_on_secondary_edge(void)
     decoders::fourg63::triggerPrimary(3000, current, decoderState, page2, page4);
 
     TEST_ASSERT_EQUAL_UINT16(2, decoderState.toothCurrentCount);
-    TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.decoderStatus.syncStatus);
+    TEST_ASSERT_EQUAL(SyncStatus::Full, current.syncStatus);
     TEST_ASSERT_TRUE(decoderState.revolutionOne);
     TEST_ASSERT_TRUE(decoderState.validTrigger);
 }
@@ -211,7 +211,7 @@ static void test_primary_updates_synced_tooth_filter(void)
     auto decoderState = decoders::fourg63::initialise(0, current, page2);
     current.startRevolutions = 1;
     current.setRpm(3000);
-    decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+    current.syncStatus = SyncStatus::Full;
     decoderState.triggerFilterTime = 0;
     decoderState.toothLastMinusOneToothTime = 500;
     decoderState.toothLastToothTime = 1000;
@@ -246,7 +246,7 @@ static void test_primary_wraps_tooth_count_and_updates_tooth_one_time(void)
     auto decoderState = decoders::fourg63::initialise(0, current, page2);
     current.startRevolutions = 3;
     current.setRpm(3000);
-    decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+    current.syncStatus = SyncStatus::Full;
     decoderState.toothLastMinusOneToothTime = 500;
     decoderState.toothLastToothTime = 1000;
     decoderState.toothCurrentCount = 8;
@@ -363,7 +363,7 @@ static void test_secondary_syncs_four_cylinder_at_tooth_five(void)
 
     decoders::fourg63::triggerSecondary(1400, current, decoderState, page2, page4);
 
-    TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.decoderStatus.syncStatus);
+    TEST_ASSERT_EQUAL(SyncStatus::Full, current.syncStatus);
     TEST_ASSERT_TRUE(decoderState.validTrigger);
     TEST_ASSERT_EQUAL_UINT32(1400, decoderState.toothLastSecToothTime);
     TEST_ASSERT_EQUAL_UINT32(100, decoderState.triggerSecFilterTime);
@@ -377,7 +377,7 @@ static void test_secondary_loses_sync_on_unexpected_resync_pulse(void)
     page2.nCylinders = 4;
     page4.useResync = 1;
     auto decoderState = decoders::fourg63::initialise(0, current, page2);
-    decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+    current.syncStatus = SyncStatus::Full;
     decoderState.toothCurrentCount = 3;
     decoderState.toothLastSecToothTime = 1000;
     decoderState.triggerSecFilterTime = 0;
@@ -387,7 +387,7 @@ static void test_secondary_loses_sync_on_unexpected_resync_pulse(void)
 
     decoders::fourg63::triggerSecondary(1400, current, decoderState, page2, page4);
 
-    TEST_ASSERT_EQUAL(SyncStatus::None, decoderState.decoderStatus.syncStatus);
+    TEST_ASSERT_EQUAL(SyncStatus::None, current.syncStatus);
     TEST_ASSERT_EQUAL_UINT8(1, current.syncLossCounter);
     TEST_ASSERT_TRUE(decoderState.validTrigger);
     TEST_ASSERT_EQUAL_UINT32(1400, decoderState.toothLastSecToothTime);
@@ -407,7 +407,7 @@ static void test_secondary_keeps_full_sync_when_resync_is_disabled(void)
     config4 page4{};
     page2.nCylinders = 4;
     auto decoderState = decoders::fourg63::initialise(0, current, page2);
-    decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+    current.syncStatus = SyncStatus::Full;
     decoderState.toothCurrentCount = 3;
     decoderState.toothLastSecToothTime = 1000;
     decoderState.triggerSecFilterTime = 0;
@@ -417,7 +417,7 @@ static void test_secondary_keeps_full_sync_when_resync_is_disabled(void)
 
     decoders::fourg63::triggerSecondary(1400, current, decoderState, page2, page4);
 
-    TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.decoderStatus.syncStatus);
+    TEST_ASSERT_EQUAL(SyncStatus::Full, current.syncStatus);
     TEST_ASSERT_EQUAL_UINT8(0, current.syncLossCounter);
     TEST_ASSERT_TRUE(decoderState.validTrigger);
 }

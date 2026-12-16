@@ -14,7 +14,7 @@ static void test_getRevolutionTime(void)
   // Prepare for cranking path: RPM < crankRPM
   page4.StgCycles = 0;
   current.startRevolutions = 1;
-  decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  current.syncStatus = SyncStatus::Full;
   current.setRpm(0);
   current.crankRPM = 400;
   current.revolutionTime = 99999UL;
@@ -26,14 +26,14 @@ static void test_getRevolutionTime(void)
   current.setRpm(2000);
   decoderState.toothOneMinusOneTime = 0;
   decoderState.toothOneTime = 0;
-  decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  current.syncStatus = SyncStatus::Full;
   TEST_ASSERT_EQUAL_UINT32(99999UL, decoders::basic_distributor::getRevolutionTime(current, decoderState, page2, page4));
 
   page2.strokes = TWO_STROKE;
   TEST_ASSERT_EQUAL_UINT32(99999UL, decoders::basic_distributor::getRevolutionTime(current, decoderState, page2, page4));
 
   // If not synced, should return current.revolutionTime
-  decoderState.decoderStatus.syncStatus = SyncStatus::None;
+  current.syncStatus = SyncStatus::None;
   current.setRpm(555);
   TEST_ASSERT_EQUAL_UINT32(99999UL, decoders::basic_distributor::getRevolutionTime(current, decoderState, page2, page4));
 }

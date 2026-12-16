@@ -36,15 +36,15 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
   decoderState.curGap = curTime - decoderState.toothLastToothTime;
   if (decoderState.curGap >= decoderState.triggerFilterTime)
   {
-    if(decoderState.decoderStatus.syncStatus==SyncStatus::Full) { decoderState.setFilter(decoderState.curGap, page4); } //Recalc the new filter value
+    if(current.syncStatus==SyncStatus::Full) { decoderState.setFilter(decoderState.curGap, page4); } //Recalc the new filter value
     else { decoderState.triggerFilterTime = 0; } //If we don't yet have sync, ensure that the filter won't prevent future valid pulses from being ignored. 
     
-    if( (decoderState.toothCurrentCount == decoderState.triggerActualTeeth) || (decoderState.decoderStatus.syncStatus!=SyncStatus::Full) ) //Check if we're back to the beginning of a revolution
+    if( (decoderState.toothCurrentCount == decoderState.triggerActualTeeth) || (current.syncStatus!=SyncStatus::Full) ) //Check if we're back to the beginning of a revolution
     {
       decoderState.toothCurrentCount = 1; //Reset the counter
       decoderState.toothOneMinusOneTime = decoderState.toothOneTime;
       decoderState.toothOneTime = curTime;
-      decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+      current.syncStatus = SyncStatus::Full;
       current.startRevolutions++; //Counter
     }
     else
@@ -54,10 +54,10 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
       {
         //This means decoderState.toothCurrentCount is greater than decoderState.triggerActualTeeth, which is bad.
         //If we have sync here then there's a problem. Throw a sync loss
-        if( decoderState.decoderStatus.syncStatus==SyncStatus::Full ) 
+        if( current.syncStatus==SyncStatus::Full ) 
         { 
           current.syncLossCounter++;
-          decoderState.decoderStatus.syncStatus = SyncStatus::None;
+          current.syncStatus = SyncStatus::None;
         }
       }
     }

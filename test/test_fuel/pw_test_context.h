@@ -24,6 +24,6 @@ static inline ComputePulseWidthsContext getBasicPwContext(void) {
   context.page2.strokes = TWO_STROKE;
   context.current.revolutionTime = UINT16_MAX;
   context.current.nSquirts = 1;
-  context.decoderStatus.syncStatus = SyncStatus::Full;
+  context.current.syncStatus = SyncStatus::Full;
   return context;
 }

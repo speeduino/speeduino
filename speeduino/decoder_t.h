@@ -72,7 +72,6 @@ enum class SyncStatus : uint8_t {
 
 /** @brief Current decoder status */
 struct decoder_status_t {
-  SyncStatus syncStatus = SyncStatus::None; ///> Current sync status (none/partial/full)
 };
 
 struct decoder_features_t {

@@ -70,7 +70,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
         2. We have sync and are in the final 1/4 of the wheel (Missing tooth will/should never occur in the first 3/4)
         3. RPM is under 2000. This is to ensure that we don't interfere with strange timing when cranking or idling. Optimisation not really required at these speeds anyway
         */
-        if( (decoderState.decoderStatus.syncStatus!=SyncStatus::Full) || (current.RPM < 2000) || (decoderState.toothCurrentCount >= (decoderState.triggerActualTeeth*THREE_QUARTERS)) )
+        if( (current.syncStatus!=SyncStatus::Full) || (current.RPM < 2000) || (decoderState.toothCurrentCount >= (decoderState.triggerActualTeeth*THREE_QUARTERS)) )
         {
           //Begin the missing tooth detection
           //If the time between the current tooth and the last is greater than 1.5x the time between the last tooth and the tooth before that, we make the assertion that we must be at the first tooth after the gap
@@ -83,16 +83,16 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
           {
             //Missing tooth detected
             isMissingTooth = true;
-            if( (decoderState.toothCurrentCount < decoderState.triggerActualTeeth) && (decoderState.decoderStatus.syncStatus==SyncStatus::Full) ) 
+            if( (decoderState.toothCurrentCount < decoderState.triggerActualTeeth) && (current.syncStatus==SyncStatus::Full) ) 
             { 
                 //This occurs when we're at tooth #1, but haven't seen all the other teeth. This indicates a signal issue so we flag lost sync so this will attempt to resync on the next revolution.
-                decoderState.decoderStatus.syncStatus = SyncStatus::None;
+                current.syncStatus = SyncStatus::None;
                 current.syncLossCounter++;
             }
             //This is to handle a special case on startup where sync can be obtained and the system immediately thinks the revs have jumped:
             else
             {
-                if(decoderState.decoderStatus.syncStatus!=SyncStatus::None)
+                if(current.syncStatus!=SyncStatus::None)
                 {
                   current.startRevolutions++; //Counter
                   if ( page4.TrigSpeed == CAM_SPEED ) { current.startRevolutions++; } //Add an extra revolution count if we're running at cam speed
@@ -115,15 +115,15 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
                   //If either fuel or ignition is sequential, only declare sync if the cam tooth has been seen OR if the missing wheel is on the cam
                   if( (decoderState.secondaryToothCount > 0) || (page4.TrigSpeed == CAM_SPEED) || (page4.trigPatternSec == SEC_TRIGGER_POLL) || (page2.strokes == TWO_STROKE) )
                   {
-                    decoderState.decoderStatus.syncStatus = SyncStatus::Full; //the engine is fully synced so clear the Half Sync bit                    
+                    current.syncStatus = SyncStatus::Full; //the engine is fully synced so clear the Half Sync bit                    
                   }
-                  else if(decoderState.decoderStatus.syncStatus!=SyncStatus::Full) { decoderState.decoderStatus.syncStatus = SyncStatus::Partial; } //If there is primary trigger but no secondary we only have half sync.
+                  else if(current.syncStatus!=SyncStatus::Full) { current.syncStatus = SyncStatus::Partial; } //If there is primary trigger but no secondary we only have half sync.
                   else 
                   {
                     // Nothing to do?
                   }
                 }
-                else { decoderState.decoderStatus.syncStatus = SyncStatus::Full; } //If nothing is using sequential, we have sync and also clear half sync bit
+                else { current.syncStatus = SyncStatus::Full; } //If nothing is using sequential, we have sync and also clear half sync bit
                 if(page4.trigPatternSec == SEC_TRIGGER_SINGLE || page4.trigPatternSec == SEC_TRIGGER_TOYOTA_3) //Reset the secondary tooth counter to prevent it overflowing, done outside of sequental as v6 & v8 engines could be batch firing with VVT that needs the cam resetting
                 { 
                   decoderState.secondaryToothCount = 0; 

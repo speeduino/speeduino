@@ -36,7 +36,7 @@ static void test_getRevolutionTime(void)
   context.current.startRevolutions = 1;
   context.current.revolutionTime = 12345UL;
 
-  context.decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  context.current.syncStatus = SyncStatus::Full;
   context.decoderState.toothOneMinusOneTime = 1000UL;
   context.decoderState.toothOneTime = context.decoderState.toothOneMinusOneTime + 60000UL; // Full revolution: 60000uS
   context.decoderState.toothLastMinusOneToothTime = 1000;
@@ -136,7 +136,7 @@ static void test_triggerPrimary_single_missing_tooth_detection(void)
   
   // Verify detection of single gap
   TEST_ASSERT_EQUAL(20, context.decoderState.toothCurrentCount); // Sync acquired state
-  TEST_ASSERT_EQUAL(SyncStatus::Full, context.decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::Full, context.current.syncStatus);
   TEST_ASSERT_FALSE(context.decoderState.toothAngleIsValid); // Double tooth angle warning
   TEST_ASSERT_EQUAL(0, context.decoderState.triggerFilterTime); // Filter disabled
 }
@@ -158,7 +158,7 @@ static void test_triggerPrimary_double_missing_tooth_detection(void)
   
   // Verify detection of double gap
   TEST_ASSERT_EQUAL(1, context.decoderState.toothCurrentCount); // Sync acquired state (reset)
-  TEST_ASSERT_EQUAL(SyncStatus::Full, context.decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::Full, context.current.syncStatus);
   TEST_ASSERT_FALSE(context.decoderState.toothAngleIsValid); // Double tooth angle warning
   TEST_ASSERT_EQUAL(0, context.decoderState.triggerFilterTime); // Filter disabled
 }
@@ -168,7 +168,7 @@ static void setup_perTooth(context_36minus21_t &context)
   context.decoderState.toothCurrentCount = 7;
   context.decoderState.triggerToothAngle = 13;
   context.decoderState.ignitionEndTeeth[0] = context.decoderState.toothCurrentCount+1;
-  context.decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  context.current.syncStatus = SyncStatus::Full;
 
   context.page2.perToothIgn = true;
 

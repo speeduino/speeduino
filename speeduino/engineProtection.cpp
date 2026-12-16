@@ -455,7 +455,7 @@ statuses::scheduler_cut_t maskUnusedChannels(statuses::scheduler_cut_t cutState,
 BEGIN_LTO_ALWAYS_INLINE(statuses::scheduler_cut_t) calculateFuelIgnitionChannelCut(const statuses &current, const config2 &page2, const config4 &page4, const config6 &page6, const config9 &page9)
 {
   statuses::scheduler_cut_t cutState = CUT_NONE;
-  if ((current.decoder.getStatus().syncStatus==SyncStatus::None) || (current.startRevolutions < page4.StgCycles))
+  if ((current.syncStatus==SyncStatus::None) || (current.startRevolutions < page4.StgCycles))
   {
     cutState = CUT_FULL_BOTH;
   }

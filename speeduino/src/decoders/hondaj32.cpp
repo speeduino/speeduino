@@ -30,7 +30,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
 
   decoderState.validTrigger = true; //Flag this pulse as being a valid trigger (ie that it passed filters)
   
-  if (decoderState.decoderStatus.syncStatus==SyncStatus::Full) // We have sync
+  if (current.syncStatus==SyncStatus::Full) // We have sync
   {
     decoderState.toothCurrentCount++;
 
@@ -45,7 +45,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
       decoderState.toothCurrentCount++; // account for missing tooth
       if (decoderState.curGap < (decoderState.lastGap*ONE_AND_HALF)) // This should be a big gap, if we find it's not actually big, we lost sync
       {
-        decoderState.decoderStatus.syncStatus = SyncStatus::None;
+        current.syncStatus = SyncStatus::None;
         decoderState.toothCurrentCount=1;
       }
     }
@@ -67,7 +67,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
     }
     else { // First tooth after the missing tooth
       if (decoderState.toothCurrentCount == 15) {  // 15 teeth since the gap before this, meaning we just passed the second gap and are synced
-        decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+        current.syncStatus = SyncStatus::Full;
         decoderState.toothCurrentCount = 16;  // This so happens to be the tooth number of the first tooth in the string of 7 (where we are now)
         decoderState.toothOneTime = curTime - (15 * decoderState.lastGap); // Initialize tooth 1 times based on last gap width.
         decoderState.toothOneMinusOneTime = decoderState.toothOneTime - (24 * decoderState.lastGap);

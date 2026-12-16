@@ -7,7 +7,7 @@
 
 extern decoders::shared::state_t _decoderState;
 
-void configureStateForPrimaryTrigger(uint8_t decoder, decoder_status_t &status)
+void configureStateForPrimaryTrigger(uint8_t decoder, statuses &current)
 {
     if (decoder==DECODER_OPTISPARK_8) {
         primeOptispark8BeforeNextEdge(micros());
@@ -18,7 +18,7 @@ void configureStateForPrimaryTrigger(uint8_t decoder, decoder_status_t &status)
     } else if (decoder==DECODER_AUDI135) {
         _decoderState.toothSystemCount = 2U;
         _decoderState.toothSystemLastToothTime = micros() - _decoderState.triggerFilterTime;
-        status.syncStatus = SyncStatus::Full;
+        current.syncStatus = SyncStatus::Full;
     } else if (decoder==DECODER_RENIX) {
         _decoderState.toothLastToothRisingTime = micros() - _decoderState.triggerFilterTime;
         _decoderState.toothLastSecToothRisingTime = _decoderState.toothLastToothRisingTime - _decoderState.triggerFilterTime;

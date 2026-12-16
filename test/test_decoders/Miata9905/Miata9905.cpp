@@ -40,7 +40,7 @@ static void test_getRevolutionTime(void)
   auto decoderState = decoders::miata9905::initialise(1000, current);
 
   // --- Cranking branch: current.RPM < current.crankRPM and sync full
-  decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  current.syncStatus = SyncStatus::Full;
   current.setRpm(0);
   current.crankRPM = 400;
   current.revolutionTime = 99999UL;
@@ -56,13 +56,13 @@ static void test_getRevolutionTime(void)
 
   // --- Running path: should call stdGetRevolutionTime(CAM_SPEED)
   current.setRpm(2000);
-  decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  current.syncStatus = SyncStatus::Full;
   decoderState.toothOneMinusOneTime = 2000UL;
   decoderState.toothOneTime = decoderState.toothOneMinusOneTime + 120000UL; // >>1 -> 60000
   TEST_ASSERT_EQUAL_UINT32(60000UL, decoders::miata9905::getRevolutionTime(current, decoderState));
 
   // --- Fallback: when the revolution time can't be calculated, stdGetRevolutionTime returns current.revolutionTime
-  decoderState.decoderStatus.syncStatus = SyncStatus::None;
+  current.syncStatus = SyncStatus::None;
   TEST_ASSERT_EQUAL_UINT32(99999UL, decoders::miata9905::getRevolutionTime(current, decoderState));
 }
 

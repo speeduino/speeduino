@@ -54,7 +54,7 @@ static void test_triggerPrimary_wrapCount(void)
 
   setup_primary_gap(context, 360, 777777UL);
   context.current.startRevolutions = 1;
-  context.decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  context.current.syncStatus = SyncStatus::Full;
 
   context.triggerPrimary(calcNextTimePassPrimaryFilter(context.decoderState));
   TEST_ASSERT_TRUE(context.decoderState.validTrigger);
@@ -77,7 +77,7 @@ static void setup_perTooth(trigger_context_nis360_t &context)
 {
   context.decoderState.toothCurrentCount = 49;
   context.decoderState.ignitionEndTeeth[0] = context.decoderState.toothCurrentCount+1;
-  context.decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  context.current.syncStatus = SyncStatus::Full;
 
   context.page2.perToothIgn = true;
 
@@ -153,11 +153,11 @@ static auto setup_secondary(uint8_t cylinders, bool resyc, uint16_t duration)
 static void test_triggerSecondary_sync(uint8_t cylinders, uint16_t windowWidth, uint16_t expectedCount)
 {
   auto context = setup_secondary(cylinders, false, windowWidth);
-  context.decoderState.decoderStatus.syncStatus = SyncStatus::None;
+  context.current.syncStatus = SyncStatus::None;
 
   context.triggerSecondary(2000);
 
-  TEST_ASSERT_EQUAL(SyncStatus::Full, context.decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::Full, context.current.syncStatus);
   TEST_ASSERT_EQUAL(expectedCount, context.decoderState.toothCurrentCount);
 }
 
@@ -209,7 +209,7 @@ static void test_triggerSecondary_invalid_window_N4(uint16_t windowWidth)
 
   context.triggerSecondary(2000);
 
-  TEST_ASSERT_EQUAL(SyncStatus::None, context.decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::None, context.current.syncStatus);
   TEST_ASSERT_EQUAL(1, context.current.syncLossCounter);
 }
 
@@ -228,7 +228,7 @@ static void test_triggerSecondary_invalid_window_NOther(uint8_t cylinders, uint1
 
   context.triggerSecondary(2000);
 
-  TEST_ASSERT_EQUAL(SyncStatus::None, context.decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::None, context.current.syncStatus);
   TEST_ASSERT_EQUAL(23, context.decoderState.toothCurrentCount);
 }
 
@@ -247,12 +247,12 @@ static void test_triggerSecondary_invalid_window_N8(void)
 static void test_triggerSecondary_resync(uint8_t cylinders, uint16_t windowWidth, uint16_t expectedCount)
 {
   auto context = setup_secondary(cylinders, true, windowWidth);
-  context.decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  context.current.syncStatus = SyncStatus::Full;
 
   context.triggerSecondary(2000);
 
   // No change
-  TEST_ASSERT_EQUAL(SyncStatus::Full, context.decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::Full, context.current.syncStatus);
   TEST_ASSERT_EQUAL(expectedCount, context.decoderState.toothCurrentCount);
 }
 
@@ -280,12 +280,12 @@ static void test_triggerSecondary_resync_N8(void)
 static void test_triggerSecondary_already_synced_no_resync(void)
 {
   auto context = setup_secondary(4, false, 10);
-  context.decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  context.current.syncStatus = SyncStatus::Full;
 
   context.triggerSecondary(2000);
 
   TEST_ASSERT_EQUAL(23, context.decoderState.toothCurrentCount);
-  TEST_ASSERT_EQUAL(SyncStatus::Full, context.decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::Full, context.current.syncStatus);
 }
 
 void testNissan360Triggers(void)

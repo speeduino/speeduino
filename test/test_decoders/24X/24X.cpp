@@ -9,7 +9,7 @@ static void test_primary_waits_for_first_revolution_at_startup(void)
     decoders::gm24x::triggerPrimary(2000, current, decoderState);
 
     TEST_ASSERT_EQUAL_UINT16(25, decoderState.toothCurrentCount);
-    TEST_ASSERT_EQUAL(SyncStatus::None, decoderState.decoderStatus.syncStatus);
+    TEST_ASSERT_EQUAL(SyncStatus::None, current.syncStatus);
     TEST_ASSERT_FALSE(decoderState.validTrigger);
     TEST_ASSERT_EQUAL_UINT32(1234, decoderState.toothLastToothTime);
     TEST_ASSERT_EQUAL_UINT32(0, current.startRevolutions);
@@ -25,7 +25,7 @@ static void test_primary_synchronizes_on_first_tooth(void)
     decoders::gm24x::triggerPrimary(1200, current, decoderState);
 
     TEST_ASSERT_EQUAL_UINT16(1, decoderState.toothCurrentCount);
-    TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.decoderStatus.syncStatus);
+    TEST_ASSERT_EQUAL(SyncStatus::Full, current.syncStatus);
     TEST_ASSERT_TRUE(decoderState.validTrigger);
     TEST_ASSERT_TRUE(decoderState.revolutionOne);
     TEST_ASSERT_EQUAL_UINT32(1, current.startRevolutions);

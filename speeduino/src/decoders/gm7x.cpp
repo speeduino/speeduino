@@ -45,7 +45,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
         if ( decoderState.curGap < decoderState.targetGap ) //If the gap between this tooth and the last one is less than half of the previous gap, then we are very likely at the magical 3rd tooth
         {
           decoderState.toothCurrentCount = 3;
-          decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+          current.syncStatus = SyncStatus::Full;
           decoderState.toothAngleIsValid = false; //The tooth angle is double at this point
           current.startRevolutions++; //Counter
         }

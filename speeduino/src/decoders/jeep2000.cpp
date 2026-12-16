@@ -36,7 +36,7 @@ shared::state_t __attribute__((optimize("Os"), noinline)) initialise(uint32_t cu
 
 void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decoderState, const config4 &page4)
 {
-  if(decoderState.toothCurrentCount == 13) { decoderState.decoderStatus.syncStatus = SyncStatus::None; } //Indicates sync has not been achieved (Still waiting for 1 revolution of the crank to take place)
+  if(decoderState.toothCurrentCount == 13) { current.syncStatus = SyncStatus::None; } //Indicates sync has not been achieved (Still waiting for 1 revolution of the crank to take place)
   else
   {
     decoderState.curGap = curTime - decoderState.toothLastToothTime;
@@ -47,7 +47,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
          decoderState.toothCurrentCount = 1; //Reset the counter
          decoderState.toothOneMinusOneTime = decoderState.toothOneTime;
          decoderState.toothOneTime = curTime;
-         decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+         current.syncStatus = SyncStatus::Full;
          current.startRevolutions++; //Counter
          decoderState.triggerToothAngle = 60; //There are groups of 4 pulses (Each 20 degrees apart), with each group being 60 degrees apart. Hence #1 is always 60
       }
