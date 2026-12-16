@@ -82,7 +82,7 @@ static void test_triggerPrimary_gapcheck_with_pass(void)
   context.triggerPrimary(calcNextTimePassPrimaryFilter(context.decoderState));
 
   TEST_ASSERT_EQUAL(1, context.decoderState.toothCurrentCount); // Incremented from 0
-  TEST_ASSERT_EQUAL(true, context.decoderState.decoderStatus.validTrigger); // Valid trigger set
+  TEST_ASSERT_EQUAL(true, context.decoderState.validTrigger); // Valid trigger set
 }
 
 static void test_triggerPrimary_gapcheck_fail(void)
@@ -96,7 +96,7 @@ static void test_triggerPrimary_gapcheck_fail(void)
   context.triggerPrimary(calcNextTimePassPrimaryFilter(context.decoderState)-2);
 
   TEST_ASSERT_EQUAL(0, context.decoderState.toothCurrentCount); // Not incremented
-  TEST_ASSERT_FALSE(context.decoderState.decoderStatus.validTrigger); // Not valid trigger
+  TEST_ASSERT_FALSE(context.decoderState.validTrigger); // Not valid trigger
 }
 
 static void test_triggerPrimary_wrap_count_normal(uint16_t toothCurrentCount)

@@ -174,7 +174,7 @@ static inline void addToothLogEntry(unsigned long toothTime, byte whichTooth)
 */
 void loggerPrimaryISR(void)
 {
-  _decoderState.decoderStatus.validTrigger = false; //This value will be set to the return value of the decoder function, indicating whether or not this pulse passed the filters
+  _decoderState.validTrigger = false; //This value will be set to the return value of the decoder function, indicating whether or not this pulse passed the filters
   bool validEdge = false; //This is set true below if the edge 
   /* 
   Need to still call the standard decoder trigger. 
@@ -188,7 +188,7 @@ void loggerPrimaryISR(void)
     currentStatus.decoder.primary.callback();
     validEdge = true;
   }
-  if( (currentStatus.toothLogEnabled == true) && (_decoderState.decoderStatus.validTrigger) )
+  if( (currentStatus.toothLogEnabled == true) && (_decoderState.validTrigger) )
   {
     //Tooth logger only logs when the edge was correct
     if(validEdge == true) 
@@ -208,7 +208,7 @@ void loggerPrimaryISR(void)
 */
 void loggerSecondaryISR(void)
 {
-  _decoderState.decoderStatus.validTrigger = true; //This value will be set to the return value of the decoder function, indicating whether or not this pulse passed the filters
+  _decoderState.validTrigger = true; //This value will be set to the return value of the decoder function, indicating whether or not this pulse passed the filters
   /* 3 checks here:
   1) If the primary trigger is RISING, then check whether the primary is currently HIGH
   2) If the primary trigger is FALLING, then check whether the primary is currently LOW
@@ -220,7 +220,7 @@ void loggerSecondaryISR(void)
     currentStatus.decoder.secondary.callback();
   }
   //No tooth logger for the secondary input
-  if( (currentStatus.compositeTriggerUsed > 0) && (_decoderState.decoderStatus.validTrigger) )
+  if( (currentStatus.compositeTriggerUsed > 0) && (_decoderState.validTrigger) )
   {
     //Composite logger adds an entry regardless of which edge it was
     addToothLogEntry(_decoderState.curGap2, TOOTH_CAM_SECONDARY);
@@ -232,8 +232,8 @@ void loggerSecondaryISR(void)
 */
 void loggerTertiaryISR(void)
 {
-  _decoderState.decoderStatus.validTrigger = false; //This value will be set to the return value of the decoder function, indicating whether or not this pulse passed the filters
-  _decoderState.decoderStatus.validTrigger = true; //This value will be set to the return value of the decoder function, indicating whether or not this pulse passed the filters
+  _decoderState.validTrigger = false; //This value will be set to the return value of the decoder function, indicating whether or not this pulse passed the filters
+  _decoderState.validTrigger = true; //This value will be set to the return value of the decoder function, indicating whether or not this pulse passed the filters
   /* 3 checks here:
   1) If the primary trigger is RISING, then check whether the primary is currently HIGH
   2) If the primary trigger is FALLING, then check whether the primary is currently LOW
@@ -247,7 +247,7 @@ void loggerTertiaryISR(void)
     currentStatus.decoder.tertiary.callback();
   }
   //No tooth logger for the secondary input
-  if( (currentStatus.compositeTriggerUsed > 0) && (_decoderState.decoderStatus.validTrigger) )
+  if( (currentStatus.compositeTriggerUsed > 0) && (_decoderState.validTrigger) )
   {
     //Composite logger adds an entry regardless of which edge it was
     addToothLogEntry(_decoderState.curGap3, TOOTH_CAM_TERTIARY);

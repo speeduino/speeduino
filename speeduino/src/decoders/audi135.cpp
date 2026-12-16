@@ -37,7 +37,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
        {
          //We only proceed for every third tooth
 
-         decoderState.decoderStatus.validTrigger = true; //Flag this pulse as being a valid trigger (ie that it passed filters)
+         decoderState.validTrigger = true; //Flag this pulse as being a valid trigger (ie that it passed filters)
          decoderState.toothSystemLastToothTime = curTime;
          decoderState.toothSystemCount = 0;
          decoderState.toothCurrentCount++; //Increment the tooth counter

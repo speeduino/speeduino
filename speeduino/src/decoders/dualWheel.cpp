@@ -33,7 +33,7 @@ namespace dual_wheel {
         if ( decoderState.curGap >= decoderState.triggerFilterTime )
         {
             decoderState.toothCurrentCount++; //Increment the tooth counter
-            decoderState.decoderStatus.validTrigger = true; //Flag this pulse as being a valid trigger (ie that it passed filters)
+            decoderState.validTrigger = true; //Flag this pulse as being a valid trigger (ie that it passed filters)
 
             decoderState.toothLastMinusOneToothTime = decoderState.toothLastToothTime;
             decoderState.toothLastToothTime = curTime;

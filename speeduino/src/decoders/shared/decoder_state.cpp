@@ -35,7 +35,7 @@ void __attribute__((optimize("Os"))) state_t::reset(void)
   secondaryToothCount = 0;
   decoderStatus.syncStatus = SyncStatus::None;
   triggerFilterTime = 0;
-  decoderStatus.validTrigger = false;
+  validTrigger = false;
 }
 
 bool state_t::toothWithinMaxStallTime(uint32_t curTime)

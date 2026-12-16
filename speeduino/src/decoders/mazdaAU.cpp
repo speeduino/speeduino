@@ -35,7 +35,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t & decod
   decoderState.curGap = curTime - decoderState.toothLastToothTime;
   if ( decoderState.curGap >= decoderState.triggerFilterTime )
   {
-    decoderState.decoderStatus.validTrigger = true; //Flag this pulse as being a valid trigger (ie that it passed filters)
+    decoderState.validTrigger = true; //Flag this pulse as being a valid trigger (ie that it passed filters)
 
     decoderState.toothCurrentCount++;
     if( (decoderState.toothCurrentCount == 1) || (decoderState.toothCurrentCount == 5) ) //Trigger is on CHANGE, hence 4 pulses = 1 crank rev

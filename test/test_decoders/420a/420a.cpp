@@ -77,7 +77,7 @@ static void test_triggerPrimary_valid_trigger(void)
   context.triggerPrimary(triggerTime);
 
   TEST_ASSERT_EQUAL(8, context.decoderState.toothCurrentCount); // Incremented
-  TEST_ASSERT_EQUAL(true, context.decoderState.decoderStatus.validTrigger); // Flag set
+  TEST_ASSERT_EQUAL(true, context.decoderState.validTrigger); // Flag set
   TEST_ASSERT_EQUAL(triggerTime, context.decoderState.toothLastToothTime);
 }
 
@@ -89,7 +89,7 @@ static void test_triggerPrimary_filter_fail(void)
   context.triggerPrimary(calcNextTimePassPrimaryFilter(context.decoderState)-2);
 
   TEST_ASSERT_EQUAL(7, context.decoderState.toothCurrentCount); // Not incremented
-  TEST_ASSERT_EQUAL(false, context.decoderState.decoderStatus.validTrigger); // Flag not set
+  TEST_ASSERT_EQUAL(false, context.decoderState.validTrigger); // Flag not set
 }
 
 static void test_triggerPrimary_rotation_wrap(void)

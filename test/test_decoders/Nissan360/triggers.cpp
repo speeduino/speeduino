@@ -57,7 +57,7 @@ static void test_triggerPrimary_wrapCount(void)
   context.decoderState.decoderStatus.syncStatus = SyncStatus::Full;
 
   context.triggerPrimary(calcNextTimePassPrimaryFilter(context.decoderState));
-  TEST_ASSERT_TRUE(context.decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_TRUE(context.decoderState.validTrigger);
   TEST_ASSERT_EQUAL(1, context.decoderState.toothCurrentCount);
   TEST_ASSERT_EQUAL(2, context.current.startRevolutions);
 }

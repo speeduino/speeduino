@@ -137,7 +137,7 @@ static void assert_secondary_primary_pin_sync(uint8_t cylinderCount, uint16_t to
     decoders::fourg63::triggerSecondary(1400, current, decoderState, page2, page4);
 
     TEST_ASSERT_EQUAL(expectedSyncStatus, decoderState.decoderStatus.syncStatus);
-    TEST_ASSERT_TRUE(decoderState.decoderStatus.validTrigger);
+    TEST_ASSERT_TRUE(decoderState.validTrigger);
     TEST_ASSERT_EQUAL_UINT32(1400, decoderState.toothLastSecToothTime);
 }
 
@@ -151,7 +151,7 @@ static void test_primary_accepts_startup_pulse_before_filter(void)
 
     decoders::fourg63::triggerPrimary(1000, current, decoderState, page2, page4);
 
-    TEST_ASSERT_TRUE(decoderState.decoderStatus.validTrigger);
+    TEST_ASSERT_TRUE(decoderState.validTrigger);
     TEST_ASSERT_EQUAL_UINT16(1, decoderState.toothCurrentCount);
     TEST_ASSERT_EQUAL_UINT32(1, current.startRevolutions);
     TEST_ASSERT_EQUAL_UINT32(1000, decoderState.toothLastToothTime);
@@ -170,7 +170,7 @@ static void test_primary_rejects_filtered_pulse(void)
     decoders::fourg63::triggerPrimary(1200, current, decoderState, page2, page4);
 
     TEST_ASSERT_EQUAL_UINT32(200, decoderState.curGap);
-    TEST_ASSERT_FALSE(decoderState.decoderStatus.validTrigger);
+    TEST_ASSERT_FALSE(decoderState.validTrigger);
     TEST_ASSERT_EQUAL_UINT16(99, decoderState.toothCurrentCount);
     TEST_ASSERT_EQUAL_UINT32(1000, decoderState.toothLastToothTime);
 }
@@ -198,7 +198,7 @@ static void test_primary_syncs_six_cylinder_on_secondary_edge(void)
     TEST_ASSERT_EQUAL_UINT16(2, decoderState.toothCurrentCount);
     TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.decoderStatus.syncStatus);
     TEST_ASSERT_TRUE(decoderState.revolutionOne);
-    TEST_ASSERT_TRUE(decoderState.decoderStatus.validTrigger);
+    TEST_ASSERT_TRUE(decoderState.validTrigger);
 }
 
 static void test_primary_updates_synced_tooth_filter(void)
@@ -325,7 +325,7 @@ static void test_secondary_rejects_filtered_pulse(void)
     decoders::fourg63::triggerSecondary(1050, current, decoderState, page2, page4);
 
     TEST_ASSERT_EQUAL_UINT32(50, decoderState.curGap2);
-    TEST_ASSERT_FALSE(decoderState.decoderStatus.validTrigger);
+    TEST_ASSERT_FALSE(decoderState.validTrigger);
     TEST_ASSERT_EQUAL_UINT32(1000, decoderState.toothLastSecToothTime);
     TEST_ASSERT_EQUAL_UINT32(100, decoderState.triggerSecFilterTime);
 }
@@ -342,7 +342,7 @@ static void test_secondary_accepts_pulse_and_updates_filters(void)
     decoders::fourg63::triggerSecondary(1400, current, decoderState, page2, page4);
 
     TEST_ASSERT_EQUAL_UINT32(400, decoderState.curGap2);
-    TEST_ASSERT_TRUE(decoderState.decoderStatus.validTrigger);
+    TEST_ASSERT_TRUE(decoderState.validTrigger);
     TEST_ASSERT_EQUAL_UINT32(1400, decoderState.toothLastSecToothTime);
     TEST_ASSERT_EQUAL_UINT32(100, decoderState.triggerSecFilterTime);
     TEST_ASSERT_EQUAL_UINT32(1500, decoderState.triggerFilterTime);
@@ -364,7 +364,7 @@ static void test_secondary_syncs_four_cylinder_at_tooth_five(void)
     decoders::fourg63::triggerSecondary(1400, current, decoderState, page2, page4);
 
     TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.decoderStatus.syncStatus);
-    TEST_ASSERT_TRUE(decoderState.decoderStatus.validTrigger);
+    TEST_ASSERT_TRUE(decoderState.validTrigger);
     TEST_ASSERT_EQUAL_UINT32(1400, decoderState.toothLastSecToothTime);
     TEST_ASSERT_EQUAL_UINT32(100, decoderState.triggerSecFilterTime);
 }
@@ -389,7 +389,7 @@ static void test_secondary_loses_sync_on_unexpected_resync_pulse(void)
 
     TEST_ASSERT_EQUAL(SyncStatus::None, decoderState.decoderStatus.syncStatus);
     TEST_ASSERT_EQUAL_UINT8(1, current.syncLossCounter);
-    TEST_ASSERT_TRUE(decoderState.decoderStatus.validTrigger);
+    TEST_ASSERT_TRUE(decoderState.validTrigger);
     TEST_ASSERT_EQUAL_UINT32(1400, decoderState.toothLastSecToothTime);
 }
 
@@ -419,7 +419,7 @@ static void test_secondary_keeps_full_sync_when_resync_is_disabled(void)
 
     TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.decoderStatus.syncStatus);
     TEST_ASSERT_EQUAL_UINT8(0, current.syncLossCounter);
-    TEST_ASSERT_TRUE(decoderState.decoderStatus.validTrigger);
+    TEST_ASSERT_TRUE(decoderState.validTrigger);
 }
 
 static void test_is70DegTooth(void)

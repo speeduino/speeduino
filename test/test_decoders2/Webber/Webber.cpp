@@ -51,7 +51,7 @@ static void test_triggerPrimary_filter_pass(void)
   // Verify increment of tooth count
   TEST_ASSERT_EQUAL(11, context.decoderState.toothCurrentCount);
   // Verify validTrigger flag set
-  TEST_ASSERT_EQUAL(true, context.decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_EQUAL(true, context.decoderState.validTrigger);
 }
 
 static void test_triggerPrimary_filter_fail(void)
@@ -66,7 +66,7 @@ static void test_triggerPrimary_filter_fail(void)
 
   // Verify no increment and invalid flag
   TEST_ASSERT_EQUAL(10, context.decoderState.toothCurrentCount); 
-  TEST_ASSERT_EQUAL(false, context.decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_EQUAL(false, context.decoderState.validTrigger);
 }
 
 static void test_triggerPrimary_filter_update(void)

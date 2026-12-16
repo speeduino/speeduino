@@ -27,7 +27,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
   {
     if (current.decoder.primary.isPinHigh()) // Has to be the same as in main() trigger-attach, for readability we do it this way.
     {
-        decoderState.decoderStatus.validTrigger = true; //Flag this pulse as being a valid trigger (ie that it passed filters)
+        decoderState.validTrigger = true; //Flag this pulse as being a valid trigger (ie that it passed filters)
         decoderState.targetGap = decoderState.lastGap ; //Gap is the Time to next toothtrigger, so we know where we are
         decoderState.toothCurrentCount++;
         if (decoderState.curGap > decoderState.targetGap)

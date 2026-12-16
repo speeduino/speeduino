@@ -19,7 +19,7 @@ static void test_primary_rejects_filtered_trigger(void)
 
     TEST_ASSERT_EQUAL_UINT32(50, decoderState.curGap);
     TEST_ASSERT_EQUAL_UINT16(3, decoderState.toothCurrentCount);
-    TEST_ASSERT_FALSE(decoderState.decoderStatus.validTrigger);
+    TEST_ASSERT_FALSE(decoderState.validTrigger);
     TEST_ASSERT_EQUAL_UINT32(900, decoderState.toothLastToothTime);
 }
 
@@ -35,7 +35,7 @@ static void test_primary_accepts_trigger_and_updates_timestamps(void)
 
     decoders::dual_wheel::triggerPrimary(1000, current, decoderState, page2, page4);
 
-    TEST_ASSERT_TRUE(decoderState.decoderStatus.validTrigger);
+    TEST_ASSERT_TRUE(decoderState.validTrigger);
     TEST_ASSERT_EQUAL_UINT16(1, decoderState.toothCurrentCount);
     TEST_ASSERT_EQUAL_UINT32(900, decoderState.toothLastMinusOneToothTime);
     TEST_ASSERT_EQUAL_UINT32(1000, decoderState.toothLastToothTime);

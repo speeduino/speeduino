@@ -18,7 +18,7 @@ static void test_primary_rejects_filtered_trigger(void)
 
     TEST_ASSERT_EQUAL_UINT32(50, decoderState.curGap);
     TEST_ASSERT_EQUAL_UINT16(0, decoderState.toothCurrentCount);
-    TEST_ASSERT_FALSE(decoderState.decoderStatus.validTrigger);
+    TEST_ASSERT_FALSE(decoderState.validTrigger);
     TEST_ASSERT_EQUAL_UINT32(900, decoderState.toothLastToothTime);
     TEST_ASSERT_EQUAL_UINT32(0, current.startRevolutions);
 }
@@ -32,7 +32,7 @@ static void test_primary_initializes_sync_on_first_trigger(void)
 
     triggerPrimary(1000, current, decoderState, page2, page4);
 
-    TEST_ASSERT_TRUE(decoderState.decoderStatus.validTrigger);
+    TEST_ASSERT_TRUE(decoderState.validTrigger);
     TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.decoderStatus.syncStatus);
     TEST_ASSERT_EQUAL_UINT16(1, decoderState.toothCurrentCount);
     TEST_ASSERT_EQUAL_UINT32(1, current.startRevolutions);
@@ -61,7 +61,7 @@ static void test_primary_counts_teeth_and_updates_filter(void)
     TEST_ASSERT_EQUAL_UINT32(100, decoderState.triggerFilterTime);
     TEST_ASSERT_EQUAL_UINT32(1000, decoderState.toothLastMinusOneToothTime);
     TEST_ASSERT_EQUAL_UINT32(1400, decoderState.toothLastToothTime);
-    TEST_ASSERT_TRUE(decoderState.decoderStatus.validTrigger);
+    TEST_ASSERT_TRUE(decoderState.validTrigger);
     TEST_ASSERT_EQUAL_UINT32(0, current.startRevolutions);
 }
 
@@ -107,7 +107,7 @@ static void test_primary_loses_sync_when_tooth_count_exceeds_limit(void)
     TEST_ASSERT_EQUAL_UINT16(5, decoderState.toothCurrentCount);
     TEST_ASSERT_EQUAL(SyncStatus::None, decoderState.decoderStatus.syncStatus);
     TEST_ASSERT_EQUAL_UINT8(1, current.syncLossCounter);
-    TEST_ASSERT_TRUE(decoderState.decoderStatus.validTrigger);
+    TEST_ASSERT_TRUE(decoderState.validTrigger);
     TEST_ASSERT_EQUAL_UINT32(1000, decoderState.toothLastMinusOneToothTime);
     TEST_ASSERT_EQUAL_UINT32(1400, decoderState.toothLastToothTime);
 }

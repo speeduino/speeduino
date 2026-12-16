@@ -124,7 +124,7 @@ static void test_triggerPrimary_wrapCount(void)
   decoderState.triggerFilterTime = 1000;
 
   decoders::mazdaau::triggerPrimary(calcNextTimePassPrimaryFilter(decoderState), current, decoderState, page4);
-  TEST_ASSERT_TRUE(decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_TRUE(decoderState.validTrigger);
   TEST_ASSERT_EQUAL(1, decoderState.toothCurrentCount);
   TEST_ASSERT_EQUAL(2, current.startRevolutions);
 }
@@ -145,7 +145,7 @@ static void test_primaryTrigger_toothAngle(uint16_t toothNum, uint16_t expectedA
   decoderState.decoderStatus.syncStatus = SyncStatus::Full;
 
   decoders::mazdaau::triggerPrimary(calcNextTimePassPrimaryFilter(decoderState), current, decoderState, page4);
-  TEST_ASSERT_TRUE(decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_TRUE(decoderState.validTrigger);
   TEST_ASSERT_EQUAL(expectedAngle, decoderState.triggerToothAngle);
   TEST_ASSERT_EQUAL(expectedFilterTime, decoderState.triggerFilterTime);
 }

@@ -171,7 +171,7 @@ static void test_triggerPrimary_rejects_filtered_pulse(void)
   TEST_ASSERT_EQUAL_UINT32(2000, context.decoderState.toothLastToothRisingTime);
   TEST_ASSERT_EQUAL_UINT8(1, context.decoderState.toothSystemCount);
   TEST_ASSERT_EQUAL_UINT8(0, context.current.syncLossCounter);
-  TEST_ASSERT_FALSE(context.decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_FALSE(context.decoderState.validTrigger);
 }
 
 static void test_triggerPrimary_startup_advances_tooth(void)
@@ -187,7 +187,7 @@ static void test_triggerPrimary_startup_advances_tooth(void)
   TEST_ASSERT_EQUAL_UINT8(1, context.decoderState.toothSystemCount);
   TEST_ASSERT_EQUAL_UINT32(2000, context.decoderState.toothLastToothRisingTime);
   TEST_ASSERT_EQUAL_UINT32(2000, context.decoderState.toothLastToothTime);
-  TEST_ASSERT_TRUE(context.decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_TRUE(context.decoderState.validTrigger);
 }
 
 static void test_triggerPrimary_correct_missing_tooth_position(void)
@@ -207,7 +207,7 @@ static void test_triggerPrimary_correct_missing_tooth_position(void)
   TEST_ASSERT_EQUAL_UINT32(3000, context.decoderState.toothLastToothRisingTime);
   TEST_ASSERT_EQUAL_UINT32(3000, context.decoderState.toothLastToothTime);
   TEST_ASSERT_EQUAL_UINT8(0, context.current.syncLossCounter);
-  TEST_ASSERT_TRUE(context.decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_TRUE(context.decoderState.validTrigger);
 }
 
 static void test_triggerPrimary_wrong_missing_tooth_position_loses_sync(void)

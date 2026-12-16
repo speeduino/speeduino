@@ -127,7 +127,7 @@ static void test_triggerPrimary_rejects_filtered_pulse(void)
   context.triggerPrimary(calcNextTimePassPrimaryFilter(context.decoderState)-2);
 
   TEST_ASSERT_EQUAL_UINT16(4, context.decoderState.toothCurrentCount);
-  TEST_ASSERT_FALSE(context.decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_FALSE(context.decoderState.validTrigger);
   TEST_ASSERT_EQUAL_UINT32(BASE_1ST_TOOTH_TIME, context.decoderState.toothLastToothTime);
 }
 
@@ -143,7 +143,7 @@ static void test_triggerPrimary_accepts_regular_tooth(void)
   context.triggerPrimary(nextTime);
 
   TEST_ASSERT_EQUAL_UINT16(2, context.decoderState.toothCurrentCount);
-  TEST_ASSERT_TRUE(context.decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_TRUE(context.decoderState.validTrigger);
   TEST_ASSERT_TRUE(context.decoderState.decoderStatus.toothAngleIsCorrect);
   TEST_ASSERT_EQUAL_UINT32(BASE_1ST_TOOTH_TIME, context.decoderState.toothLastMinusOneToothTime);
   TEST_ASSERT_EQUAL_UINT32(nextTime, context.decoderState.toothLastToothTime);
@@ -593,7 +593,7 @@ static void test_triggerPrimary_per_tooth_running(void)
 
   // The per-tooth call receives crank angle 10 + triggerAngle (15 degrees).
   TEST_ASSERT_EQUAL_UINT16(2, context.decoderState.toothCurrentCount);
-  TEST_ASSERT_TRUE(context.decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_TRUE(context.decoderState.validTrigger);
   TEST_ASSERT_EQUAL_UINT32(101000, context.decoderState.toothLastToothTime);
 }
 
@@ -610,7 +610,7 @@ static void test_triggerPrimary_per_tooth_sequential_crank_speed(void)
 
   // This path adds 360 degrees before calling checkPerToothTiming.
   TEST_ASSERT_EQUAL_UINT16(2, context.decoderState.toothCurrentCount);
-  TEST_ASSERT_TRUE(context.decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_TRUE(context.decoderState.validTrigger);
   TEST_ASSERT_EQUAL_UINT32(101000, context.decoderState.toothLastToothTime);
 }
 
@@ -623,7 +623,7 @@ static void test_triggerPrimary_per_tooth_skipped_while_cranking(void)
   context.triggerPrimary(101000);
 
   TEST_ASSERT_EQUAL_UINT16(2, context.decoderState.toothCurrentCount);
-  TEST_ASSERT_TRUE(context.decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_TRUE(context.decoderState.validTrigger);
   TEST_ASSERT_EQUAL_UINT32(101000, context.decoderState.toothLastToothTime);
 }
 

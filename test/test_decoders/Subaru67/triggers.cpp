@@ -55,7 +55,7 @@ static void test_triggerPrimary_updatesTimers(void)
   context.decoderState.toothLastToothTime = 100;
   context.decoderState.toothCurrentCount = 3;
   context.decoderState.toothSystemCount = 5;
-  context.decoderState.decoderStatus.validTrigger = false;
+  context.decoderState.validTrigger = false;
 
   auto nextTime = calcNextTimePassPrimaryFilter(context.decoderState);
   context.triggerPrimary(nextTime);
@@ -63,7 +63,7 @@ static void test_triggerPrimary_updatesTimers(void)
   TEST_ASSERT_EQUAL(nextTime, context.decoderState.toothLastToothTime);
   TEST_ASSERT_EQUAL(4, context.decoderState.toothCurrentCount);
   TEST_ASSERT_EQUAL(6, context.decoderState.toothSystemCount);
-  TEST_ASSERT_TRUE(context.decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_TRUE(context.decoderState.validTrigger);
 }
 
 static void test_triggerPrimary_toomanyteeth_syncloss(void)
