@@ -1316,14 +1316,14 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_FordTFI(void)
                   .build();
 }
 
-decoder_t triggerSetup_Optispark8(void)
+decoder_t __attribute__((optimize("Os"))) triggerSetup_Optispark8(void)
 {
   _decoderState = state_t{};
+  decoders::optispark8::initialise(_decoderState);
   static const auto reset = []() {
     decoders::optispark8::reset(currentStatus, _decoderState);
   };
   reset();
-  _decoderState.decoderFeatures.supportsSequential = true;
   return decoder_builder_t()
       .setPrimaryTrigger([]() {
         decoders::optispark8::triggerPrimary(micros(), currentStatus, _decoderState, configPage4);

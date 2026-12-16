@@ -1,6 +1,7 @@
 #include "optispark8.h"
 #include "globals.h"
 #include "atomic.h"
+#include "maths.h"
 
 namespace decoders {
 namespace optispark8 {
@@ -13,25 +14,42 @@ namespace optispark8 {
  * https://github.com/speeduino/Ardu-Stim/blob/51f624a9ae369035211952862befe099c2b93a58/ardustim/ardustim/wheel_defs.h
  * This reference is NOT a verified cylinder #1 TDC offset. See reference/Optispark8.md.
  */
-struct optispark8_state_t
-{
-  uint32_t gaps[3];                 // Previous intervals, newest first (ISR only)
-  volatile uint32_t quarterPeriod; // Time between the evenly spaced rising edges (90 crank degrees)
-  uint8_t history;                  // Edges seen, saturated at five
-  bool lastHigh;
-};
-static optispark8_state_t optispark8;
-static constexpr uint16_t edgeAngles[] = {
-  86, 100, 176, 180, 266, 290, 356, 360, 446, 480, 536, 540, 626, 670, 716, 720
-};
 static constexpr uint32_t OPTISPARK_MAX_GAP = MICROS_PER_SEC / 2U;
 
-void reset(statuses &current, shared::state_t &state)
+void __attribute__((optimize("Os"))) initialise(shared::state_t &state)
+{
+  state.toothAngles[0] = 86;
+  state.toothAngles[1] = 100;
+  state.toothAngles[2] = 176;
+  state.toothAngles[3] = 180;
+  state.toothAngles[4] = 266;
+  state.toothAngles[5] = 290;
+  state.toothAngles[6] = 356;
+  state.toothAngles[7] = 360;
+  state.toothAngles[8] = 446;
+  state.toothAngles[9] = 480;
+  state.toothAngles[10] = 536;
+  state.toothAngles[11] = 540;
+  state.toothAngles[12] = 626;
+  state.toothAngles[13] = 670;
+  state.toothAngles[14] = 716;
+  state.toothAngles[15] = 720;
+  state.decoderFeatures.supportsSequential = true;
+}
+
+// curGap, curGap2 and curGap3 hold the last three intervals, newest first.
+// targetGap holds the rising-to-rising period (90 crank degrees).
+// toothSystemCount counts observed edges up to five. With no secondary
+// input, secondaryToothCount stores the previous primary edge's level.
+void __attribute__((optimize("Os"))) reset(statuses &current, shared::state_t &state)
 {
   ATOMIC()
   {
     state.reset();
-    optispark8 = {};
+    state.curGap = 0;
+    state.curGap2 = 0;
+    state.curGap3 = 0;
+    state.targetGap = 0;
     state.toothCurrentCount = 0;
     state.toothLastMinusOneToothTime = 0;
     state.toothOneTime = state.toothOneMinusOneTime = 0;
@@ -48,23 +66,26 @@ static void loseOptispark8Sync(statuses &current, shared::state_t &state)
   reset(current, state);
 }
 
-static bool isOptispark8Sync(uint32_t gap)
+static bool isOptispark8Sync(uint32_t gap, const shared::state_t &state)
 {
   // 14/86, 86/4, 4/46. The third ratio rejects reverse rotation.
   // All gaps are bounded by OPTISPARK_MAX_GAP, so these products fit uint32_t.
-  return (gap * 100U >= optispark8.gaps[0] * 12U)
-      && (gap * 100U <= optispark8.gaps[0] * 21U)
-      && (optispark8.gaps[0] >= optispark8.gaps[1] * 16U)
-      && (optispark8.gaps[0] <= optispark8.gaps[1] * 27U)
-      && (optispark8.gaps[1] * 1000U >= optispark8.gaps[2] * 65U)
-      && (optispark8.gaps[1] * 1000U <= optispark8.gaps[2] * 110U);
+  const uint32_t previousGap = state.curGap;
+  const uint32_t secondPreviousGap = state.curGap2;
+  const uint32_t thirdPreviousGap = state.curGap3;
+  return (gap * 100U >= previousGap * 12U)
+      && (gap * 100U <= previousGap * 21U)
+      && (previousGap >= secondPreviousGap * 16U)
+      && (previousGap <= secondPreviousGap * 27U)
+      && (secondPreviousGap * 1000U >= thirdPreviousGap * 65U)
+      && (secondPreviousGap * 1000U <= thirdPreviousGap * 110U);
 }
 
 static bool updateToothPosition(bool high, bool syncEdge, uint32_t gap, shared::state_t &state)
 {
   if (state.decoderStatus.syncStatus != SyncStatus::Full)
   {
-    if (syncEdge && (optispark8.quarterPeriod != 0U))
+    if (syncEdge && (state.targetGap != 0U))
     {
       state.toothCurrentCount = 2; // Falling edge at 100 reference crank degrees
       state.decoderStatus.syncStatus = SyncStatus::Full;
@@ -73,8 +94,8 @@ static bool updateToothPosition(bool high, bool syncEdge, uint32_t gap, shared::
   }
 
   const uint8_t next = state.toothCurrentCount == 16U ? 1U : state.toothCurrentCount + 1U;
-  const uint16_t degrees = next == 1U ? 86U : edgeAngles[next - 1U] - edgeAngles[next - 2U];
-  const uint32_t expected = optispark8.quarterPeriod * degrees;
+  const uint16_t degrees = next == 1U ? state.toothAngles[0] : state.toothAngles[next - 1U] - state.toothAngles[next - 2U];
+  const uint32_t expected = state.targetGap * degrees;
   const uint32_t measured = gap * 90U;
   // Check every edge and allow one-third timing variation.
   if ((high != ((next & 1U) != 0U))
@@ -95,47 +116,46 @@ void triggerPrimary(uint32_t now, statuses &current, shared::state_t &state, con
   const uint32_t gap = now - state.toothLastToothTime;
   state.decoderStatus.validTrigger = false;
   // A timeout, duplicate edge or impossible interval invalidates the history.
-  if ((optispark8.history != 0U)
-      && ((gap == 0U) || (gap > state.MAX_STALL_TIME) || (high == optispark8.lastHigh)))
+  if ((state.toothSystemCount != 0U)
+      && ((gap == 0U) || (gap > state.MAX_STALL_TIME) || (high == (state.secondaryToothCount != 0U))))
   {
     loseOptispark8Sync(current, state);
   }
-  if (optispark8.history == 0U)
+  if (state.toothSystemCount == 0U)
   {
     state.toothLastToothTime = now;
-    optispark8.lastHigh = high;
-    optispark8.history = 1;
+    state.secondaryToothCount = high;
+    state.toothSystemCount = 1;
     return;
   }
 
-  const bool syncEdge = !high && (optispark8.history >= 4U) && isOptispark8Sync(gap);
+  const bool syncEdge = !high && (state.toothSystemCount >= 4U) && isOptispark8Sync(gap, state);
   if (!updateToothPosition(high, syncEdge, gap, state))
   {
     loseOptispark8Sync(current, state);
     state.toothLastToothTime = now;
-    optispark8.lastHigh = high;
-    optispark8.history = 1;
+    state.secondaryToothCount = high;
+    state.toothSystemCount = 1;
     return;
   }
 
-  if (high && (optispark8.history >= 2U))
+  if (high && (state.toothSystemCount >= 2U))
   {
     // A complete high+low interval is always 90 degrees, independent of window width.
-    optispark8.quarterPeriod = gap + optispark8.gaps[0];
+    state.targetGap = gap + state.curGap;
   }
   state.toothLastMinusOneToothTime = state.toothLastToothTime;
   state.toothLastToothTime = now;
+  state.curGap3 = state.curGap2;
+  state.curGap2 = state.curGap;
   state.curGap = gap; // The common tooth logger uses this interval.
-  optispark8.gaps[2] = optispark8.gaps[1];
-  optispark8.gaps[1] = optispark8.gaps[0];
-  optispark8.gaps[0] = gap;
-  optispark8.lastHigh = high;
-  if (optispark8.history < 5U) { ++optispark8.history; }
+  state.secondaryToothCount = high;
+  if (state.toothSystemCount < 5U) { ++state.toothSystemCount; }
   state.decoderStatus.validTrigger = true;
 
   if (state.decoderStatus.syncStatus == SyncStatus::Full)
   {
-    state.MAX_STALL_TIME = std::min(OPTISPARK_MAX_GAP, (uint32_t)optispark8.quarterPeriod * 2U);
+    state.MAX_STALL_TIME = std::min(OPTISPARK_MAX_GAP, (uint32_t)state.targetGap * 2U);
     state.revolutionOne = (state.toothCurrentCount >= 8U) && (state.toothCurrentCount < 16U);
     if (((state.toothCurrentCount == 8U) || (state.toothCurrentCount == 16U))
         && (current.startRevolutions != UINT32_MAX))
@@ -152,26 +172,23 @@ void triggerPrimary(uint32_t now, statuses &current, shared::state_t &state, con
 
 uint32_t getRevolutionTime(const shared::state_t &state)
 {
-  const auto data = atomic_copy(state.decoderStatus.syncStatus, optispark8.quarterPeriod);
+  const auto data = atomic_copy(state.decoderStatus.syncStatus, state.targetGap);
   if ((std::get<0>(data) != SyncStatus::Full) || (std::get<1>(data) == 0U)) { return 0; }
   return std::get<1>(data) * 4U;
 }
 
-int16_t getCrankAngle(uint32_t now, const shared::state_t &state, const config4 &page4, uint16_t cycleAngle)
+int16_t getCrankAngle(uint32_t now, const shared::state_t &state, const config4 &page4, int16_t cycleAngle)
 {
-  const auto data = atomic_copy(state.decoderStatus.syncStatus, state.toothCurrentCount, state.toothLastToothTime, optispark8.quarterPeriod);
+  const auto data = atomic_copy(state.decoderStatus.syncStatus, state.toothCurrentCount, state.toothLastToothTime, state.targetGap);
   const uint16_t tooth = std::get<1>(data);
   const uint32_t period = std::get<3>(data);
   if ((std::get<0>(data) != SyncStatus::Full) || (tooth == 0U) || (tooth > 16U) || (period == 0U)) { return 0; }
   uint32_t elapsed = now - std::get<2>(data);
   // An ISR may have recorded a newer timestamp than the caller sampled. Also bound stale queries.
   if (elapsed > period * 2U) { elapsed = 0; }
-  int16_t angle = edgeAngles[tooth - 1U] + page4.triggerAngle + (int16_t)((elapsed * 90U) / period);
-  // The table already describes 720 degrees: do not add state.revolutionOne or depend on TrigSpeed.
-  if (angle >= 720) { angle -= 720; }
-  if (angle < 0) { angle += 720; }
-  if ((cycleAngle == 360) && (angle >= 360)) { angle -= 360; }
-  return angle;
+  // The table describes the entire 720-degree cycle.
+  const int16_t angle = state.toothAngles[tooth - 1U] + page4.triggerAngle + (int16_t)((elapsed * 90U) / period);
+  return normalize<int16_t>(0, cycleAngle, angle);
 }
 /** @} */
 
