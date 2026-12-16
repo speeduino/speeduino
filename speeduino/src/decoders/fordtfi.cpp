@@ -16,7 +16,7 @@ shared::state_t __attribute__((optimize("Os"), noinline)) initialise(const confi
   state.decoderFeatures.supportsSequential = true;
   state.decoderFeatures.supportsPerToothIgnition = true;
 
-  state.decoderStatus.toothAngleIsCorrect = true; //This is always true for this pattern
+  state.toothAngleIsValid = true; //This is always true for this pattern
 
   state.triggerActualTeeth = std::max((uint16_t)page2.nCylinders, (uint16_t)1U);
   

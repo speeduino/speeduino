@@ -50,7 +50,7 @@ static void test_getCrankAngle(void)
     context.decoderState.toothLastToothTime = 2000;
     context.decoderState.secondaryToothCount = secTooth;
     context.decoderState.decoderStatus.syncStatus = SyncStatus::Full;
-    context.decoderState.decoderStatus.toothAngleIsCorrect = true;
+    context.decoderState.toothAngleIsValid = true;
     context.page4.triggerAngle = trigAngle;
     CRANK_ANGLE_MAX_IGN = CRANK_ANGLE_MAX_INJ = 720;
     setAngleConverterRevolutionTime(2000);

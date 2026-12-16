@@ -338,7 +338,7 @@ static void test_getCrankAngle(void)
     ctx.decoderState.toothLastToothTime = 2000;
     ctx.decoderState.toothCurrentCount = toothCount;
     ctx.decoderState.decoderStatus.syncStatus = SyncStatus::Full;
-    ctx.decoderState.decoderStatus.toothAngleIsCorrect = true;
+    ctx.decoderState.toothAngleIsValid = true;
     ctx.page4.triggerAngle = trigAngle;
     CRANK_ANGLE_MAX_IGN = CRANK_ANGLE_MAX_INJ = 720;
     setAngleConverterRevolutionTime(2000);

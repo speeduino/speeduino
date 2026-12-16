@@ -62,7 +62,7 @@ static void test_primary_updates_regular_tooth(void)
     TEST_ASSERT_EQUAL_UINT16(6, decoderState.toothCurrentCount);
     TEST_ASSERT_EQUAL_UINT32(1000, decoderState.toothLastMinusOneToothTime);
     TEST_ASSERT_EQUAL_UINT32(1500, decoderState.toothLastToothTime);
-    TEST_ASSERT_TRUE(decoderState.decoderStatus.toothAngleIsCorrect);
+    TEST_ASSERT_TRUE(decoderState.toothAngleIsValid);
     // Assert that filtering occurred
     TEST_ASSERT_NOT_EQUAL_UINT32(0, decoderState.triggerFilterTime);
 }
@@ -87,7 +87,7 @@ static void test_primary_syncs_on_missing_tooth_gap(void)
     TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.decoderStatus.syncStatus);
     TEST_ASSERT_EQUAL_UINT16(1, decoderState.toothCurrentCount);
     TEST_ASSERT_TRUE(decoderState.revolutionOne);
-    TEST_ASSERT_FALSE(decoderState.decoderStatus.toothAngleIsCorrect);
+    TEST_ASSERT_FALSE(decoderState.toothAngleIsValid);
     TEST_ASSERT_EQUAL_UINT32(1000, decoderState.toothLastMinusOneToothTime);
     TEST_ASSERT_EQUAL_UINT32(2000, decoderState.toothLastToothTime);
 }
@@ -134,7 +134,7 @@ static void test_primary_does_not_detect_gap_at_threshold(void)
     TEST_ASSERT_EQUAL_UINT32(400, decoderState.targetGap);
     TEST_ASSERT_EQUAL_UINT16(5, decoderState.toothCurrentCount);
     TEST_ASSERT_EQUAL_UINT32(1400, decoderState.toothLastToothTime);
-    TEST_ASSERT_TRUE(decoderState.decoderStatus.toothAngleIsCorrect);
+    TEST_ASSERT_TRUE(decoderState.toothAngleIsValid);
 }
 
 static void test_primary_recovers_after_tooth_count_overflow_at_cam_speed(void)
@@ -168,7 +168,7 @@ static void test_primary_recovers_after_tooth_count_overflow_at_cam_speed(void)
     TEST_ASSERT_EQUAL_UINT16(3, decoderState.secondaryToothCount);
     TEST_ASSERT_EQUAL_UINT32(0, decoderState.triggerFilterTime);
     TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.decoderStatus.syncStatus);
-    TEST_ASSERT_FALSE(decoderState.decoderStatus.toothAngleIsCorrect);
+    TEST_ASSERT_FALSE(decoderState.toothAngleIsValid);
 }
 
 static void test_primary_sequential_sync_waits_for_secondary_trigger(void)

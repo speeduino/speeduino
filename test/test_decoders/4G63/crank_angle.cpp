@@ -13,7 +13,7 @@ static void test_getCrankAngle(void)
     state.toothLastMinusOneToothTime = state.toothLastToothTime - 500; // tooth interval = 500
     state.toothCurrentCount = toothNum;
     state.revolutionOne = false;
-    state.decoderStatus.toothAngleIsCorrect = true;
+    state.toothAngleIsValid = true;
     page4.triggerAngle = trigAngle;
     CRANK_ANGLE_MAX_IGN = CRANK_ANGLE_MAX_INJ = 720;
     setAngleConverterRevolutionTime(2000);

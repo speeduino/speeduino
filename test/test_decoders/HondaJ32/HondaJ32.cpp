@@ -9,7 +9,7 @@ static void test_getCrankAngle(void)
   auto run_case = [&](uint16_t toothNum, int16_t expected, int16_t triggerAngle = 0) {
     decoderState.toothLastToothTime = 2000;
     decoderState.toothCurrentCount = toothNum;
-    decoderState.decoderStatus.toothAngleIsCorrect = true;
+    decoderState.toothAngleIsValid = true;
     page4.triggerAngle = triggerAngle;
     CRANK_ANGLE_MAX_IGN = CRANK_ANGLE_MAX_INJ = 360;
     setAngleConverterRevolutionTime(2000);

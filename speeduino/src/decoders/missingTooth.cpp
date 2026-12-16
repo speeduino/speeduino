@@ -132,7 +132,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
                 decoderState.triggerFilterTime = 0; //This is used to prevent a condition where serious intermittent signals (Eg someone furiously plugging the sensor wire in and out) can leave the filter in an unrecoverable state
                 decoderState.toothLastMinusOneToothTime = decoderState.toothLastToothTime;
                 decoderState.toothLastToothTime = curTime;
-                decoderState.decoderStatus.toothAngleIsCorrect = false; //The tooth angle is double at this point
+                decoderState.toothAngleIsValid = false; //The tooth angle is double at this point
             }
           }
         }
@@ -143,7 +143,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
           decoderState.setFilter(decoderState.curGap, page4);
           decoderState.toothLastMinusOneToothTime = decoderState.toothLastToothTime;
           decoderState.toothLastToothTime = curTime;
-          decoderState.decoderStatus.toothAngleIsCorrect = true;
+          decoderState.toothAngleIsValid = true;
         }
       }
       else

@@ -14,7 +14,7 @@ shared::state_t __attribute__((optimize("Os"), noinline)) initialise(const confi
   shared::state_t state = {};
 
   state.decoderFeatures.hasFixedCrankingTiming = true;
-  state.decoderStatus.toothAngleIsCorrect = true;
+  state.toothAngleIsValid = true;
   state.decoderFeatures.supportsPerToothIgnition = true;
 
   state.triggerActualTeeth = page2.nCylinders;
@@ -103,7 +103,7 @@ uint32_t getRevolutionTime(const statuses &current, shared::state_t &decoderStat
 
 int16_t getCrankAngle(uint32_t currMicros, const shared::state_t &decoderState, const config4 &page4)
 {
-  auto data = atomic_copy(decoderState.toothLastToothTime, decoderState.toothLastMinusOneToothTime, decoderState.revolutionOne, decoderState.toothCurrentCount, decoderState.triggerToothAngle, decoderState.decoderStatus.toothAngleIsCorrect);
+  auto data = atomic_copy(decoderState.toothLastToothTime, decoderState.toothLastMinusOneToothTime, decoderState.revolutionOne, decoderState.toothCurrentCount, decoderState.triggerToothAngle, decoderState.toothAngleIsValid);
   return decoders::shared::clampCrankAngle(decoders::shared::compute_crank_angle_calculator_tooth_interval_t(data).calculateCrankAngle(currMicros, page4));
 }
 

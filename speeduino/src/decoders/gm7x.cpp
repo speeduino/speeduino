@@ -37,7 +37,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
         decoderState.toothOneMinusOneTime = decoderState.toothOneTime;
         decoderState.toothOneTime = curTime;
 
-        decoderState.decoderStatus.toothAngleIsCorrect = true;
+        decoderState.toothAngleIsValid = true;
       }
       else
       {
@@ -46,12 +46,12 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
         {
           decoderState.toothCurrentCount = 3;
           decoderState.decoderStatus.syncStatus = SyncStatus::Full;
-          decoderState.decoderStatus.toothAngleIsCorrect = false; //The tooth angle is double at this point
+          decoderState.toothAngleIsValid = false; //The tooth angle is double at this point
           current.startRevolutions++; //Counter
         }
         else
         {
-          decoderState.decoderStatus.toothAngleIsCorrect = true;
+          decoderState.toothAngleIsValid = true;
         }
       }
     }

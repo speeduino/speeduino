@@ -19,7 +19,7 @@ shared::state_t __attribute__((optimize("Os"), noinline)) initialise(void)
   state.decoderFeatures.supportsPerToothIgnition = true;
   state.toothCurrentCount = 1;
   state.triggerToothAngle = 2;
-  state.decoderStatus.toothAngleIsCorrect = false;
+  state.toothAngleIsValid = false;
   state.MAX_STALL_TIME = ((MICROS_PER_DEG_1_RPM/50U) * 93U); //Minimum 50rpm. (3333uS is the time per degree at 50rpm)
 
   state.toothAngles[0] = 710; //tooth #1
@@ -106,7 +106,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
     default:
       //Almost certainly due to noise or cranking stop/start
       decoderState.decoderStatus.syncStatus = SyncStatus::None;
-      decoderState.decoderStatus.toothAngleIsCorrect = false;
+      decoderState.toothAngleIsValid = false;
       current.syncLossCounter++;
       decoderState.secondaryToothCount = 0;
       break;
@@ -138,7 +138,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
     if(decoderState.toothCurrentCount == 1) { decoderState.triggerToothAngle = 55; } //Special case for tooth 1
     else if(decoderState.toothCurrentCount == 2) { decoderState.triggerToothAngle = 93; } //Special case for tooth 2
     else { decoderState.triggerToothAngle = decoderState.toothAngles[decoderState.toothCurrentCount-1] - decoderState.toothAngles[decoderState.toothCurrentCount-2]; }
-    decoderState.decoderStatus.toothAngleIsCorrect = true;
+    decoderState.toothAngleIsValid = true;
 
 
     //NEW IGNITION MODE
@@ -207,7 +207,7 @@ int16_t getCrankAngle(uint32_t currMicros, const shared::state_t &decoderState, 
   int16_t crankAngle = 0;
   if( decoderState.decoderStatus.syncStatus==SyncStatus::Full )
   {
-    auto data = atomic_copy(decoderState.toothLastToothTime, decoderState.toothLastMinusOneToothTime, decoderState.revolutionOne, decoderState.toothCurrentCount, decoderState.triggerToothAngle, decoderState.decoderStatus.toothAngleIsCorrect);
+    auto data = atomic_copy(decoderState.toothLastToothTime, decoderState.toothLastMinusOneToothTime, decoderState.revolutionOne, decoderState.toothCurrentCount, decoderState.triggerToothAngle, decoderState.toothAngleIsValid);
     crankAngle = decoders::shared::lookup_crank_angle_calculator_tooth_interval_t(data).calculateCrankAngle(currMicros, decoderState.toothAngles, page4);
   }
   return decoders::shared::clampCrankAngle(crankAngle);

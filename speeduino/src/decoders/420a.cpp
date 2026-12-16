@@ -15,7 +15,7 @@ shared::state_t __attribute__((optimize("Os"), noinline)) initialise(void)
   state.decoderFeatures.supportsPerToothIgnition = true;
   state.toothCurrentCount = 1;
   state.triggerToothAngle = 20; //Is only correct for the 4 short pulses before each TDC
-  state.decoderStatus.toothAngleIsCorrect = false;
+  state.toothAngleIsValid = false;
   state.MAX_STALL_TIME = ((MICROS_PER_DEG_1_RPM/50U) * 93U); //Minimum 50rpm. (3333uS is the time per degree at 50rpm)
 
   state.toothAngles[0] = 711; //tooth #1, just before #1 TDC
@@ -60,7 +60,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
     //Filter can only be recalculated for the regular teeth, not the missing one.
     decoderState.triggerFilterTime = 0;
 
-    decoderState.decoderStatus.toothAngleIsCorrect = false;
+    decoderState.toothAngleIsValid = false;
 
     decoderState.toothLastMinusOneToothTime = decoderState.toothLastToothTime;
     decoderState.toothLastToothTime = curTime;

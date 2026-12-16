@@ -35,7 +35,7 @@ shared::state_t __attribute__((optimize("Os"), noinline)) initialise(uint32_t cu
   state.MAX_STALL_TIME = ((MICROS_PER_DEG_1_RPM/50U) * state.triggerToothAngle); //Minimum 50rpm. (3333uS is the time per degree at 50rpm)
   state.triggerFilterTime = 1500; //10000 rpm, assuming we're triggering on both edges off the crank tooth.
   state.decoderFeatures.hasFixedCrankingTiming = true;
-  state.decoderStatus.toothAngleIsCorrect = true;
+  state.toothAngleIsValid = true;
 
   return state;
 }

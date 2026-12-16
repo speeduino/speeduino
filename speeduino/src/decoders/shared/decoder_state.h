@@ -54,6 +54,7 @@ namespace shared {
 #endif
         uint32_t roverMEMSTeethSeen = 0; // used for flywheel gap pattern matching
         bool validTrigger = false; ///> Is set true when the last trigger (Primary or secondary) was valid (ie passed filters)
+        bool toothAngleIsValid = false; ///> Whether or not the triggerToothAngle variable is currently accurate. Some patterns have times when the triggerToothAngle variable cannot be accurately set.ly set.
 
         /**
          * Sets the new filter time based on the current settings.

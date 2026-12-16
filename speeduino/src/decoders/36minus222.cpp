@@ -56,7 +56,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
            decoderState.toothCurrentCount++;
            decoderState.toothCurrentCount++; //Accurately reflect the actual tooth count, including the skipped ones
          }
-         decoderState.decoderStatus.toothAngleIsCorrect = false; //The tooth angle is double at this point
+         decoderState.toothAngleIsValid = false; //The tooth angle is double at this point
          decoderState.triggerFilterTime = 0; //This is used to prevent a condition where serious intermittent signals (Eg someone furiously plugging the sensor wire in and out) can leave the filter in an unrecoverable state
        }
      }
@@ -93,7 +93,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
        //Filter can only be recalculated for the regular teeth, not the missing one.
        decoderState.setFilter(decoderState.curGap, page4);
 
-       decoderState.decoderStatus.toothAngleIsCorrect = true;
+       decoderState.toothAngleIsValid = true;
        decoderState.toothSystemCount = 0;
      }
 
@@ -113,11 +113,11 @@ uint32_t getRevolutionTime(const statuses &current, const shared::state_t &decod
   uint32_t revolutionTime = 0;
   if( current.RPM < current.crankRPM)
   {
-    if( (page2.nCylinders == 4) && (decoderState.toothCurrentCount != 19) && (decoderState.toothCurrentCount != 16) && (decoderState.toothCurrentCount != 34) && (decoderState.decoderStatus.toothAngleIsCorrect) )
+    if( (page2.nCylinders == 4) && (decoderState.toothCurrentCount != 19) && (decoderState.toothCurrentCount != 16) && (decoderState.toothCurrentCount != 34) && (decoderState.toothAngleIsValid) )
     {
       revolutionTime = crankingGetRevolutionTime(current, decoderState, page4, 36, CRANK_SPEED);
     }
-    else if( (page2.nCylinders == 6) && (decoderState.toothCurrentCount != 9) && (decoderState.toothCurrentCount != 12) && (decoderState.toothCurrentCount != 33) && (decoderState.decoderStatus.toothAngleIsCorrect) )
+    else if( (page2.nCylinders == 6) && (decoderState.toothCurrentCount != 9) && (decoderState.toothCurrentCount != 12) && (decoderState.toothCurrentCount != 33) && (decoderState.toothAngleIsValid) )
     {
       revolutionTime = crankingGetRevolutionTime(current, decoderState, page4, 36, CRANK_SPEED);
     }

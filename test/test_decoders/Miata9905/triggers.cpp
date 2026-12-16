@@ -101,7 +101,7 @@ static void test_triggerPrimary_resyncCondition(void)
 
   decoderState.toothCurrentCount = 5;
   decoderState.toothLastToothTime = 10000;
-  decoderState.decoderStatus.toothAngleIsCorrect = true; // Assume angle is correct for primary trigger logic
+  decoderState.toothAngleIsValid = true; // Assume angle is correct for primary trigger logic
 
   const uint32_t nextToothTime = 10000 + 100;
 

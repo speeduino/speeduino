@@ -45,7 +45,7 @@ static void test_getRevolutionTime(void)
   // Not cranking: full revolution
   context.current.setRpm((context.current.crankRPM*2U)+111);
   context.decoderState.toothCurrentCount = 20;
-  context.decoderState.decoderStatus.toothAngleIsCorrect = true;
+  context.decoderState.toothAngleIsValid = true;
   TEST_ASSERT_EQUAL_UINT32(60000UL, context.getRevolutionTime());
 
   // Cranking: can't do a per tooth calculation after the missing tooth, so no change
@@ -53,11 +53,11 @@ static void test_getRevolutionTime(void)
   TEST_ASSERT_EQUAL_UINT32(12345UL, context.getRevolutionTime());
 
   context.decoderState.toothCurrentCount = 1;
-  context.decoderState.decoderStatus.toothAngleIsCorrect = false;
+  context.decoderState.toothAngleIsValid = false;
   TEST_ASSERT_EQUAL_UINT32(12345UL, context.getRevolutionTime());
 
   // Cranking: per tooth
-  context.decoderState.decoderStatus.toothAngleIsCorrect = true;
+  context.decoderState.toothAngleIsValid = true;
   TEST_ASSERT_EQUAL_UINT32(36000UL, context.getRevolutionTime());
 }
 
@@ -137,7 +137,7 @@ static void test_triggerPrimary_single_missing_tooth_detection(void)
   // Verify detection of single gap
   TEST_ASSERT_EQUAL(20, context.decoderState.toothCurrentCount); // Sync acquired state
   TEST_ASSERT_EQUAL(SyncStatus::Full, context.decoderState.decoderStatus.syncStatus);
-  TEST_ASSERT_FALSE(context.decoderState.decoderStatus.toothAngleIsCorrect); // Double tooth angle warning
+  TEST_ASSERT_FALSE(context.decoderState.toothAngleIsValid); // Double tooth angle warning
   TEST_ASSERT_EQUAL(0, context.decoderState.triggerFilterTime); // Filter disabled
 }
 
@@ -159,7 +159,7 @@ static void test_triggerPrimary_double_missing_tooth_detection(void)
   // Verify detection of double gap
   TEST_ASSERT_EQUAL(1, context.decoderState.toothCurrentCount); // Sync acquired state (reset)
   TEST_ASSERT_EQUAL(SyncStatus::Full, context.decoderState.decoderStatus.syncStatus);
-  TEST_ASSERT_FALSE(context.decoderState.decoderStatus.toothAngleIsCorrect); // Double tooth angle warning
+  TEST_ASSERT_FALSE(context.decoderState.toothAngleIsValid); // Double tooth angle warning
   TEST_ASSERT_EQUAL(0, context.decoderState.triggerFilterTime); // Filter disabled
 }
 

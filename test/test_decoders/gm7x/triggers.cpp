@@ -35,7 +35,7 @@ static void test_primary_counts_regular_tooth(void)
 
     TEST_ASSERT_EQUAL_UINT16(2, decoderState.toothCurrentCount);
     TEST_ASSERT_EQUAL_UINT32(100, decoderState.targetGap);
-    TEST_ASSERT_TRUE(decoderState.decoderStatus.toothAngleIsCorrect);
+    TEST_ASSERT_TRUE(decoderState.toothAngleIsValid);
     TEST_ASSERT_EQUAL_UINT32(1000, decoderState.toothLastMinusOneToothTime);
     TEST_ASSERT_EQUAL_UINT32(1300, decoderState.toothLastToothTime);
     TEST_ASSERT_EQUAL(SyncStatus::None, decoderState.decoderStatus.syncStatus);
@@ -59,7 +59,7 @@ static void test_primary_syncs_on_short_reference_gap(void)
     TEST_ASSERT_EQUAL_UINT32(200, decoderState.targetGap);
     TEST_ASSERT_EQUAL_UINT16(3, decoderState.toothCurrentCount);
     TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.decoderStatus.syncStatus);
-    TEST_ASSERT_FALSE(decoderState.decoderStatus.toothAngleIsCorrect);
+    TEST_ASSERT_FALSE(decoderState.toothAngleIsValid);
     TEST_ASSERT_EQUAL_UINT32(1, current.startRevolutions);
     TEST_ASSERT_EQUAL_UINT32(1500, decoderState.toothLastMinusOneToothTime);
     TEST_ASSERT_EQUAL_UINT32(1600, decoderState.toothLastToothTime);
@@ -77,14 +77,14 @@ static void test_primary_wraps_after_seventh_tooth(void)
     decoderState.toothCurrentCount = 7;
     decoderState.toothOneMinusOneTime = 200;
     decoderState.toothOneTime = 600;
-    decoderState.decoderStatus.toothAngleIsCorrect = false;
+    decoderState.toothAngleIsValid = false;
 
     decoders::gm7x::triggerPrimary(1400, current, decoderState, page2, page4);
 
     TEST_ASSERT_EQUAL_UINT16(1, decoderState.toothCurrentCount);
     TEST_ASSERT_EQUAL_UINT32(600, decoderState.toothOneMinusOneTime);
     TEST_ASSERT_EQUAL_UINT32(1400, decoderState.toothOneTime);
-    TEST_ASSERT_TRUE(decoderState.decoderStatus.toothAngleIsCorrect);
+    TEST_ASSERT_TRUE(decoderState.toothAngleIsValid);
     TEST_ASSERT_EQUAL_UINT32(1000, decoderState.toothLastMinusOneToothTime);
     TEST_ASSERT_EQUAL_UINT32(1400, decoderState.toothLastToothTime);
 }
