@@ -72,7 +72,6 @@ enum class SyncStatus : uint8_t {
 
 /** @brief Current decoder status */
 struct decoder_status_t {
-  bool toothAngleIsCorrect = false; ///> Whether or not the triggerToothAngle variable is currently accurate. Some patterns have times when the triggerToothAngle variable cannot be accurately set.ly set.
   SyncStatus syncStatus = SyncStatus::None; ///> Current sync status (none/partial/full)
 };
 

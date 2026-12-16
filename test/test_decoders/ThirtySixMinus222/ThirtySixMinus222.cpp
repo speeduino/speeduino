@@ -69,9 +69,9 @@ static void test_getRevolutionTime(void)
   for (auto toothCount: { 9, 12, 33, })
   {
     context.decoderState.toothCurrentCount = toothCount;
-    context.decoderState.decoderStatus.toothAngleIsCorrect = true;
+    context.decoderState.toothAngleIsValid = true;
     assert_crank_per_tooth(context);
-    context.decoderState.decoderStatus.toothAngleIsCorrect = false;
+    context.decoderState.toothAngleIsValid = false;
     assert_crank_uses_current_revolution_time(context);
   }
 
@@ -84,9 +84,9 @@ static void test_getRevolutionTime(void)
   for (auto toothCount: { 19, 16, 34, })
   {
     context.decoderState.toothCurrentCount = toothCount;
-    context.decoderState.decoderStatus.toothAngleIsCorrect = true;
+    context.decoderState.toothAngleIsValid = true;
     assert_crank_per_tooth(context);
-    context.decoderState.decoderStatus.toothAngleIsCorrect = false;
+    context.decoderState.toothAngleIsValid = false;
     assert_crank_uses_current_revolution_time(context);
   }
 
@@ -94,9 +94,9 @@ static void test_getRevolutionTime(void)
   for (auto toothCount: { 9, 12, 33, 19, 16, 34, })
   {
     context.decoderState.toothCurrentCount = toothCount;
-    context.decoderState.decoderStatus.toothAngleIsCorrect = true;
+    context.decoderState.toothAngleIsValid = true;
     assert_crank_uses_current_revolution_time(context);
-    context.decoderState.decoderStatus.toothAngleIsCorrect = false;
+    context.decoderState.toothAngleIsValid = false;
     assert_crank_uses_current_revolution_time(context);
   }
 }
@@ -194,7 +194,7 @@ static void test_triggerPrimary_sync_single_missing_tooth_h4(void)
   // Should enter the "missing tooth detected" state
   TEST_ASSERT_EQUAL(1, context.decoderState.toothSystemCount); // Set to 1
   TEST_ASSERT_EQUAL(20, context.decoderState.toothCurrentCount); // Incremented twice (17 -> 19)
-  TEST_ASSERT_FALSE(context.decoderState.decoderStatus.toothAngleIsCorrect); // Angle is double
+  TEST_ASSERT_FALSE(context.decoderState.toothAngleIsValid); // Angle is double
   TEST_ASSERT_EQUAL(0, context.decoderState.triggerFilterTime); // Filter reset
 }
 
@@ -215,7 +215,7 @@ static void test_triggerPrimary_sync_single_missing_tooth_continues(uint8_t cyli
   TEST_ASSERT_EQUAL(expectedCount, context.decoderState.toothCurrentCount); // Reset to 35
   TEST_ASSERT_EQUAL(SyncStatus::Full, context.decoderState.decoderStatus.syncStatus); // Full sync acquired
   TEST_ASSERT_EQUAL(0, context.decoderState.toothSystemCount); // Reset system count
-  TEST_ASSERT_TRUE(context.decoderState.decoderStatus.toothAngleIsCorrect);
+  TEST_ASSERT_TRUE(context.decoderState.toothAngleIsValid);
 }
 
 static void test_triggerPrimary_sync_single_missing_tooth_continues(void)

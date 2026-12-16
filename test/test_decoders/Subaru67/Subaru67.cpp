@@ -13,7 +13,7 @@ static void test_getCrankAngle(void)
     decoderState.triggerToothAngle = 90; // scale interval-based angle to make delta noticeable
     decoderState.toothCurrentCount = toothNum;
     decoderState.decoderStatus.syncStatus = SyncStatus::Full;
-    decoderState.decoderStatus.toothAngleIsCorrect = true;
+    decoderState.toothAngleIsValid = true;
     page4.triggerAngle = trigAngle;
   };
 

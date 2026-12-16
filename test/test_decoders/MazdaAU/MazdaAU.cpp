@@ -10,7 +10,7 @@ static void test_getCrankAngle(void)
   auto setup_case = [&](int toothNum, int trigAngle) {
     decoderState.toothLastToothTime = 2000;
     decoderState.toothCurrentCount = toothNum;
-    decoderState.decoderStatus.toothAngleIsCorrect = true;
+    decoderState.toothAngleIsValid = true;
     decoderState.decoderStatus.syncStatus = SyncStatus::Full;
     page4.triggerAngle = trigAngle;
     CRANK_ANGLE_MAX_IGN = CRANK_ANGLE_MAX_INJ = 720;

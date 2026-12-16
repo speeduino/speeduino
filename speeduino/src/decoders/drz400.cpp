@@ -11,8 +11,7 @@ shared::state_t __attribute__((optimize("Os"), noinline)) initialise(const confi
 {
   shared::state_t state = {};
 
-  state.decoderStatus.toothAngleIsCorrect = true; //This is always true for this pattern
-
+  state.toothAngleIsValid = true; //This is always true for this pattern
   state.triggerToothAngle = 360 / page4.triggerTeeth; //The number of degrees that passes from tooth to tooth
   if(page4.TrigSpeed == 1) { state.triggerToothAngle = 720 / page4.triggerTeeth; } //Account for cam speed
   state.toothCurrentCount = UINT8_MAX; //Default value

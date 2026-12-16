@@ -78,7 +78,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
         {
           isMissingTooth = true; //Missing tooth detected
           decoderState.triggerFilterTime = 0; //This is used to prevent a condition where serious intermittent signals (Eg someone furiously plugging the sensor wire in and out) can leave the filter in an unrecoverable state
-          decoderState.decoderStatus.toothAngleIsCorrect = false; //The tooth angle is double at this point
+          decoderState.toothAngleIsValid = false; //The tooth angle is double at this point
           
           // Figure out the polarity of the missing tooth by comparing how far ago the last tooth rose
           if ((decoderState.toothLastToothRisingTime - decoderState.toothLastToothTime) < (curTime - decoderState.toothLastToothRisingTime)) {
@@ -136,7 +136,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
       {
         //Regular (non-missing) tooth
         decoderState.setFilter(decoderState.curGap, page4);
-        decoderState.decoderStatus.toothAngleIsCorrect = true;
+        decoderState.toothAngleIsValid = true;
       }
     }
 
@@ -272,7 +272,7 @@ uint32_t getRevolutionTime(const statuses &current, const shared::state_t &decod
   uint32_t revolutionTime = 0;
   if( current.RPM < current.crankRPM)
   {
-    if (decoderState.decoderStatus.toothAngleIsCorrect) { revolutionTime = crankingGetRevolutionTime(current, decoderState, page4, 36, CRANK_SPEED); }
+    if (decoderState.toothAngleIsValid) { revolutionTime = crankingGetRevolutionTime(current, decoderState, page4, 36, CRANK_SPEED); }
     else { revolutionTime = shared::publishedRevolutionTime(current); } //Can't do per tooth calculation if we're at any of the missing teeth as it messes the calculation
   }
   else

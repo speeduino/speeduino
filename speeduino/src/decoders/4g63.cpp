@@ -15,7 +15,7 @@ shared::state_t __attribute__((optimize("Os"), noinline)) initialise(uint32_t cu
 {
   shared::state_t state;
 
-  state.decoderStatus.toothAngleIsCorrect = true;
+  state.toothAngleIsValid = true;
 
   state.triggerToothAngle = 180; //The number of degrees that passes from tooth to tooth (primary)
   state.toothCurrentCount = 99; //Fake tooth count represents no sync
@@ -355,7 +355,7 @@ int16_t getCrankAngle(uint32_t currMicros, const shared::state_t &decoderState, 
   int16_t crankAngle = 0;
   if(decoderState.decoderStatus.syncStatus==SyncStatus::Full)
   {
-    auto data = atomic_copy(decoderState.toothLastToothTime, decoderState.toothLastMinusOneToothTime, decoderState.revolutionOne, decoderState.toothCurrentCount, decoderState.triggerToothAngle, decoderState.decoderStatus.toothAngleIsCorrect);
+    auto data = atomic_copy(decoderState.toothLastToothTime, decoderState.toothLastMinusOneToothTime, decoderState.revolutionOne, decoderState.toothCurrentCount, decoderState.triggerToothAngle, decoderState.toothAngleIsValid);
     crankAngle = decoders::shared::lookup_crank_angle_calculator_tooth_interval_t(data).calculateCrankAngle(currMicros, decoderState.toothAngles, page4);
   }
   return decoders::shared::clampCrankAngle(crankAngle);

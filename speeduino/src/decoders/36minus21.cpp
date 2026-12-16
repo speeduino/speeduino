@@ -51,7 +51,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
         decoderState.decoderStatus.syncStatus = SyncStatus::Full;
       }
 
-      decoderState.decoderStatus.toothAngleIsCorrect = false; //The tooth angle is double at this point
+      decoderState.toothAngleIsValid = false; //The tooth angle is double at this point
       decoderState.triggerFilterTime = 0; //This is used to prevent a condition where serious intermittent signals (Eg someone furiously plugging the sensor wire in and out) can leave the filter in an unrecoverable state
     }
   }
@@ -70,7 +70,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
     //Filter can only be recalculated for the regular teeth, not the missing one.
     decoderState.setFilter(decoderState.curGap, page4);
 
-    decoderState.decoderStatus.toothAngleIsCorrect = true;
+    decoderState.toothAngleIsValid = true;
   }
 
   decoderState.toothLastMinusOneToothTime = decoderState.toothLastToothTime;
@@ -89,7 +89,7 @@ uint32_t getRevolutionTime(const statuses &current, const shared::state_t &decod
   uint32_t revolutionTime = 0;
   if( current.RPM < current.crankRPM)
   {
-    if( (decoderState.toothCurrentCount != 20) && (decoderState.decoderStatus.toothAngleIsCorrect) )
+    if( (decoderState.toothCurrentCount != 20) && (decoderState.toothAngleIsValid) )
     {
       revolutionTime = crankingGetRevolutionTime(current, decoderState, page4, 36, CRANK_SPEED);
     }

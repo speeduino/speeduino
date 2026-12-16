@@ -54,7 +54,7 @@ void __attribute__((optimize("Os"))) reset(statuses &current, shared::state_t &s
     state.toothOneTime = state.toothOneMinusOneTime = 0;
     state.revolutionOne = false;
     current.startRevolutions = 0;
-    state.decoderStatus.toothAngleIsCorrect = false;
+    state.toothAngleIsValid = false;
     state.MAX_STALL_TIME = OPTISPARK_MAX_GAP;
   }
 }
