@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdint.h>
+#include <type_traits>
 #include <avr-fast-shift.h>
 
 /** 
@@ -43,9 +44,34 @@ public:
   {
     return rshift<shift_>(lhs*fraction.numerator_);
   }
+  
+  // Only compiled if unsigned long is a distinct type from uint32_t
+  template <typename T = unsigned long>
+  friend typename std::enable_if<!std::is_same<T, uint32_t>::value, unsigned long>::type
+  operator*(unsigned long lhs, const FastFraction &fraction)
+  {
+    return static_cast<uint32_t>(lhs) * fraction;
+  }
+
   friend uint32_t operator*(const FastFraction &fraction, uint32_t rhs)
   {
     return rhs * fraction;
+  }
+  friend uint16_t operator*(uint16_t lhs, const FastFraction &fraction)
+  {
+    return (lhs*fraction.numerator_)>>shift_;
+  }
+  friend uint16_t operator*(const FastFraction &fraction, uint16_t lhs)
+  {
+    return lhs*fraction;
+  }
+  friend uint8_t operator*(uint8_t lhs, const FastFraction &fraction)
+  {
+    return (lhs*fraction.numerator_)>>shift_;
+  }
+  friend uint8_t operator*(const FastFraction &fraction, uint8_t lhs)
+  {
+    return lhs*fraction;
   }
   /// @}
 
