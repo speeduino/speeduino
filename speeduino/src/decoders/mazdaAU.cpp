@@ -61,7 +61,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t & decod
 
       //Whilst this is an uneven tooth pattern, if the specific angle between the last 2 teeth is specified, 1st deriv prediction can be used
       if( (decoderState.toothCurrentCount == 1) || (decoderState.toothCurrentCount == 3) ) { decoderState.triggerToothAngle = 72; decoderState.triggerFilterTime = decoderState.curGap; } //Trigger filter is set to whatever time it took to do 72 degrees (Next trigger is 108 degrees away)
-      else { decoderState.triggerToothAngle = 108; decoderState.triggerFilterTime =decoderState.curGap*THREE_EIGTHS; } //Trigger filter is set to (108*3)/8=40 degrees (Next trigger is 70 degrees away).
+      else { decoderState.triggerToothAngle = 108; decoderState.triggerFilterTime =decoderState.curGap*THREE_EIGHTHS; } //Trigger filter is set to (108*3)/8=40 degrees (Next trigger is 70 degrees away).
 
       decoderState.toothLastMinusOneToothTime = decoderState.toothLastToothTime;
       decoderState.toothLastToothTime = curTime;

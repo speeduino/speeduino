@@ -72,7 +72,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
       {
         //Lite filter
         if( (decoderState.toothCurrentCount == 1) || (decoderState.toothCurrentCount == 3) || (decoderState.toothCurrentCount == 5) || (decoderState.toothCurrentCount == 7) ) { decoderState.triggerToothAngle = 70; decoderState.triggerFilterTime = decoderState.curGap; } //Trigger filter is set to whatever time it took to do 70 degrees (Next trigger is 110 degrees away)
-        else { decoderState.triggerToothAngle = 110; decoderState.triggerFilterTime = decoderState.curGap*THREE_EIGTHS; } //Trigger filter is set to (110*3)/8=41.25=41 degrees (Next trigger is 70 degrees away).
+        else { decoderState.triggerToothAngle = 110; decoderState.triggerFilterTime = decoderState.curGap*THREE_EIGHTHS; } //Trigger filter is set to (110*3)/8=41.25=41 degrees (Next trigger is 70 degrees away).
       }
       else if(page4.triggerFilter == 2)
       {
@@ -83,7 +83,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
       else if (page4.triggerFilter == 3)
       {
         //Aggressive filter level
-        if( (decoderState.toothCurrentCount == 1) || (decoderState.toothCurrentCount == 3) || (decoderState.toothCurrentCount == 5) || (decoderState.toothCurrentCount == 7) ) { decoderState.triggerToothAngle = 70; decoderState.triggerFilterTime = decoderState.curGap * ELEVEN_EIGTHS; } //96.26 degrees with a target of 110
+        if( (decoderState.toothCurrentCount == 1) || (decoderState.toothCurrentCount == 3) || (decoderState.toothCurrentCount == 5) || (decoderState.toothCurrentCount == 7) ) { decoderState.triggerToothAngle = 70; decoderState.triggerFilterTime = decoderState.curGap * ELEVEN_EIGHTHS; } //96.26 degrees with a target of 110
         else { decoderState.triggerToothAngle = 110; decoderState.triggerFilterTime = decoderState.curGap*NINE_SIXTEENTHS; } //61.87 degrees with a target of 70 
       }
       else

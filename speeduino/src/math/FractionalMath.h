@@ -47,7 +47,7 @@ public:
   
   // Only compiled if unsigned long is a distinct type from uint32_t
   template <typename T = unsigned long>
-  friend typename std::enable_if<!std::is_same<T, uint32_t>::value, unsigned long>::type
+  friend std::enable_if_t<!std::is_same<T, uint32_t>::value, unsigned long>
   operator*(unsigned long lhs, const FastFraction &fraction)
   {
     return static_cast<uint32_t>(lhs) * fraction;
@@ -59,7 +59,7 @@ public:
   }
   friend uint16_t operator*(uint16_t lhs, const FastFraction &fraction)
   {
-    return (lhs*fraction.numerator_)>>shift_;
+    return rshift<shift_>((uint16_t)(lhs*fraction.numerator_));
   }
   friend uint16_t operator*(const FastFraction &fraction, uint16_t lhs)
   {
@@ -67,7 +67,7 @@ public:
   }
   friend uint8_t operator*(uint8_t lhs, const FastFraction &fraction)
   {
-    return (lhs*fraction.numerator_)>>shift_;
+    return rshift<shift_>((uint16_t)(lhs*fraction.numerator_));
   }
   friend uint8_t operator*(const FastFraction &fraction, uint8_t lhs)
   {
@@ -75,29 +75,32 @@ public:
   }
   /// @}
 
-// private:
+  /** @brief Multiply 2 fractions together, producing another fraction */
+  template <uint8_t D2>
+  friend constexpr auto operator*(const FastFraction &f1, const FastFraction<D2> &f2)
+  {
+    constexpr uint16_t newDenominator = static_cast<uint16_t>(denominator) * D2;
+    static_assert(newDenominator > 0 && newDenominator <= UINT8_MAX, "Limited to uint8_t");
+    const uint16_t newNumerator = static_cast<uint16_t>(f1.numerator_) * f2.numerator_;
+    return FastFraction<static_cast<uint8_t>(newDenominator)>(static_cast<uint8_t>(newNumerator));
+  }
+
   uint8_t numerator_;
 };
-
-template <uint8_t D1, uint8_t D2>
-constexpr auto operator*(const FastFraction<D1> &f1, const FastFraction<D2> &f2)
-{
-  return FastFraction<D1*D2>(f1.numerator_*f2.numerator_);
-}
 
 /** @brief Predefined fractions */  
 /// @{
 constexpr FastFraction<2> ONE_HALF(1);
 constexpr auto ONE_QUARTER = ONE_HALF*ONE_HALF;
-constexpr auto ONE_EIGTH = ONE_QUARTER*ONE_HALF;
-constexpr auto ONE_SIXTEENTH = ONE_EIGTH*ONE_HALF;
+constexpr auto ONE_EIGHTH = ONE_QUARTER*ONE_HALF;
+constexpr auto ONE_SIXTEENTH = ONE_EIGHTH*ONE_HALF;
 constexpr auto THREE_SIXTEENTHS = ONE_SIXTEENTH*FastFraction<1>(3);
 constexpr auto FIVE_SIXTEENTHS = ONE_SIXTEENTH*FastFraction<1>(5);
-constexpr auto THREE_EIGTHS = ONE_EIGTH*FastFraction<1>(3);
+constexpr auto THREE_EIGHTHS = ONE_EIGHTH*FastFraction<1>(3);
 constexpr auto THREE_QUARTERS = ONE_QUARTER*FastFraction<1>(3);
-constexpr auto FIVE_EIGTHS = ONE_EIGTH*FastFraction<1>(5);
-constexpr auto NINE_EIGTHS = ONE_EIGTH*FastFraction<1>(9);
-constexpr auto ELEVEN_EIGTHS = ONE_EIGTH*FastFraction<1>(11);
+constexpr auto FIVE_EIGHTHS = ONE_EIGHTH*FastFraction<1>(5);
+constexpr auto NINE_EIGHTHS = ONE_EIGHTH*FastFraction<1>(9);
+constexpr auto ELEVEN_EIGHTHS = ONE_EIGHTH*FastFraction<1>(11);
 constexpr auto NINE_SIXTEENTHS = ONE_SIXTEENTH*FastFraction<1>(9);
 constexpr auto FIVE_QUARTERS = ONE_QUARTER*FastFraction<1>(5);
 constexpr auto ONE_AND_HALF = ONE_HALF*FastFraction<1>(3);

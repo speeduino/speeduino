@@ -142,7 +142,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
           if(page2.nCylinders == 4)
           {
             decoderState.triggerToothAngle = 110;
-            decoderState.triggerFilterTime = decoderState.curGap*THREE_EIGTHS; //Trigger filter is set to (110*3)/8=41.25=41 degrees (Next trigger is 70 degrees away).
+            decoderState.triggerFilterTime = decoderState.curGap*THREE_EIGHTHS; //Trigger filter is set to (110*3)/8=41.25=41 degrees (Next trigger is 70 degrees away).
           }
           else
           {
@@ -188,7 +188,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
           decoderState.triggerToothAngle = 70; 
           if(page2.nCylinders == 4)
           { 
-            decoderState.triggerFilterTime = decoderState.curGap*ELEVEN_EIGTHS;//96.26 degrees with a target of 110
+            decoderState.triggerFilterTime = decoderState.curGap*ELEVEN_EIGHTHS;//96.26 degrees with a target of 110
           }
           else
           {

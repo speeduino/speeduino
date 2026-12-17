@@ -18,10 +18,10 @@ static void test_fraction(const FastFraction<denominator> &fraction)
 
   assert_fraction<denominator, uint16_t>(fraction, 1);
   assert_fraction<denominator, uint16_t>(fraction, UINT8_MAX);
-  assert_fraction<denominator, uint16_t>(fraction, UINT16_MAX/2U);
+  assert_fraction<denominator, uint16_t>(fraction, UINT16_MAX/fraction.numerator_);
 
   assert_fraction<denominator, uint8_t>(fraction, 1);
-  assert_fraction<denominator, uint8_t>(fraction, UINT8_MAX/2U);
+  assert_fraction<denominator, uint8_t>(fraction, UINT8_MAX/fraction.numerator_);
 }
 
 static void test_fractions(void)
@@ -30,7 +30,7 @@ static void test_fractions(void)
 
   test_fraction(ONE_QUARTER);
 
-  test_fraction(ONE_EIGTH);
+  test_fraction(ONE_EIGHTH);
 
   test_fraction(ONE_SIXTEENTH);  
 
@@ -38,17 +38,17 @@ static void test_fractions(void)
 
   test_fraction(FIVE_SIXTEENTHS);  
   
-  test_fraction(THREE_EIGTHS);
+  test_fraction(THREE_EIGHTHS);
   
   test_fraction(NINE_SIXTEENTHS);
   
-  test_fraction(FIVE_EIGTHS);
+  test_fraction(FIVE_EIGHTHS);
   
   test_fraction(THREE_QUARTERS);
   
-  test_fraction(NINE_EIGTHS);
+  test_fraction(NINE_EIGHTHS);
   
-  test_fraction(ELEVEN_EIGTHS);
+  test_fraction(ELEVEN_EIGHTHS);
   
   test_fraction(FIVE_QUARTERS);
   
