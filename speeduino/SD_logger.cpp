@@ -1,5 +1,6 @@
 #include "globals.h"
 #include "src/hal/board_definition.h"
+#include "src/comms/tsOutputChannels.h"
 
 #ifdef SD_LOGGING
 #include <SPI.h>
@@ -521,7 +522,7 @@ void writeSDLogEntry()
       for(byte x=0; x<SD_LOG_NUM_FIELDS; x++)
       {
         #if FPU_MAX_SIZE >= 32
-          float entryValue = getReadableFloatLogEntry(x);
+          float entryValue = getReadableFloatTSLogEntry(currentStatus, x);
           if(IS_INTEGER(entryValue)) 
           { 
             uint16_t entryValueInt = (uint16_t)entryValue;
@@ -530,7 +531,7 @@ void writeSDLogEntry()
           }
           else { rb.print(entryValue); }
         #else
-          rb.print(getReadableLogEntry(x));
+          rb.print(getMultiByteLogEntry(currentStatus, x));
         #endif
         if(x < (SD_LOG_NUM_FIELDS - 1)) { rb.print(","); }
       }

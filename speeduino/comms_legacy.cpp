@@ -29,6 +29,7 @@ A full copy of the license may be found in the projects root directory
 #include "table3d_visitor.h"
 #include "src/comms/write_utils.h"
 #include "src/comms/read_utils.h"
+#include "src/comms/tsOutputChannels.h"
 
 // This minimizes RAM usage at no performance cost
 #pragma GCC optimize ("Os") 
@@ -89,7 +90,7 @@ TESTABLE_STATIC void sendValuesLegacy(Stream &serial, const statuses &current)
   bytestosend -= writeLegacyU16(serial, current.RPM);
   bytestosend -= writeLegacyS16(serial, current.advance * INT16_C(10));
   bytestosend -= writeLegacyU8(serial, current.nSquirts);
-  bytestosend -= writeLegacyU8(serial, getTSLogEntry(current, 3));
+  bytestosend -= writeLegacyU8(serial, getPrimaryTSLogEntry(current, 3));
   bytestosend -= writeLegacyU8(serial, current.afrTarget);
   bytestosend -= writeLegacyU8(serial, current.afrTarget); // send twice so afrtgt1 == afrtgt2
   bytestosend -= writeLegacyU8(serial, 99); // send dummy data as we don't have wbo2_en1
@@ -224,7 +225,7 @@ TESTABLE_STATIC void legacySerialCommand(char cmd, Stream &serial)
       break;
 
     case 'A': // send x bytes of realtime values
-      sendValues(0, LOG_ENTRY_SIZE, 0x31, serial, serialStatusFlag);   //send values to serial0
+      sendValues(0, TS_PRIMARY_OUTPUT_CHANNELS, 0x31, serial, serialStatusFlag);   //send values to serial0
       firstCommsRequest = false;
       break;
 
@@ -771,7 +772,7 @@ void legacySerialHandler(byte cmd, Stream &targetPort, SerialStatus &targetStatu
 // LCOV_EXCL_START
 void sendValues(uint16_t offset, uint16_t packetLength, byte cmd, Stream &targetPort, SerialStatus &targetStatusFlag)
 {
-   sendValues(offset, packetLength, cmd, targetPort, targetStatusFlag, &getTSLogEntry); //Defaults to using the standard TS log function
+   sendValues(offset, packetLength, cmd, targetPort, targetStatusFlag, &getPrimaryTSLogEntry); //Defaults to using the standard TS log function
 }
 // LCOV_EXCL_STOP
 
@@ -785,7 +786,7 @@ void sendValues(uint16_t offset, uint16_t packetLength, byte cmd, Stream &target
  * @param logFunction - The function that should be called to retrieve the log value
  * E.g. tuning sw command 'A' (Send all values) will send data from field number 0, LOG_ENTRY_SIZE fields.
   */
-void sendValues(uint16_t offset, uint16_t packetLength, byte cmd, Stream &targetPort, SerialStatus &targetStatusFlag, uint8_t (*logFunction)(uint16_t))
+void sendValues(uint16_t offset, uint16_t packetLength, byte cmd, Stream &targetPort, SerialStatus &targetStatusFlag, pLogFunction_t logFunction)
 {  
   if (&targetPort == &secondarySerial)
   {
@@ -825,7 +826,7 @@ void sendValues(uint16_t offset, uint16_t packetLength, byte cmd, Stream &target
   {
     bool bufferFull = false;
 
-    (void)targetPort.write(logFunction(offset+x));
+    (void)targetPort.write(logFunction(currentStatus, (uint8_t)(offset+x)));
 
     if( (&targetPort == &Serial) ) 
     { 

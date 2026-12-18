@@ -31,6 +31,7 @@ A full copy of the license may be found in the projects root directory
 #include "src/controllers/reset/resetControl.h"
 #include "preprocessor.h"
 #include "src/comms/write_utils.h"
+#include "src/comms/tsOutputChannels.h"
 
 /** @defgroup group-serial-comms-impl Serial comms implementation
  * @{
@@ -330,7 +331,7 @@ static void loadPageValuesToBuffer(uint8_t pageNum, uint16_t offset, byte *buffe
  * This will "live" information from @ref currentStatus struct.
  * @param offset - Start field number
  * @param packetLength - Length of actual message (after possible ack/confirm headers)
- * E.g. tuning sw command 'A' (Send all values) will send data from field number 0, LOG_ENTRY_SIZE fields.
+ * E.g. tuning sw command 'A' (Send all values) will send data from field number 0, TS_PRIMARY_OUTPUT_CHANNELS fields.
  */
 static void generateLiveValues(uint16_t offset, uint16_t packetLength)
 {  
@@ -343,7 +344,7 @@ static void generateLiveValues(uint16_t offset, uint16_t packetLength)
   serialPayload[0] = SERIAL_RC_OK;
   for(uint16_t x=0; x<packetLength; x++)
   {
-    serialPayload[x+1U] = getTSLogEntry(offset+x); 
+    serialPayload[x+1U] = getPrimaryTSLogEntry(currentStatus, offset+x); 
   }
   // Reset any flags that are being used to trigger page refreshes
   currentStatus.vssUiRefresh = false;
@@ -578,7 +579,7 @@ void processSerialCommand(void)
   {
 
     case 'A': // send x bytes of realtime values in legacy support format
-      generateLiveValues(0, LOG_ENTRY_SIZE); 
+      generateLiveValues(0, TS_PRIMARY_OUTPUT_CHANNELS); 
       break;
 
     case 'b': // New EEPROM burn command to only burn a single page at a time 
@@ -785,7 +786,7 @@ void processSerialCommand(void)
           
           serialPayload[0] = SERIAL_RC_OK;
 
-          serialPayload[1] = getTSLogEntry(currentStatus, 120);
+          serialPayload[1] = getPrimaryTSLogEntry(currentStatus, 120);
           serialPayload[2] = 0; //Error code
  
           //Sector size = 512
