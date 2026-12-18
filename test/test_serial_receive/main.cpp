@@ -7,8 +7,8 @@
 #include "pages.h"
 #include "sensors.h"
 
-#if defined(NATIVE_BOARD)
-#include <vector>
+#include <array>
+#include <initializer_list>
 #include <FastCRC.h>
 
 extern uint32_t serialReceiveStartTime;
@@ -16,27 +16,51 @@ extern uint32_t serialReceiveStartTime;
 class packet_stream_t : public Stream
 {
 public:
-    std::vector<uint8_t> input;
-    std::vector<uint8_t> output;
+    // Largest test payload is one byte beyond the target's receive capacity.
+    std::array<uint8_t, TS_SERIAL_BUFFER_SIZE + 7U> input;
+    std::array<uint8_t, 16U> output;
+    size_t inputSize = 0;
+    size_t outputSize = 0;
     size_t cursor = 0;
     size_t received = 0;
     int available(void) override { return received - cursor; }
-    int availableForWrite(void) override { return 4096; }
+    int availableForWrite(void) override { return output.size() - outputSize; }
     int peek(void) override { return available() ? input[cursor] : -1; }
     int read(void) override { return available() ? input[cursor++] : -1; }
     void flush(void) override {}
-    size_t write(uint8_t value) override { output.push_back(value); return 1; }
-    void frame(std::vector<uint8_t> payload)
+    size_t write(uint8_t value) override
     {
-        input.clear(); output.clear(); cursor = 0;
-        input.push_back(payload.size() >> 8);
-        input.push_back(payload.size());
-        input.insert(input.end(), payload.begin(), payload.end());
+        if (outputSize >= output.size()) { return 0; }
+        output[outputSize++] = value;
+        return 1;
+    }
+    void frame(const uint8_t *payload, size_t payloadSize)
+    {
+        TEST_ASSERT_TRUE(payloadSize + 6U <= input.size());
+        outputSize = 0;
+        cursor = 0;
+        input[0] = payloadSize >> 8;
+        input[1] = payloadSize;
+        for (size_t i = 0; i < payloadSize; ++i) { input[i + 2U] = payload[i]; }
         FastCRC32 crc;
         uint8_t empty = 0;
-        uint32_t checksum = crc.crc32(payload.empty() ? &empty : payload.data(), payload.size());
-        for (int8_t shift = 24; shift >= 0; shift -= 8) { input.push_back(checksum >> shift); }
-        received = input.size();
+        uint32_t checksum = crc.crc32(payloadSize == 0 ? &empty : payload, payloadSize);
+        inputSize = payloadSize + 6U;
+        for (uint8_t i = 0; i < 4U; ++i)
+        {
+            input[payloadSize + 2U + i] = checksum >> (24U - 8U * i);
+        }
+        received = inputSize;
+    }
+    void frame(std::initializer_list<uint8_t> payload)
+    {
+        frame(payload.begin(), payload.size());
+    }
+    template<size_t N>
+    void frame(const std::array<uint8_t, N> &payload, size_t payloadSize = N)
+    {
+        TEST_ASSERT_TRUE(payloadSize <= N);
+        frame(payload.data(), payloadSize);
     }
     void pump(void)
     {
@@ -47,7 +71,7 @@ public:
     }
     void expect(uint8_t code)
     {
-        TEST_ASSERT_TRUE(output.size() >= 3);
+        TEST_ASSERT_TRUE(outputSize >= 3);
         TEST_ASSERT_EQUAL_UINT8(code, output[2]);
         TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
     }
@@ -62,24 +86,25 @@ static void test_empty_frame(void)
 static void test_capacity_boundary(void)
 {
     packet_stream_t port;
-    std::vector<uint8_t> payload(TS_SERIAL_BUFFER_SIZE, 0);
+    std::array<uint8_t, TS_SERIAL_BUFFER_SIZE + 1U> payload {};
     payload[0] = 'C';
-    port.frame(payload); port.pump(); port.expect(0);
-    payload.push_back(0);
+    port.frame(payload, TS_SERIAL_BUFFER_SIZE); port.pump(); port.expect(0);
     port.frame(payload); port.pump(); port.expect(0x84);
-    TEST_ASSERT_EQUAL_UINT(port.input.size(), port.cursor);
+    TEST_ASSERT_EQUAL_UINT(port.inputSize, port.cursor);
     port.frame({'C'}); port.pump(); port.expect(0);
 }
 
 static void test_fragmented_oversized_frame(void)
 {
     packet_stream_t port;
-    port.frame(std::vector<uint8_t>(TS_SERIAL_BUFFER_SIZE + 1, 0xFF));
+    std::array<uint8_t, TS_SERIAL_BUFFER_SIZE + 1U> payload;
+    payload.fill(0xFF);
+    port.frame(payload);
     port.received = 66;
     port.pump();
-    TEST_ASSERT_TRUE(port.output.empty());
+    TEST_ASSERT_TRUE(port.outputSize == 0);
     TEST_ASSERT_EQUAL(SERIAL_RECEIVE_INPROGRESS, serialStatusFlag);
-    port.received = port.input.size();
+    port.received = port.inputSize;
     port.pump(); port.expect(0x84);
     port.frame({'C'}); port.pump(); port.expect(0);
 }
@@ -89,7 +114,7 @@ static void test_bad_crc_does_not_write_and_recovers(void)
     packet_stream_t port;
     const uint8_t previous = getPageValue(veSetPage, 0);
     port.frame({'M', 0, veSetPage, 0, 0, 1, 0, static_cast<uint8_t>(previous ^ 0xFF)});
-    port.input.back() ^= 1U;
+    port.input[port.inputSize - 1U] ^= 1U;
     port.pump(); port.expect(0x82);
     TEST_ASSERT_EQUAL_UINT8(previous, getPageValue(veSetPage, 0));
     port.frame({'C'}); port.pump(); port.expect(0);
@@ -98,7 +123,9 @@ static void test_bad_crc_does_not_write_and_recovers(void)
 static void test_oversized_frame_timeout_recovers(void)
 {
     packet_stream_t port;
-    port.frame(std::vector<uint8_t>(TS_SERIAL_BUFFER_SIZE + 1, 0xFF));
+    std::array<uint8_t, TS_SERIAL_BUFFER_SIZE + 1U> payload;
+    payload.fill(0xFF);
+    port.frame(payload);
     port.received = 66;
     port.pump();
     TEST_ASSERT_EQUAL(SERIAL_RECEIVE_INPROGRESS, serialStatusFlag);
@@ -152,7 +179,8 @@ static void test_calibration_bounds(void)
 static void test_valid_first_calibration_chunk(void)
 {
     packet_stream_t port;
-    std::vector<uint8_t> payload(263, 0x55);
+    std::array<uint8_t, 263U> payload;
+    payload.fill(0x55);
     payload[0] = 't'; payload[1] = 0; payload[2] = 2;
     payload[3] = 0; payload[4] = 0; payload[5] = 1; payload[6] = 0;
     port.frame(payload); port.pump(); port.expect(0);
@@ -162,16 +190,9 @@ static void test_valid_first_calibration_chunk(void)
         TEST_ASSERT_EQUAL_UINT16(i * 32U, o2CalibrationTable.axis[i]);
     }
 }
-#else
-static void test_serial_receive_requires_native(void)
-{
-    TEST_IGNORE_MESSAGE("Packet buffers are host-only; firmware is built by the board matrix.");
-}
-#endif
 
 void runAllTests(void)
 {
-#if defined(NATIVE_BOARD)
     RUN_TEST_P(test_empty_frame);
     RUN_TEST_P(test_capacity_boundary);
     RUN_TEST_P(test_fragmented_oversized_frame);
@@ -181,8 +202,5 @@ void runAllTests(void)
     RUN_TEST_P(test_page_write_requires_received_bytes);
     RUN_TEST_P(test_calibration_bounds);
     RUN_TEST_P(test_valid_first_calibration_chunk);
-#else
-    RUN_TEST_P(test_serial_receive_requires_native);
-#endif
 }
 TEST_HARNESS(runAllTests)
