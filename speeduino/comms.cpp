@@ -144,10 +144,11 @@ void flushRXbuffer(void)
  * */
 static __attribute__((noinline)) uint32_t reverse_bytes(uint32_t i)
 {
-  return  ((i>>24) & 0xffU) | // move byte 3 to byte 0
-          ((i<<8 ) & 0xff0000U) | // move byte 1 to byte 2
-          ((i>>8 ) & 0xff00U) | // move byte 2 to byte 1
-          ((i<<24) & 0xff000000U);
+  // Mask first so the shift operands are promoted to unsigned long (at least 32 bits).
+  return  ((i & 0xff000000UL) >> 24U) |
+          ((i & 0x0000ff00UL) << 8U) |
+          ((i & 0x00ff0000UL) >> 8U) |
+          ((i & 0x000000ffUL) << 24U);
 }
 
 // ====================================== Blocking IO Support ================================
@@ -157,11 +158,13 @@ void writeByteReliableBlocking(Stream &serial, byte value)
   // Some platforms (I'm looking at you Teensy 3.5) do not mimic the Arduino 1.0
   // contract which synchronously blocks. 
   // https://github.com/PaulStoffregen/cores/blob/master/teensy3/usb_primarySerial.c#L215
-  // LCOV_EXCL_BR_START
-  // Impossible to test?
-  while (!serial.availableForWrite()) { /* Wait for the buffer to free up space */ }
-  // LCOV_EXCL_BR_STOP
-  serial.write(value);
+  do
+  {
+    // LCOV_EXCL_BR_START
+    // Hardware backpressure is outside the framed-stream tests.
+    while (!serial.availableForWrite()) { /* Wait for the buffer to free up space */ }
+    // LCOV_EXCL_BR_STOP
+  } while (serial.write(value) != 1U);
 }
 
 // ====================================== Multibyte Primitive Type IO Support =============================

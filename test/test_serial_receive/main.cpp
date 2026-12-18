@@ -12,6 +12,7 @@
 #include <FastCRC.h>
 
 extern uint32_t serialReceiveStartTime;
+extern void writeByteReliableBlocking(Stream &serial, byte value);
 
 class packet_stream_t : public Stream
 {
@@ -23,6 +24,7 @@ public:
     size_t outputSize = 0;
     size_t cursor = 0;
     size_t received = 0;
+    uint8_t rejectedWrites = 0;
     int available(void) override { return received - cursor; }
     int availableForWrite(void) override { return output.size() - outputSize; }
     int peek(void) override { return available() ? input[cursor] : -1; }
@@ -30,6 +32,11 @@ public:
     void flush(void) override {}
     size_t write(uint8_t value) override
     {
+        if (rejectedWrites != 0U)
+        {
+            --rejectedWrites;
+            return 0;
+        }
         if (outputSize >= output.size()) { return 0; }
         output[outputSize++] = value;
         return 1;
@@ -76,6 +83,16 @@ public:
         TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
     }
 };
+
+static void test_reliable_write_retries(void)
+{
+    packet_stream_t port;
+    port.rejectedWrites = 1U;
+    writeByteReliableBlocking(port, 0x5A);
+    TEST_ASSERT_EQUAL_UINT(1U, port.outputSize);
+    TEST_ASSERT_EQUAL_UINT8(0x5A, port.output[0]);
+    TEST_ASSERT_EQUAL_UINT8(0U, port.rejectedWrites);
+}
 
 static void test_empty_frame(void)
 {
@@ -193,6 +210,7 @@ static void test_valid_first_calibration_chunk(void)
 
 void runAllTests(void)
 {
+    RUN_TEST_P(test_reliable_write_retries);
     RUN_TEST_P(test_empty_frame);
     RUN_TEST_P(test_capacity_boundary);
     RUN_TEST_P(test_fragmented_oversized_frame);
