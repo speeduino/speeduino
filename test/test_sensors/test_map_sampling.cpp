@@ -17,14 +17,7 @@ static void test_instantaneous(void) {
 extern bool cycleAverageMAPReading(const statuses &current, const config2 &page2, map_cycle_average_t &cycle_average, map_adc_readings_t &sensorReadings);
 extern bool canUseCycleAverage(const statuses &current, const config2 &page2);
 
-static decoder_status_t decoderStatus;
-static decoder_status_t getDecoderStatus(void) noexcept
-{
-    return decoderStatus;
-}
-
 static void enable_cycle_average(statuses &current, config2 &page2) {
-  current.decoder = decoder_builder_t().setGetStatus(getDecoderStatus).build();
   current.setRpm( 4300U);
   page2.mapSwitchPoint = 15; 
   current.startRevolutions = 55;
@@ -59,11 +52,6 @@ struct cycleAverageMAPReading_test_data {
   config2 page2 = {};
   map_cycle_average_t cycle_average = {};
   map_adc_readings_t sensorReadings = {};
-
-  cycleAverageMAPReading_test_data(void)
-  {
-    current.decoder = decoder_builder_t().setGetStatus(getDecoderStatus).build();
-  }
 };
 
 static void setup_cycle_average(cycleAverageMAPReading_test_data &test_data) {
@@ -161,11 +149,6 @@ struct cycleMinmumMAPReading_test_data {
   config2 page2 = {};
   map_cycle_min_t cycle_min = {};
   map_adc_readings_t sensorReadings = {};
-
-  cycleMinmumMAPReading_test_data(void)
-  {
-    current.decoder = decoder_builder_t().setGetStatus(getDecoderStatus).build();
-  }  
 };
 
 static void setup_cycle_minimum(cycleMinmumMAPReading_test_data &test_data) {
@@ -234,11 +217,6 @@ struct eventAverageMAPReading_test_data {
   config2 page2 = {};
   map_event_average_t event_average = {};
   map_adc_readings_t sensorReadings = {};
-
-  eventAverageMAPReading_test_data(void)
-  {
-    current.decoder = decoder_builder_t().setGetStatus(getDecoderStatus).build();
-  }
 };
 
 static eventAverageMAPReading_test_data setup_event_average(void) {
@@ -385,7 +363,6 @@ extern bool applyMapAlgorithm(const config2 &page2,
 static void test_applyMapAlgorithm_instantaneous(void) {
   config2 page2 = {};
   statuses current = {};
-  current.decoder = decoder_builder_t().setGetStatus(getDecoderStatus).build();
   map_algorithm_t alg = {};
   page2.mapSample = MAPSamplingInstantaneous;
 
@@ -395,7 +372,6 @@ static void test_applyMapAlgorithm_instantaneous(void) {
 static void test_applyMapAlgorithm_cycleAverage_fallback_instantaneous(void) {
   config2 page2 = {};
   statuses current = {};
-  current.decoder = decoder_builder_t().setGetStatus(getDecoderStatus).build();
   map_algorithm_t alg = {};
   page2.mapSample = MAPSamplingCycleAverage;
   page2.mapSwitchPoint = 15;
@@ -413,7 +389,6 @@ static void test_applyMapAlgorithm_cycleAverage_fallback_instantaneous(void) {
 static void test_applyMapAlgorithm_cycleAverage_accumulate(void) {
   config2 page2 = {};
   statuses current = {};
-  current.decoder = decoder_builder_t().setGetStatus(getDecoderStatus).build();
   map_algorithm_t alg = {};
   page2.mapSample = MAPSamplingCycleAverage;
   page2.mapSwitchPoint = 15;
@@ -433,7 +408,6 @@ static void test_applyMapAlgorithm_cycleAverage_accumulate(void) {
 static void test_applyMapAlgorithm_cycleMinimum_endCycle_true(void) {
   config2 page2 = {};
   statuses current = {};
-  current.decoder = decoder_builder_t().setGetStatus(getDecoderStatus).build();
   map_algorithm_t alg = {};
   page2.mapSample = MAPSamplingCycleMinimum;
   page2.mapSwitchPoint = 15;
@@ -450,7 +424,6 @@ static void test_applyMapAlgorithm_cycleMinimum_endCycle_true(void) {
 static void test_applyMapAlgorithm_eventAverage_accumulate(void) {
   config2 page2 = {};
   statuses current = {};
-  current.decoder = decoder_builder_t().setGetStatus(getDecoderStatus).build();
   map_algorithm_t alg = {};
   page2.mapSample = MAPSamplingIgnitionEventAverage;
   page2.mapSwitchPoint = 15;
@@ -491,7 +464,6 @@ static void test_setMAPValuesFromReadings_no_emap(void) {
   map_adc_readings_t readings = {};
   config2 page2 = {};
   statuses current = {};
-  current.decoder = decoder_builder_t().setGetStatus(getDecoderStatus).build();
 
   // map range 0..100, using mid-scale ADC -> expect ~50
   page2.mapMin = 0;
@@ -510,7 +482,6 @@ static void test_setMAPValuesFromReadings_with_emap(void) {
   map_adc_readings_t readings = {};
   config2 page2 = {};
   statuses current = {};
-  current.decoder = decoder_builder_t().setGetStatus(getDecoderStatus).build();
 
   // MAP: 0..100 => 512 -> 50
   page2.mapMin = 0;

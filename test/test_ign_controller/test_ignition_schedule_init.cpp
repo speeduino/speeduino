@@ -1,7 +1,6 @@
 #include "../test_utils.h"
 #include "../channel_test_helpers.h"
 #include "scheduler_ignition_controller.h"
-#include "../fake_decoder_status.h"
 #include "test_context.h"
 #include "scheduledIO_ign.h"
 
@@ -398,12 +397,6 @@ struct partial_sync_context_t
   statuses current = {};
   config2 page2 = {};
   config4 page4 = {};
-
-  partial_sync_context_t(void)
-  {
-    current.decoder = decoder_builder_t().setGetStatus(getFakeDecoderStatus).build();
-  }
-
 };
 
 static partial_sync_context_t setupPartialSyncTest(uint8_t cylinders)
@@ -417,7 +410,6 @@ static partial_sync_context_t setupPartialSyncTest(uint8_t cylinders)
   context.page2 = initContext.page2;
   context.page4 = initContext.page4;
   context.current = initContext.current;
-  context.current.decoder = decoder_builder_t(context.current.decoder).setGetStatus(getFakeDecoderStatus).build();
   return context;
 }
 

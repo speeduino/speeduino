@@ -1,7 +1,6 @@
 #pragma once
 #include "scheduler_ignition_controller.h"
 #include "src/pins/pinNumbers_t.h"
-#include "../fake_decoder_status.h"
 #include "crankMaths.h"
 #include "decoder_builder.h"
 #include "src/pins/pinMapping.h"
@@ -24,7 +23,6 @@ struct test_context_t
         current.maxIgnOutputs = 4U;
         current.dwell = 3000U; // 3ms dwell
         current.advance = 15U;  // 15 degrees advance
-        current.decoder = decoder_builder_t().setGetStatus(getFakeDecoderStatus).build();
         setAngleConverterRevolutionTime(UDIV_ROUND_CLOSEST(60UL*1000000UL, 4000, uint32_t));
     }
 

@@ -70,10 +70,6 @@ enum class SyncStatus : uint8_t {
   Full,
 }; 
 
-/** @brief Current decoder status */
-struct decoder_status_t {
-};
-
 struct decoder_features_t {
   bool supportsSequential : 1; ///> Whether or not the decoder supports sequential operation
   bool hasFixedCrankingTiming : 1; ///> Whether or not the decoder supports fixed cranking timing
@@ -146,15 +142,6 @@ struct decoder_t
   using engine_running_t = bool(*)(uint32_t);
   engine_running_t isEngineRunning;
   /// @}
-
-  /// @{
-  /** @brief The function to get the current decoder status. */
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wnoexcept-type"  
-  using status_fun_t = decoder_status_t(*)(void)noexcept;
-#pragma GCC diagnostic pop
-  status_fun_t getStatus;
-  /// @}  
 
   /// @{
   /** @brief The function to get the current decoder feature set. */

@@ -10,7 +10,6 @@ struct ComputePulseWidthsContext {
   config6 page6 = {};
   config10 page10 = {};
   statuses current = {};
-  decoder_status_t decoderStatus = {};
 };
 
 static inline ComputePulseWidthsContext getBasicPwContext(void) {

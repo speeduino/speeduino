@@ -60,9 +60,6 @@ static void assert_decoder(const decoder_t &decoder)
     TEST_ASSERT_NOT_EQUAL_MESSAGE(decoder.isEngineRunning, defaultDecoder.isEngineRunning, "isEngineRunning");
 
     // Mandatory
-    TEST_ASSERT_NOT_EQUAL_MESSAGE(decoder.getStatus, defaultDecoder.getStatus, "getStatus");
-
-    // Mandatory
     TEST_ASSERT_NOT_EQUAL_MESSAGE(decoder.getFeatures, defaultDecoder.getFeatures, "getFeatures");
 }
 

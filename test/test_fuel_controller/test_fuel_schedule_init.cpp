@@ -1,7 +1,6 @@
 #include <unity.h>
 #include "../test_utils.h"
 #include "../channel_test_helpers.h"
-#include "../fake_decoder_status.h"
 #include "decoder_builder.h"
 #include "scheduler_fuel_controller.h"
 #include "src/pins/pinNumbers_t.h"
@@ -1459,7 +1458,6 @@ static init_context_t setupPartialSyncTest(uint8_t cylinders)
   init_context_t context;
   context.setup_4stroke(cylinders);
   context.page2.injLayout = INJ_SEQUENTIAL;
-  context.current.decoder = decoder_builder_t().setGetStatus(getFakeDecoderStatus).build();
     
   context.initialise();
 
@@ -1563,11 +1561,11 @@ static void test_partial_sync_6_cylinder(void)
   // Confirm initial state
   assert_6channel_0stage_over720(__LINE__, context);
 
-  current.syncStatus = SyncStatus::Partial;
+  context.current.syncStatus = SyncStatus::Partial;
   context.matchFuelSchedulersToSyncState();
   assert_3channel_0stage_over360(__LINE__, context, {0,120,240,0,0,0,0,0});
 
-  current.syncStatus = SyncStatus::Full;
+  context.current.syncStatus = SyncStatus::Full;
   context.matchFuelSchedulersToSyncState();
   assert_6channel_0stage_over720(__LINE__, context);
 #else
@@ -1584,12 +1582,12 @@ static void test_partial_sync_8_cylinder(void)
   // Confirm initial state
   assert_8channel_0stage_over720(__LINE__, context);
 
-  current.syncStatus = SyncStatus::Partial;
+  context.current.syncStatus = SyncStatus::Partial;
   context.matchFuelSchedulersToSyncState();
   assert_4channel_0stage_over360(__LINE__, context);
   TEST_ASSERT_EQUAL(INJ_SEMISEQUENTIAL, context.current.injLayout);
 
-  current.syncStatus = SyncStatus::Full;
+  context.current.syncStatus = SyncStatus::Full;
   context.matchFuelSchedulersToSyncState();
   assert_8channel_0stage_over720(__LINE__, context);
   // Deliberate repeat

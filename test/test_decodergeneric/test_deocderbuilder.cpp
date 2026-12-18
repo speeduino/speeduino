@@ -14,7 +14,6 @@ static void assert_decoder_builder(const decoder_builder_t& builder)
     TEST_ASSERT_NOT_NULL(decoder.pGetCrankAngle);
     TEST_ASSERT_NOT_NULL(decoder.setEndTeeth);
     TEST_ASSERT_NOT_NULL(decoder.reset);
-    TEST_ASSERT_NOT_NULL(decoder.getStatus);
     TEST_ASSERT_NOT_NULL(decoder.getFeatures);
 
     // Test these functions can be called without crashing
@@ -25,7 +24,6 @@ static void assert_decoder_builder(const decoder_builder_t& builder)
     decoder.getCrankAngle();
     decoder.setEndTeeth();
     decoder.reset();
-    decoder.getStatus();
     decoder.getFeatures();
 }
 
@@ -170,23 +168,6 @@ static void test_setIsEngineRunning(void)
     assert_decoder_builder( builder );
 }
 
-// static decoder_status_t fakeGetStatus(void) noexcept
-// {
-//     return decoder_status_t{ .syncStatus = SyncStatus::Full };
-// }
-
-static void test_setGetStatus(void)
-{
-    // auto builder = decoder_builder_t().setGetStatus( fakeGetStatus );
-
-    // TEST_ASSERT_EQUAL( SyncStatus::Full, builder.build().getStatus().syncStatus );
-
-    // assert_decoder_builder( builder );
-
-    // builder.setGetStatus( nullptr );
-    // assert_decoder_builder( builder );
-}
-
 static decoder_features_t fakeGetFeatures(void)
 {
     static decoder_features_t features;
@@ -218,7 +199,6 @@ void testDecoderBuilder(void)
     RUN_TEST_P( test_setSetEndTeeth );
     RUN_TEST_P( test_setReset );
     RUN_TEST_P( test_setIsEngineRunning );
-    RUN_TEST_P( test_setGetStatus );
     RUN_TEST_P( test_setGetFeatures );
   }
 }
