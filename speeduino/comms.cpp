@@ -207,11 +207,10 @@ static __attribute__((noinline)) TIntegral readSerialIntegralTimeout(void)
 */
 static uint32_t serialWrite(Stream &serial, uint32_t value)
 {
-  const unsigned long wireValue = value;
-  writeByteReliableBlocking(serial, (wireValue >> 24U) & 255UL);
-  writeByteReliableBlocking(serial, (wireValue >> 16U) & 255UL);
-  writeByteReliableBlocking(serial, (wireValue >> 8U) & 255UL);
-  writeByteReliableBlocking(serial, wireValue & 255UL);
+  writeByteReliableBlocking(serial, (value & 0xff000000UL) >> 24U);
+  writeByteReliableBlocking(serial, (value & 0x00ff0000UL) >> 16U);
+  writeByteReliableBlocking(serial, (value & 0x0000ff00UL) >> 8U);
+  writeByteReliableBlocking(serial, value & 0x000000ffUL);
   // Callers use the returned byte-swapped value when accumulating the wire CRC.
   return reverse_bytes(value);
 }
