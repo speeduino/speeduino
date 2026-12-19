@@ -15,9 +15,6 @@ shared::state_t __attribute__((optimize("Os"), noinline)) initialise(void)
   state.triggerToothAngle = 108; //The number of degrees that passes from tooth to tooth (primary). This is the maximum gap
   state.toothCurrentCount = 99; //Fake tooth count represents no sync
 
-  state.decoderFeatures.supportsSequential = true;
-  state.decoderFeatures.hasFixedCrankingTiming = true;
-
   state.toothAngles[0] = 348; //tooth #1
   state.toothAngles[1] = 96; //tooth #2
   state.toothAngles[2] = 168; //tooth #3

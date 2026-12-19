@@ -16,8 +16,6 @@ shared::state_t __attribute__((optimize("Os"), noinline)) initialise(uint32_t cu
 
   state.triggerToothAngle = 90; //The number of degrees that passes from tooth to tooth (primary)
   state.toothCurrentCount = 99; //Fake tooth count represents no sync
-  state.decoderFeatures.supportsSequential = true;
-  state.decoderFeatures.supportsPerToothIgnition = true;
   state.triggerActualTeeth = 8;
 
   if(current.initialisationComplete == false) { state.toothLastToothTime = curMicros; } //Set a startup value here to avoid filter errors when starting. This MUST have the initial check to prevent the fuel pump just staying on all the time
@@ -34,7 +32,6 @@ shared::state_t __attribute__((optimize("Os"), noinline)) initialise(uint32_t cu
 
   state.MAX_STALL_TIME = ((MICROS_PER_DEG_1_RPM/50U) * state.triggerToothAngle); //Minimum 50rpm. (3333uS is the time per degree at 50rpm)
   state.triggerFilterTime = 1500; //10000 rpm, assuming we're triggering on both edges off the crank tooth.
-  state.decoderFeatures.hasFixedCrankingTiming = true;
   state.decoderStatus.toothAngleIsCorrect = true;
 
   return state;

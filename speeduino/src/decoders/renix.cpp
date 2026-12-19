@@ -27,7 +27,6 @@ shared::state_t __attribute__((optimize("Os"), noinline)) initialise(const confi
     state.triggerFilterTime = (MICROS_PER_SEC / (MAX_RPM / 60U * 66U)); //Trigger filter time is the shortest possible time (in uS) that there can be between crank teeth (ie at max RPM). Any pulses that occur faster than this time will be discarded as noise
   }
   state.MAX_STALL_TIME = ((MICROS_PER_DEG_1_RPM/50U) * state.triggerToothAngle); //Minimum 50rpm. (3333uS is the time per degree at 50rpm). Largest gap between teeth is 90 or 60 degrees depending on decoder.
-  state.decoderFeatures.supportsPerToothIgnition = true;
 
   state.toothSystemCount = 1;
   state.toothCurrentCount = 1;

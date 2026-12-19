@@ -34,7 +34,6 @@ void __attribute__((optimize("Os"))) initialise(shared::state_t &state)
   state.toothAngles[13] = 670;
   state.toothAngles[14] = 716;
   state.toothAngles[15] = 720;
-  state.decoderFeatures.supportsSequential = true;
 }
 
 // curGap, curGap2 and curGap3 hold the last three intervals, newest first.

@@ -508,25 +508,25 @@ void testGetEntry(void)
 {
   SET_UNITY_FILENAME()
   {
-    RUN_TEST(test_is2ByteEntry_known_2byte_keys);
-    RUN_TEST(test_is2ByteEntry_exhaustive_complement);
-    RUN_TEST(test_is2ByteEntry_edges);
+    RUN_TEST_P(test_is2ByteEntry_known_2byte_keys);
+    RUN_TEST_P(test_is2ByteEntry_exhaustive_complement);
+    RUN_TEST_P(test_is2ByteEntry_edges);
 
-    RUN_TEST(test_getTSLogEntry_sweep_all_indices);
-    RUN_TEST(test_getTSLogEntry_secl_byte0);
-    RUN_TEST(test_getTSLogEntry_rpm_split_into_low_and_high);
-    RUN_TEST(test_getTSLogEntry_engine_status_byte2_running);
+    RUN_TEST_P(test_getTSLogEntry_sweep_all_indices);
+    RUN_TEST_P(test_getTSLogEntry_secl_byte0);
+    RUN_TEST_P(test_getTSLogEntry_rpm_split_into_low_and_high);
+    RUN_TEST_P(test_getTSLogEntry_engine_status_byte2_running);
 
-    RUN_TEST(test_getReadableLogEntry_sweep_all_indices);
-    RUN_TEST(test_getReadableLogEntry_rpm_returns_full_value);
+    RUN_TEST_P(test_getReadableLogEntry_sweep_all_indices);
+    RUN_TEST_P(test_getReadableLogEntry_rpm_returns_full_value);
 
 #if defined(FPU_MAX_SIZE) && FPU_MAX_SIZE >= 32
-    RUN_TEST(test_getReadableFloatLogEntry_sweep);
-    RUN_TEST(test_getReadableFloatLogEntry_battery_voltage);
-    RUN_TEST(test_getReadableFloatLogEntry_falls_back_to_int);
+    RUN_TEST_P(test_getReadableFloatLogEntry_sweep);
+    RUN_TEST_P(test_getReadableFloatLogEntry_battery_voltage);
+    RUN_TEST_P(test_getReadableFloatLogEntry_falls_back_to_int);
 #endif
 
-    RUN_TEST(test_getLegacySecondarySerialLogEntry_sweep);
-    RUN_TEST(test_getLegacySecondarySerialLogEntry_secl_byte0);
+    RUN_TEST_P(test_getLegacySecondarySerialLogEntry_sweep);
+    RUN_TEST_P(test_getLegacySecondarySerialLogEntry_secl_byte0);
   }
 }

@@ -11,8 +11,6 @@ namespace ngc {
 shared::state_t __attribute__((optimize("Os"), noinline)) initialise(const config2 &page2, config4 &page4)
 {
   shared::state_t state = {};
-  state.decoderFeatures.supportsSequential = true;
-  state.decoderFeatures.supportsPerToothIgnition = true;
 
   //Primary trigger
   page4.triggerTeeth = 36; //The number of teeth on the wheel incl missing teeth.

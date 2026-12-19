@@ -14,7 +14,6 @@ shared::state_t __attribute__((optimize("Os"), noinline)) initialise(const confi
   state.triggerToothAngle = 720 / state.triggerActualTeeth; //The number of degrees that passes from tooth to tooth
   state.triggerFilterTime = MICROS_PER_MIN / MAX_RPM / page2.nCylinders; // Minimum time required between teeth
   state.triggerFilterTime = state.triggerFilterTime / 2; //Safety margin
-  state.decoderFeatures.supportsSequential = true;
 
   state.MAX_STALL_TIME = ((MICROS_PER_DEG_1_RPM/90U) * state.triggerToothAngle)*4U;//Minimum 90rpm. (1851uS is the time per degree at 90rpm). This uses 90rpm rather than 50rpm due to the potentially very high stall time on a 4 cylinder if we wait that long.
 
