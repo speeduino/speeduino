@@ -12,11 +12,6 @@ extern bool isAnyIgnScheduleRunning(void);
 extern void resetIgnitionSchedulers(void);
 extern void setCallbacks(uint8_t sparkMode, uint8_t numCylinders, uint8_t rotaryMode);
 
-static decoder_features_t fakeDecoderFeatures = {};
-static decoder_features_t fakeGetFeatures(void) noexcept
-{
-    return fakeDecoderFeatures;
-}
 static void test_validateSparkMode(void)
 {
     config2 page2 = {};
@@ -280,8 +275,7 @@ static void test_setIgnitionChannels_fixed_cranking_override(void)
     CRANK_ANGLE_MAX_IGN = 720U;
     setup_ignition_channel_angles();
     context.current.crankRPM = 400;
-    context.current.decoder.getFeatures = fakeGetFeatures;
-    fakeDecoderFeatures.hasFixedCrankingTiming = false;
+    context.current.decoder.features_.hasFixedCrankingTiming = false;
     context.page4.ignCranklock = true;
     context.current.rotationStatus = EngineRotationStatus::Cranking;
     context.current.schedulerCutState.ignitionChannels = 0b11111111;
@@ -303,7 +297,7 @@ static void test_setIgnitionChannels_fixed_cranking_override(void)
     RUNIF_IGNCHANNEL8( { originalAngles[7] = ignitionSchedule8.chargeAngle; originalDurations[7] = ignitionSchedule8._duration; }, {});
 
     context.current.setRpm(context.current.crankRPM-10);
-    fakeDecoderFeatures.hasFixedCrankingTiming = true;
+    context.current.decoder.features_.hasFixedCrankingTiming = true;
     TEST_ASSERT_TRUE(context.current.isFixedCrankingIgnitionTimingActive(context.page4));
     resetIgnitionSchedulers();
     context.calculateIgnitionAngles();

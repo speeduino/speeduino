@@ -165,13 +165,8 @@ struct decoder_t
   status_fun_t getStatus;
   /// @}  
 
-  /** @brief The function to get the current decoder feature set. */
-  using feature_fun_t = decoder_features_t(*)(void);
-  feature_fun_t getFeatures;
-  /// @}  
-  
   /** @brief Get the current decoder feature set. */
-  decoder_features_t getFeatures2(void) const { return features_; }
+  decoder_features_t getFeatures(void) const { return features_; }
 
 #if !defined(UNIT_TEST)
 private:

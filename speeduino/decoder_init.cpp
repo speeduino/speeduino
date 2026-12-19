@@ -140,7 +140,7 @@ decoder_t buildDecoder(uint8_t decoderIndex)
   pinNumbers.pinTrigger3 = decoder.tertiary.attach(pinNumbers.pinTrigger3);
 
   // Turn off per tooth ignition if the decoder doesn't support it
-  configPage2.perToothIgn = configPage2.perToothIgn && decoder.getFeatures2().supportsPerToothIgnition;
+  configPage2.perToothIgn = configPage2.perToothIgn && decoder.getFeatures().supportsPerToothIgnition;
 
   return decoder;
 }

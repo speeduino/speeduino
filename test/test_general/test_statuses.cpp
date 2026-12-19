@@ -3,19 +3,12 @@
 #include "config_pages.h"
 #include "crankMaths.h"
 
-static decoder_features_t fakeDecoderFeatures = {};
-static decoder_features_t fakeGetFeatures(void) noexcept
-{
-    return fakeDecoderFeatures;
-}
-
 static void test_isFixedCrankingIgnitionTimingActive(void)
 {
     statuses subject = {};
     config4 page4 = {};
 
-    subject.decoder.getFeatures = fakeGetFeatures;
-    fakeDecoderFeatures.hasFixedCrankingTiming = false;
+    subject.decoder.features_.hasFixedCrankingTiming = false;
 
     page4.ignCranklock = false;
     TEST_ASSERT_FALSE(subject.isFixedCrankingIgnitionTimingActive(page4));
@@ -31,7 +24,7 @@ static void test_isFixedCrankingIgnitionTimingActive(void)
     subject.rotationStatus = EngineRotationStatus::Cranking;
     TEST_ASSERT_FALSE(subject.isFixedCrankingIgnitionTimingActive(page4));
 
-    fakeDecoderFeatures.hasFixedCrankingTiming = true;
+    subject.decoder.features_.hasFixedCrankingTiming = true;
     TEST_ASSERT_TRUE(subject.isFixedCrankingIgnitionTimingActive(page4));
 }
 
@@ -91,5 +84,6 @@ void testStatuses(void)
         RUN_TEST_P(test_setRevolutionTime_clamps_rpm);
         RUN_TEST_P(test_setRevolutionTime_updates_angle_converter);
         RUN_TEST_P(test_setRevolutionTime_zero);
+        RUN_TEST_P(test_isFixedCrankingIgnitionTimingActive);
     }
 }

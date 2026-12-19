@@ -267,11 +267,6 @@ static bool sharedEngineIsRunning(uint32_t curTime) {
   return _decoderState.toothWithinMaxStallTime(curTime);
 }
 
-static decoder_features_t sharedGetDecoderFeatures(void)
-{
-  return _decoderState.decoderFeatures;
-}
-
 // Common function shared between decoders.
 static void sharedDecoderReset(void) {
   _decoderState.reset();
@@ -329,7 +324,6 @@ decoder_t __attribute__((optimize("Os"))) triggerSetup_missingTooth(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -363,7 +357,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_DualWheel(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -398,7 +391,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_BasicDistributor(void)
                 .setReset(sharedDecoderReset)
                 .setIsEngineRunning(sharedEngineIsRunning)
                 .setGetStatus(sharedGetStatus)
-                .setGetFeatures(sharedGetDecoderFeatures)
                 .build();
 }
 
@@ -432,7 +424,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_GM7X(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -472,7 +463,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_4G63(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -509,7 +499,6 @@ decoder_t __attribute__((optimize("Os"))) triggerSetup_24X(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -545,7 +534,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_Jeep2000(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -579,7 +567,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_Audi135(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -607,7 +594,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_HondaD17(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -648,7 +634,6 @@ decoder_t __attribute__((optimize("Os"))) triggerSetup_HondaJ32(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -700,7 +685,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_Miata9905(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -734,7 +718,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_MazdaAU(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -769,7 +752,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_non360(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -806,7 +788,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_Nissan360(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -843,7 +824,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_Subaru67(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -874,7 +854,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_Daihatsu(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -903,7 +882,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_Harley(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -941,7 +919,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_ThirtySixMinus222(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -979,7 +956,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_ThirtySixMinus21(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -1020,7 +996,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_420a(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -1075,7 +1050,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_FordST170(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -1110,7 +1084,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_DRZ400(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -1157,7 +1130,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_NGC(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -1187,7 +1159,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_Vmax(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -1224,7 +1195,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_Renix(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -1269,7 +1239,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_RoverMEMS(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -1303,7 +1272,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_SuzukiK6A(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -1340,7 +1308,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_FordTFI(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -1363,6 +1330,5 @@ decoder_t __attribute__((optimize("Os"))) triggerSetup_Optispark8(void)
       .setReset(reset)
       .setIsEngineRunning(sharedEngineIsRunning)
       .setGetStatus(sharedGetStatus)
-      .setGetFeatures(sharedGetDecoderFeatures)
       .build();
 }

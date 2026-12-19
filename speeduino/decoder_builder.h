@@ -30,7 +30,6 @@ struct decoder_builder_t {
 #pragma GCC diagnostic ignored "-Wnoexcept-type"
   decoder_builder_t& setGetStatus(decoder_t::status_fun_t getStatus);
 #pragma GCC diagnostic pop
-  decoder_builder_t& setGetFeatures(decoder_t::feature_fun_t getFeatures);
 
   decoder_t build(void) const
   {

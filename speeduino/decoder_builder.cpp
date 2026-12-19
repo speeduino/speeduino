@@ -9,7 +9,6 @@ static uint32_t nullGetRevolutionTime(void){return 0;} //initialisation function
 static int16_t nullGetCrankAngle(uint32_t currMicros){ UNUSED(currMicros); return 0;} //initialisation function for getCrankAngle, returns safe value of 0
 static bool nullEngineIsRunning(uint32_t currMillis) { UNUSED(currMillis); return false; }
 static decoder_status_t nullGetStatus(void) noexcept { return decoder_status_t{}; }
-static decoder_features_t nullGetFeatures(void) { return decoder_features_t(); }
 static constexpr interrupt_t NULL_TRIGGER = { &nullTriggerHandler, TRIGGER_EDGE_NONE };
 
 void decoder_builder_t::commonConstruct(void)
@@ -23,7 +22,6 @@ void decoder_builder_t::commonConstruct(void)
   (void)setReset(&nullTriggerHandler);
   (void)setIsEngineRunning(&nullEngineIsRunning);
   (void)setGetStatus(&nullGetStatus);
-  (void)setGetFeatures(&nullGetFeatures);
 }
 
 decoder_builder_t::decoder_builder_t(void)
@@ -36,7 +34,7 @@ decoder_builder_t::decoder_builder_t(decoder_features_t features)
   commonConstruct();
 }
 decoder_builder_t::decoder_builder_t(const decoder_t &decoder)
-: _decoder(decoder.getFeatures2())
+: _decoder(decoder.getFeatures())
 {
     (void)setPrimaryTrigger(decoder.primary);
     (void)setSecondaryTrigger(decoder.secondary);
@@ -47,7 +45,6 @@ decoder_builder_t::decoder_builder_t(const decoder_t &decoder)
     (void)setReset(decoder.reset);
     (void)setIsEngineRunning(decoder.isEngineRunning);
     (void)setGetStatus(decoder.getStatus);
-    (void)setGetFeatures(decoder.getFeatures);
 }
 
 decoder_builder_t& decoder_builder_t::setPrimaryTrigger(interrupt_t trigger)
@@ -118,9 +115,3 @@ decoder_builder_t& decoder_builder_t::setGetStatus(decoder_t::status_fun_t getSt
     return *this;
 }
 #pragma GCC diagnostic pop
-
-decoder_builder_t& decoder_builder_t::setGetFeatures(decoder_t::feature_fun_t getFeatures)
-{
-    _decoder.getFeatures = getFeatures==nullptr ? &nullGetFeatures : getFeatures;
-    return *this;
-}
