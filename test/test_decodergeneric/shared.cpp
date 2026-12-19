@@ -7,22 +7,22 @@
 
 extern decoders::shared::state_t _decoderState;
 
-void configureStateForPrimaryTrigger(uint8_t decoder, decoder_status_t &status)
+void configureStateForPrimaryTrigger(uint8_t decoderNum)
 {
-    if (decoder==DECODER_OPTISPARK_8) {
+    if (decoderNum==DECODER_OPTISPARK_8) {
         primeOptispark8BeforeNextEdge(micros());
-    } else if (decoder==DECODER_24X) {
+    } else if (decoderNum==DECODER_24X) {
         _decoderState.toothCurrentCount = 0U;
-    } else if (decoder==DECODER_JEEP2000) {
+    } else if (decoderNum==DECODER_JEEP2000) {
         _decoderState.toothCurrentCount = 0U;
-    } else if (decoder==DECODER_AUDI135) {
+    } else if (decoderNum==DECODER_AUDI135) {
         _decoderState.toothSystemCount = 2U;
         _decoderState.toothSystemLastToothTime = micros() - _decoderState.triggerFilterTime;
-        status.syncStatus = SyncStatus::Full;
-    } else if (decoder==DECODER_RENIX) {
+        _decoderState.syncStatus = SyncStatus::Full;
+    } else if (decoderNum==DECODER_RENIX) {
         _decoderState.toothLastToothRisingTime = micros() - _decoderState.triggerFilterTime;
         _decoderState.toothLastSecToothRisingTime = _decoderState.toothLastToothRisingTime - _decoderState.triggerFilterTime;
-    } else if (decoder==DECODER_ROVERMEMS) {
+    } else if (decoderNum==DECODER_ROVERMEMS) {
         _decoderState.toothLastToothTime = micros() - _decoderState.triggerFilterTime;
     }
 }

@@ -218,12 +218,12 @@ static void test_triggerPrimary_wrong_missing_tooth_position_loses_sync(void)
   context.decoderState.toothLastSecToothRisingTime = 1500;
   context.decoderState.toothLastToothTime = 1000;
   context.decoderState.toothCurrentCount = 4;
-  context.decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  context.decoderState.syncStatus = SyncStatus::Full;
   context.decoderState.triggerFilterTime = 100;
 
   context.triggerPrimary(3000);
 
-  TEST_ASSERT_EQUAL(SyncStatus::None, context.decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::None, context.decoderState.syncStatus);
   TEST_ASSERT_EQUAL_UINT8(1, context.decoderState.toothCurrentCount);
   TEST_ASSERT_EQUAL_UINT8(1, context.decoderState.toothSystemCount);
   TEST_ASSERT_EQUAL_UINT8(1, context.current.syncLossCounter);
@@ -243,7 +243,7 @@ static void test_triggerPrimary_four_cylinder_revolution_wrap(void)
 
   TEST_ASSERT_EQUAL_UINT8(1, context.decoderState.toothCurrentCount);
   TEST_ASSERT_EQUAL_UINT8(1, context.decoderState.toothSystemCount);
-  TEST_ASSERT_EQUAL(SyncStatus::Full, context.decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::Full, context.decoderState.syncStatus);
   TEST_ASSERT_EQUAL_UINT8(1, context.current.startRevolutions);
   TEST_ASSERT_TRUE(context.decoderState.revolutionOne);
   TEST_ASSERT_EQUAL_UINT32(3000, context.decoderState.toothOneTime);
@@ -258,7 +258,7 @@ static void setup_perTooth(context_renix_t &context)
   context.decoderState.triggerToothAngle = 13;
   context.decoderState.toothSystemCount = 11;
   context.decoderState.ignitionEndTeeth[0] = context.decoderState.toothCurrentCount+1;
-  context.decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  context.decoderState.syncStatus = SyncStatus::Full;
   context.setup_primaryfilter(1000, 500);
   context.page2.perToothIgn = true;
 

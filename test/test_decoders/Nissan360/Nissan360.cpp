@@ -55,7 +55,7 @@ static void test_getCrankAngle(void)
       decoderState.toothLastMinusOneToothTime = 1000;
       decoderState.toothLastToothTime = 1500; // halfTooth = 250
       decoderState.toothCurrentCount = toothNum;
-      decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+      decoderState.syncStatus = SyncStatus::Full;
       page4.triggerAngle = trigAngle;
       CRANK_ANGLE_MAX_IGN = CRANK_ANGLE_MAX_INJ = 360;
       setAngleConverterRevolutionTime(2000);
@@ -83,7 +83,7 @@ static void test_getRevolutionTime(void)
   current.crankRPM = 400;
   current.revolutionTime = 12345UL;
   current.startRevolutions = 0; // cranking
-  decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  decoderState.syncStatus = SyncStatus::Full;
   decoderState.toothLastMinusOneToothTime = 1000UL;
   decoderState.toothLastToothTime = decoderState.toothLastMinusOneToothTime + 333UL; // gap = 333 -> revTime = 333*180
   TEST_ASSERT_EQUAL_UINT32(333UL*180UL, decoders::nissan360::getRevolutionTime(current, decoderState));
@@ -95,7 +95,7 @@ static void test_getRevolutionTime(void)
   // --- Running path: use the toothOne pair and >>1 scaling
   current.setRpm(2000);
   current.startRevolutions = 2; // not cranking
-  decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  decoderState.syncStatus = SyncStatus::Full;
   decoderState.toothOneMinusOneTime = 1000UL;
   decoderState.toothOneTime = decoderState.toothOneMinusOneTime + 120000UL; // >>1 => 60000 uS revTime
   TEST_ASSERT_EQUAL_UINT32(60000UL, decoders::nissan360::getRevolutionTime(current, decoderState));
@@ -106,7 +106,7 @@ static void test_getRevolutionTime(void)
   TEST_ASSERT_EQUAL_UINT32(12345UL, decoders::nissan360::getRevolutionTime(current, decoderState));
 
   // --- Fallback: when sync is lost, the speed is unknown. The stall time is kept
-  decoderState.decoderStatus.syncStatus = SyncStatus::None;
+  decoderState.syncStatus = SyncStatus::None;
   TEST_ASSERT_EQUAL_UINT32(0UL, decoders::nissan360::getRevolutionTime(current, decoderState));
   TEST_ASSERT_EQUAL_UINT32(120000UL, decoderState.MAX_STALL_TIME);
 }

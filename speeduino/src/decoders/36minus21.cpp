@@ -42,13 +42,13 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
       {
           //we are at the tooth after the single gap
           decoderState.toothCurrentCount = 20; //it's either 19 or 20, need to clarify engine direction!
-          decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+          decoderState.syncStatus = SyncStatus::Full;
       }
       else 
       {
         //we are at the tooth after the double gap
         decoderState.toothCurrentCount = 1; 
-        decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+        decoderState.syncStatus = SyncStatus::Full;
       }
 
       decoderState.toothAngleIsValid = false; //The tooth angle is double at this point

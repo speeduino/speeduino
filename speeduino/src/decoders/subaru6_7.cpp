@@ -53,7 +53,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
   if(decoderState.toothCurrentCount > 13) //can't have more than 12 teeth so have lost sync 
   {
     decoderState.toothCurrentCount = 0; 
-    decoderState.decoderStatus.syncStatus = SyncStatus::None; 
+    decoderState.syncStatus = SyncStatus::None; 
     current.syncLossCounter++;
   } 
 
@@ -67,10 +67,10 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
     case 1:
       //Can't do anything with a single pulse from the cam either (We need either 2 or 3 pulses)
       if(decoderState.toothCurrentCount == 5 || decoderState.toothCurrentCount == 11)
-      { decoderState.decoderStatus.syncStatus = SyncStatus::Full; }
+      { decoderState.syncStatus = SyncStatus::Full; }
       else
       { 
-        decoderState.decoderStatus.syncStatus = SyncStatus::None; 
+        decoderState.syncStatus = SyncStatus::None; 
         current.syncLossCounter++;     
         decoderState.toothCurrentCount = 5; // we don't know if its 5 or 11, but we'll be right 50% of the time and speed up getting sync 50%
       }
@@ -79,10 +79,10 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
 
     case 2:
       if (decoderState.toothCurrentCount == 8)  
-      {  decoderState.decoderStatus.syncStatus = SyncStatus::Full; }
+      {  decoderState.syncStatus = SyncStatus::Full; }
       else
       { 
-        decoderState.decoderStatus.syncStatus = SyncStatus::None;
+        decoderState.syncStatus = SyncStatus::None;
         current.syncLossCounter++;
         decoderState.toothCurrentCount = 8;
       }          
@@ -91,10 +91,10 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
 
     case 3:      
       if( decoderState.toothCurrentCount == 2)
-      {  decoderState.decoderStatus.syncStatus = SyncStatus::Full; }
+      {  decoderState.syncStatus = SyncStatus::Full; }
       else
       {  
-        decoderState.decoderStatus.syncStatus = SyncStatus::None; 
+        decoderState.syncStatus = SyncStatus::None; 
         current.syncLossCounter++;
         decoderState.toothCurrentCount = 2;
       }
@@ -103,7 +103,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
 
     default:
       //Almost certainly due to noise or cranking stop/start
-      decoderState.decoderStatus.syncStatus = SyncStatus::None;
+      decoderState.syncStatus = SyncStatus::None;
       decoderState.toothAngleIsValid = false;
       current.syncLossCounter++;
       decoderState.secondaryToothCount = 0;
@@ -111,7 +111,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
   }
 
   //Check sync again
-  if ( decoderState.decoderStatus.syncStatus==SyncStatus::Full )
+  if ( decoderState.syncStatus==SyncStatus::Full )
   {
     //Locked timing during cranking. This is fixed at 10* BTDC.
     // LCOV_EXCL_START
@@ -185,7 +185,7 @@ void triggerSecondary(uint32_t curTime, statuses &current, shared::state_t &deco
     { 
       decoderState.toothSystemCount = 0; 
       decoderState.secondaryToothCount = 1;
-      decoderState.decoderStatus.syncStatus = SyncStatus::None; // impossible to have more than 3 crank teeth between cam teeth - must have noise but can't have sync
+      decoderState.syncStatus = SyncStatus::None; // impossible to have more than 3 crank teeth between cam teeth - must have noise but can't have sync
       current.syncLossCounter++;
     }
     decoderState.secondaryToothCount = 0;
@@ -203,7 +203,7 @@ uint32_t getRevolutionTime(const statuses &current, const shared::state_t &decod
 int16_t getCrankAngle(uint32_t currMicros, const shared::state_t &decoderState, const config4 &page4)
 {
   int16_t crankAngle = 0;
-  if( decoderState.decoderStatus.syncStatus==SyncStatus::Full )
+  if( decoderState.syncStatus==SyncStatus::Full )
   {
     auto data = atomic_copy(decoderState.toothLastToothTime, decoderState.toothLastMinusOneToothTime, decoderState.revolutionOne, decoderState.toothCurrentCount, decoderState.triggerToothAngle, decoderState.toothAngleIsValid);
     crankAngle = decoders::shared::lookup_crank_angle_calculator_tooth_interval_t(data).calculateCrankAngle(currMicros, decoderState.toothAngles, page4);

@@ -63,7 +63,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
       if( decoderState.toothSystemCount != 12) // if not 12 (the first tooth after the gap) then we've lost sync
       {
         // lost sync
-        decoderState.decoderStatus.syncStatus = SyncStatus::None;
+        decoderState.syncStatus = SyncStatus::None;
         current.syncLossCounter++;            
         decoderState.toothSystemCount = 1; // first tooth after gap is always 1
         decoderState.toothCurrentCount = 1; // Reset as we've lost sync
@@ -86,7 +86,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
       {
         decoderState.toothOneMinusOneTime = decoderState.toothOneTime;
         decoderState.toothOneTime = curTime;
-        decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+        decoderState.syncStatus = SyncStatus::Full;
         current.startRevolutions++; //Counter               
         decoderState.revolutionOne = !decoderState.revolutionOne;
         decoderState.toothCurrentCount = 1;  

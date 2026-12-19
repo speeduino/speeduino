@@ -16,7 +16,7 @@ static void test_primary_initializes_first_tooth(void)
     TEST_ASSERT_EQUAL_UINT16(1, decoderState.toothCurrentCount);
     TEST_ASSERT_EQUAL_UINT32(0, decoderState.toothLastMinusOneToothTime);
     TEST_ASSERT_EQUAL_UINT32(1000, decoderState.toothLastToothTime);
-    TEST_ASSERT_EQUAL(SyncStatus::None, decoderState.decoderStatus.syncStatus);
+    TEST_ASSERT_EQUAL(SyncStatus::None, decoderState.syncStatus);
 }
 
 static void test_primary_counts_regular_tooth(void)
@@ -38,7 +38,7 @@ static void test_primary_counts_regular_tooth(void)
     TEST_ASSERT_TRUE(decoderState.toothAngleIsValid);
     TEST_ASSERT_EQUAL_UINT32(1000, decoderState.toothLastMinusOneToothTime);
     TEST_ASSERT_EQUAL_UINT32(1300, decoderState.toothLastToothTime);
-    TEST_ASSERT_EQUAL(SyncStatus::None, decoderState.decoderStatus.syncStatus);
+    TEST_ASSERT_EQUAL(SyncStatus::None, decoderState.syncStatus);
 }
 
 static void test_primary_syncs_on_short_reference_gap(void)
@@ -58,7 +58,7 @@ static void test_primary_syncs_on_short_reference_gap(void)
     TEST_ASSERT_EQUAL_UINT32(100, decoderState.curGap);
     TEST_ASSERT_EQUAL_UINT32(200, decoderState.targetGap);
     TEST_ASSERT_EQUAL_UINT16(3, decoderState.toothCurrentCount);
-    TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.decoderStatus.syncStatus);
+    TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.syncStatus);
     TEST_ASSERT_FALSE(decoderState.toothAngleIsValid);
     TEST_ASSERT_EQUAL_UINT32(1, current.startRevolutions);
     TEST_ASSERT_EQUAL_UINT32(1500, decoderState.toothLastMinusOneToothTime);

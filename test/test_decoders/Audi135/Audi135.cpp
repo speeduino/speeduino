@@ -11,7 +11,7 @@ static void test_getCrankAngle(void)
     decoderState.toothLastToothTime = 2000;
     decoderState.toothCurrentCount = toothCount;
     decoderState.revolutionOne = revOne;
-    decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+    decoderState.syncStatus = SyncStatus::Full;
     decoderState.toothAngleIsValid = true;
     page4.triggerAngle = trigAngle;
     CRANK_ANGLE_MAX_IGN = CRANK_ANGLE_MAX_INJ = 720;
@@ -55,7 +55,7 @@ static void test_primary_tracks_pulses_before_sync(void)
   decoders::audi135::triggerPrimary(5000, current, decoderState, page4);
 
   TEST_ASSERT_EQUAL_UINT16(13, decoderState.toothCurrentCount);
-  TEST_ASSERT_EQUAL(SyncStatus::None, decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::None, decoderState.syncStatus);
   TEST_ASSERT_FALSE(decoderState.validTrigger);
   TEST_ASSERT_EQUAL_UINT32(5000, decoderState.toothLastToothTime);
 }
@@ -67,7 +67,7 @@ static void test_primary_waits_for_every_third_tooth_when_synced(void)
   auto decoderState = decoders::audi135::initialise();
   TEST_ASSERT_EQUAL_UINT16(8, decoderState.triggerToothAngle);
   current.startRevolutions = 1;
-  decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  decoderState.syncStatus = SyncStatus::Full;
   decoderState.toothCurrentCount = 1;
   decoderState.toothSystemCount = 0;
   decoderState.toothSystemLastToothTime = 1000;
@@ -100,7 +100,7 @@ static void test_primary_rejects_gap_at_filter_threshold(void)
   config4 page4{};
   auto decoderState = decoders::audi135::initialise();
   current.startRevolutions = 1;
-  decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  decoderState.syncStatus = SyncStatus::Full;
   decoderState.toothSystemLastToothTime = 1000;
   decoderState.toothSystemCount = 2;
   decoderState.toothCurrentCount = 10;
@@ -122,7 +122,7 @@ static void test_primary_wraps_after_tooth_45(void)
   auto decoderState = decoders::audi135::initialise();
   TEST_ASSERT_EQUAL_UINT16(8, decoderState.triggerToothAngle);
   current.startRevolutions = 4;
-  decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  decoderState.syncStatus = SyncStatus::Full;
   decoderState.toothCurrentCount = 45;
   decoderState.toothSystemCount = 2;
   decoderState.toothSystemLastToothTime = 1000;
@@ -156,7 +156,7 @@ static void test_secondary_acquires_sync(void)
 
   TEST_ASSERT_EQUAL_UINT16(0, decoderState.toothCurrentCount);
   TEST_ASSERT_EQUAL_UINT8(3, decoderState.toothSystemCount);
-  TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.syncStatus);
   TEST_ASSERT_TRUE(decoderState.revolutionOne);
 }
 
@@ -166,7 +166,7 @@ static void test_secondary_resync_resets_tooth_counts(void)
   config4 page4{};
   page4.useResync = 1;
   auto decoderState = decoders::audi135::initialise();
-  decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  decoderState.syncStatus = SyncStatus::Full;
   decoderState.toothCurrentCount = 17;
   decoderState.toothSystemCount = 1;
 
@@ -174,7 +174,7 @@ static void test_secondary_resync_resets_tooth_counts(void)
 
   TEST_ASSERT_EQUAL_UINT16(0, decoderState.toothCurrentCount);
   TEST_ASSERT_EQUAL_UINT8(3, decoderState.toothSystemCount);
-  TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.syncStatus);
   TEST_ASSERT_TRUE(decoderState.revolutionOne);
 }
 
@@ -183,7 +183,7 @@ static void test_secondary_resets_tooth_count_early_in_run(void)
   statuses current{};
   config4 page4{};
   auto decoderState = decoders::audi135::initialise();
-  decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  decoderState.syncStatus = SyncStatus::Full;
   decoderState.toothCurrentCount = 17;
   decoderState.toothSystemCount = 1;
   current.startRevolutions = 99;
@@ -200,14 +200,14 @@ static void test_secondary_preserves_tooth_45_early_in_run(void)
   statuses current{};
   config4 page4{};
   auto decoderState = decoders::audi135::initialise();
-  decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  decoderState.syncStatus = SyncStatus::Full;
   decoderState.toothCurrentCount = 45;
   current.startRevolutions = 99;
 
   decoders::audi135::triggerSecondary(current, decoderState, page4);
 
   TEST_ASSERT_EQUAL_UINT16(45, decoderState.toothCurrentCount);
-  TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.syncStatus);
   TEST_ASSERT_TRUE(decoderState.revolutionOne);
 }
 
@@ -216,7 +216,7 @@ static void test_secondary_preserves_tooth_count_after_100_revolutions(void)
   statuses current{};
   config4 page4{};
   auto decoderState = decoders::audi135::initialise();
-  decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  decoderState.syncStatus = SyncStatus::Full;
   decoderState.toothCurrentCount = 17;
   decoderState.toothSystemCount = 1;
   current.startRevolutions = 100;
@@ -225,7 +225,7 @@ static void test_secondary_preserves_tooth_count_after_100_revolutions(void)
 
   TEST_ASSERT_EQUAL_UINT16(17, decoderState.toothCurrentCount);
   TEST_ASSERT_EQUAL_UINT8(1, decoderState.toothSystemCount);
-  TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.syncStatus);
   TEST_ASSERT_TRUE(decoderState.revolutionOne);
 }
 

@@ -71,13 +71,13 @@ static void test_triggerPrimary_toomanyteeth_syncloss(void)
   trigger_context_sub67_t context;
 
   context.decoderState.toothCurrentCount = 13;
-  context.decoderState.decoderStatus.syncStatus = SyncStatus::Full; 
+  context.decoderState.syncStatus = SyncStatus::Full; 
   context.current.syncLossCounter = 4;
 
   context.triggerPrimary(calcNextTimePassPrimaryFilter(context.decoderState));
 
   TEST_ASSERT_EQUAL(0, context.decoderState.toothCurrentCount);
-  TEST_ASSERT_EQUAL(SyncStatus::None, context.decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::None, context.decoderState.syncStatus);
   TEST_ASSERT_EQUAL(5, context.current.syncLossCounter);
 }
 
@@ -87,11 +87,11 @@ static void test_triggerPrimary_Nsecondarytooth_havesync(uint16_t primaryTeeth, 
 
   context.decoderState.toothCurrentCount = primaryTeeth;
   context.decoderState.secondaryToothCount = secondaryTeeth;
-  context.decoderState.decoderStatus.syncStatus = SyncStatus::None; 
+  context.decoderState.syncStatus = SyncStatus::None; 
   context.current.syncLossCounter = 4;
 
   context.triggerPrimary(calcNextTimePassPrimaryFilter(context.decoderState));
-  TEST_ASSERT_EQUAL(SyncStatus::Full, context.decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::Full, context.decoderState.syncStatus);
   TEST_ASSERT_EQUAL(4, context.current.syncLossCounter);
   TEST_ASSERT_EQUAL(0, context.decoderState.secondaryToothCount);
 }
@@ -102,11 +102,11 @@ static void test_triggerPrimary_Nsecondarytooth_nosync(uint16_t primaryTeeth, ui
 
   context.decoderState.toothCurrentCount = primaryTeeth;
   context.decoderState.secondaryToothCount = secondaryTeeth;
-  context.decoderState.decoderStatus.syncStatus = SyncStatus::Full; 
+  context.decoderState.syncStatus = SyncStatus::Full; 
   context.current.syncLossCounter = 4;
 
   context.triggerPrimary(calcNextTimePassPrimaryFilter(context.decoderState));
-  TEST_ASSERT_EQUAL(SyncStatus::None, context.decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::None, context.decoderState.syncStatus);
   TEST_ASSERT_EQUAL(5, context.current.syncLossCounter);
   TEST_ASSERT_EQUAL(0, context.decoderState.secondaryToothCount);
 }
@@ -142,13 +142,13 @@ static void test_triggerPrimary_2nd_sync_wraps_count(void)
 
   context.decoderState.toothCurrentCount = 12;
   context.decoderState.secondaryToothCount = 0;
-  context.decoderState.decoderStatus.syncStatus = SyncStatus::Full; 
+  context.decoderState.syncStatus = SyncStatus::Full; 
   context.current.startRevolutions = 7;
   context.decoderState.toothOneTime = 100;
   
   auto nextTime = calcNextTimePassPrimaryFilter(context.decoderState);
   context.triggerPrimary(nextTime);
-  TEST_ASSERT_EQUAL(SyncStatus::Full, context.decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::Full, context.decoderState.syncStatus);
   TEST_ASSERT_EQUAL(1, context.decoderState.toothCurrentCount);
   TEST_ASSERT_EQUAL(100, context.decoderState.toothOneMinusOneTime);
   TEST_ASSERT_EQUAL(nextTime, context.decoderState.toothOneTime);
@@ -161,7 +161,7 @@ static void test_triggerPrimary_toothAngle(uint16_t primaryTooth, uint16_t expec
 
   context.decoderState.toothCurrentCount = primaryTooth;
   context.decoderState.secondaryToothCount = 0;
-  context.decoderState.decoderStatus.syncStatus = SyncStatus::Full; 
+  context.decoderState.syncStatus = SyncStatus::Full; 
   
   context.triggerPrimary(calcNextTimePassPrimaryFilter(context.decoderState));
   TEST_ASSERT_EQUAL(expectedAngle, context.decoderState.triggerToothAngle);
@@ -178,7 +178,7 @@ static void setup_perTooth(trigger_context_sub67_t &context)
 {
   context.decoderState.toothCurrentCount = 4;
   context.decoderState.ignitionEndTeeth[0] = context.decoderState.toothCurrentCount+1;
-  context.decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  context.decoderState.syncStatus = SyncStatus::Full;
 
   context.page2.perToothIgn = true;
 
@@ -228,12 +228,12 @@ static void test_triggerSecondary_invalidteeth_nosyncloss(uint16_t sysToothCount
 
   context.decoderState.toothSystemCount = sysToothCount;
   context.decoderState.secondaryToothCount = 3;
-  context.decoderState.decoderStatus.syncStatus = SyncStatus::Full; 
+  context.decoderState.syncStatus = SyncStatus::Full; 
 
   context.triggerSecondary(1000);
 
   TEST_ASSERT_EQUAL(0, context.decoderState.secondaryToothCount);
-  TEST_ASSERT_EQUAL(SyncStatus::Full, context.decoderState.decoderStatus.syncStatus); 
+  TEST_ASSERT_EQUAL(SyncStatus::Full, context.decoderState.syncStatus); 
 }
 
 static void test_triggerSecondary_invalidteeth_nosyncloss(void)
@@ -248,12 +248,12 @@ static void test_triggerSecondary_invalidteeth_syncloss(void)
 
   context.decoderState.toothSystemCount = 4;
   context.decoderState.secondaryToothCount = 3;
-  context.decoderState.decoderStatus.syncStatus = SyncStatus::Full; 
+  context.decoderState.syncStatus = SyncStatus::Full; 
 
   context.triggerSecondary(1000);
 
   TEST_ASSERT_EQUAL(0, context.decoderState.secondaryToothCount);
-  TEST_ASSERT_EQUAL(SyncStatus::None, context.decoderState.decoderStatus.syncStatus); 
+  TEST_ASSERT_EQUAL(SyncStatus::None, context.decoderState.syncStatus); 
 }
 
 static void setup_secondary_gap(trigger_context_sub67_t &context, uint16_t toothCount, uint32_t lastTime)

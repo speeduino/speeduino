@@ -8,6 +8,7 @@
 #endif
 #include "config_pages.h"
 #include "scheduler.h"
+#include "src/decoders/shared/decoderStatus.h"
 
 namespace decoders {
 
@@ -47,13 +48,13 @@ namespace shared {
         unsigned long lastVVTtime = 0; //The time between the vvt reference pulse and the last crank pulse        
         uint16_t ignitionEndTeeth[IGN_CHANNELS]{};
         int16_t toothAngles[24]{}; //An array for storing fixed tooth angles. Currently sized at 24 for the GM 24X decoder, but may grow later if there are other decoders that use this style        
-        decoder_status_t decoderStatus{};
 #ifdef USE_LIBDIVIDE
         libdivide::libdivide_s16_t divTriggerToothAngle{};
 #endif
         uint32_t roverMEMSTeethSeen = 0; // used for flywheel gap pattern matching
         bool validTrigger = false; ///> Is set true when the last trigger (Primary or secondary) was valid (ie passed filters)
         bool toothAngleIsValid = false; ///> Whether or not the triggerToothAngle variable is currently accurate. Some patterns have times when the triggerToothAngle variable cannot be accurately set.ly set.
+        SyncStatus syncStatus = SyncStatus::None; ///> Current sync status (none/partial/full)
 
         /**
          * Sets the new filter time based on the current settings.

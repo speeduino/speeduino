@@ -46,7 +46,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
            else if(page2.nCylinders == 6) { decoderState.toothCurrentCount = 12; } //H6 - NOT TESTED!
            
            decoderState.toothSystemCount = 0;
-           decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+           decoderState.syncStatus = SyncStatus::Full;
          }
          else
          {
@@ -78,13 +78,13 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
           { 
             //H4
             decoderState.toothCurrentCount = 35; 
-            decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+            decoderState.syncStatus = SyncStatus::Full;
           } 
           else if(page2.nCylinders == 6) 
           { 
             //H6 - THIS NEEDS TESTING
             decoderState.toothCurrentCount = 34; 
-            decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+            decoderState.syncStatus = SyncStatus::Full;
           } 
           
        }

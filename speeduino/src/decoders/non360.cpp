@@ -21,7 +21,7 @@ shared::state_t __attribute__((optimize("Os"), noinline)) initialise(const confi
 
 uint32_t getRevolutionTime(const statuses &current, const shared::state_t &decoderState, const config4 &page4)
 {
-  if ( (decoderState.decoderStatus.syncStatus==SyncStatus::Full) && (decoderState.toothCurrentCount != 0) )
+  if ( (decoderState.syncStatus==SyncStatus::Full) && (decoderState.toothCurrentCount != 0) )
   {
     if (current.RPM < current.crankRPM) { return crankingGetRevolutionTime(current, decoderState, page4, page4.triggerTeeth, CRANK_SPEED); }
     return stdGetRevolutionTime(current, decoderState, CRANK_SPEED);

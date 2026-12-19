@@ -45,7 +45,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
             decoderState.triggerToothAngle = 70;// Has to be equal to Angle Routine, and describe the delta between two teeth.
             decoderState.toothOneMinusOneTime = decoderState.toothOneTime;
             decoderState.toothOneTime = curTime;
-            decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+            decoderState.syncStatus = SyncStatus::Full;
             //setFilter((decoderState.curGap/1.75));//Angle to this tooth is 70, next is in 40, compensating.
             decoderState.setFilter( ((decoderState.curGap*4)/7), page4 );//Angle to this tooth is 70, next is in 40, compensating.
             current.startRevolutions++; //Counter
@@ -104,7 +104,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
     unsigned long curGapLocal = curTime - decoderState.curGap2;
     if (curGapLocal > (decoderState.lastGap * 2)){// Small lobe is 5 degrees, big lobe is 45 degrees. So this should be the wide lobe.
         if (decoderState.toothCurrentCount == 0 || decoderState.toothCurrentCount == 6){//Wide should be seen with decoderState.toothCurrentCount = 0, when there is no sync yet, or decoderState.toothCurrentCount = 6 when we have done a full revolution. 
-          decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+          decoderState.syncStatus = SyncStatus::Full;
         }
         else{//Wide lobe seen where it shouldn't, adding a sync error.
           current.syncLossCounter++;

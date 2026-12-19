@@ -54,7 +54,7 @@ static void test_primary_wraps_tooth_count_and_tracks_cam_revolutions(void)
     decoderState.toothCurrentCount = page4.triggerTeeth;
     decoderState.toothOneMinusOneTime = 600;
     decoderState.toothOneTime = 700;
-    decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+    decoderState.syncStatus = SyncStatus::Full;
     decoderState.triggerFilterTime = 400;
 
     decoders::dual_wheel::triggerPrimary(1500, current, decoderState, page2, page4);
@@ -79,7 +79,7 @@ static void test_primary_wraps_tooth_count_and_tracks_crank_revolutions(void)
     decoderState.toothCurrentCount = page4.triggerTeeth;
     decoderState.toothOneMinusOneTime = 600;
     decoderState.toothOneTime = 700;
-    decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+    decoderState.syncStatus = SyncStatus::Full;
     decoderState.triggerFilterTime = 400;
 
     decoders::dual_wheel::triggerPrimary(1500, current, decoderState, page2, page4);
@@ -229,7 +229,7 @@ static void test_secondary_rejects_filtered_trigger_and_updates_filter(void)
     TEST_ASSERT_EQUAL_UINT32(1000, decoderState.toothLastSecToothTime);
     TEST_ASSERT_EQUAL_UINT32(3000, decoderState.triggerSecFilterTime);
     TEST_ASSERT_EQUAL_UINT16(2, decoderState.toothCurrentCount);
-    TEST_ASSERT_EQUAL(SyncStatus::None, decoderState.decoderStatus.syncStatus);
+    TEST_ASSERT_EQUAL(SyncStatus::None, decoderState.syncStatus);
 }
 
 static void test_secondary_initializes_sync_on_accepted_trigger(void)
@@ -251,7 +251,7 @@ static void test_secondary_initializes_sync_on_accepted_trigger(void)
     TEST_ASSERT_EQUAL_UINT32(500000, decoderState.toothLastMinusOneToothTime);
     TEST_ASSERT_EQUAL_UINT16(4, decoderState.toothCurrentCount);
     TEST_ASSERT_EQUAL_UINT32(0, decoderState.triggerFilterTime);
-    TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.decoderStatus.syncStatus);
+    TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.syncStatus);
     TEST_ASSERT_TRUE(decoderState.revolutionOne);
 }
 
@@ -266,7 +266,7 @@ static void test_secondary_counts_sync_loss_and_resynchronizes(void)
     decoderState.toothLastSecToothTime = 1000;
     decoderState.triggerSecFilterTime = 100;
     decoderState.toothCurrentCount = 2;
-    decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+    decoderState.syncStatus = SyncStatus::Full;
     current.startRevolutions = 3;
 
     decoders::dual_wheel::triggerSecondary(1400, current, decoderState, page4);
@@ -275,7 +275,7 @@ static void test_secondary_counts_sync_loss_and_resynchronizes(void)
     TEST_ASSERT_EQUAL_UINT32(1400, decoderState.toothLastSecToothTime);
     TEST_ASSERT_EQUAL_UINT32(1, current.syncLossCounter);
     TEST_ASSERT_EQUAL_UINT16(4, decoderState.toothCurrentCount);
-    TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.decoderStatus.syncStatus);
+    TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.syncStatus);
     TEST_ASSERT_TRUE(decoderState.revolutionOne);
 }
 

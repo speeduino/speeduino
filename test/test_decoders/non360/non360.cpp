@@ -59,7 +59,7 @@ static void test_getRevolutionTime(void)
   current.crankRPM = 400;
   current.startRevolutions = 0; // cranking
   current.revolutionTime = UINT32_MAX;
-  decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  decoderState.syncStatus = SyncStatus::Full;
   decoderState.toothCurrentCount = 1;
   decoderState.toothLastMinusOneToothTime = 1000UL;
   // Choose gap so (gap * triggerTeeth) == 60000us
@@ -69,13 +69,13 @@ static void test_getRevolutionTime(void)
   // --- Running path: use stdGetRevolutionTime(CRANK_SPEED) via toothOne pair
   current.setRpm(2000);
   current.startRevolutions = 1; // not cranking
-  decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  decoderState.syncStatus = SyncStatus::Full;
   decoderState.toothOneMinusOneTime = 1000UL;
   decoderState.toothOneTime = decoderState.toothOneMinusOneTime + 60000UL; // revTime = 60000
   TEST_ASSERT_EQUAL_UINT32(60000UL, decoders::non360::getRevolutionTime(current, decoderState, page4));
 
   // --- Fallback: when sync lost, the speed is unknown
-  decoderState.decoderStatus.syncStatus = SyncStatus::None;
+  decoderState.syncStatus = SyncStatus::None;
   TEST_ASSERT_EQUAL_UINT32(0UL, decoders::non360::getRevolutionTime(current, decoderState, page4));
 }
 

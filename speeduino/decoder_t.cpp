@@ -45,7 +45,7 @@ bool interrupt_t::isTriggered(void) const
 BEGIN_LTO_ALWAYS_INLINE(SyncStatus) decoder_t::getSyncStatus(void) const
 {
   extern decoders::shared::state_t _decoderState;
-  return _decoderState.decoderStatus.syncStatus;
+  return _decoderState.syncStatus;
 }
 END_LTO_INLINE()
 
@@ -53,7 +53,7 @@ END_LTO_INLINE()
 void decoder_t::setSyncStatus(SyncStatus status)
 {
   extern decoders::shared::state_t _decoderState;
-  _decoderState.decoderStatus.syncStatus = status;
+  _decoderState.syncStatus = status;
 }
 #endif
 

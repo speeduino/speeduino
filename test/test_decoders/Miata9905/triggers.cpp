@@ -51,7 +51,7 @@ static void test_triggerPrimary_noSync(void)
 
   // Setup for no sync
   constexpr uint32_t FILTER_TIME=777777;
-  decoderState.decoderStatus.syncStatus = SyncStatus::None;
+  decoderState.syncStatus = SyncStatus::None;
   decoderState.toothCurrentCount = 5;
   decoderState.toothLastToothTime = 10000;
   decoderState.triggerFilterTime = FILTER_TIME;
@@ -95,7 +95,7 @@ static void test_triggerPrimary_resyncCondition(void)
 
   // Setup for resync condition: (syncStatus != Full) || (page4.useResync == true) is true
   // and secondaryToothCount == 2
-  decoderState.decoderStatus.syncStatus = SyncStatus::None; // Fulfills the syncStatus check
+  decoderState.syncStatus = SyncStatus::None; // Fulfills the syncStatus check
   page4.useResync = true; // Fulfills the page4.useResync check
   decoderState.secondaryToothCount = 2;
 
@@ -110,7 +110,7 @@ static void test_triggerPrimary_resyncCondition(void)
 
   // Assert tooth count incremented AND sync status updated to Full
   TEST_ASSERT_EQUAL(6, decoderState.toothCurrentCount);
-  TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.syncStatus);
 }
 
 static void test_primaryFilter(uint8_t filter, uint16_t toothNum, uint16_t expectedAngle, uint32_t expectedFilterTime)
@@ -131,7 +131,7 @@ static void test_primaryFilter(uint8_t filter, uint16_t toothNum, uint16_t expec
   decoderState.toothLastToothTime = LAST_TOOTHTIME;
   decoderState.toothOneMinusOneTime = 0;
   decoderState.triggerFilterTime = 1000;
-  decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  decoderState.syncStatus = SyncStatus::Full;
 
   decoders::miata9905::triggerPrimary(calcNextTimePassPrimaryFilter(decoderState), current, decoderState, page2, page4);
   TEST_ASSERT_TRUE(decoderState.validTrigger);
@@ -163,7 +163,7 @@ static void setup_perTooth(statuses &current, decoders::shared::state_t &decoder
 {
   decoderState.toothCurrentCount = 1;
   decoderState.ignitionEndTeeth[0] = 2;
-  decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  decoderState.syncStatus = SyncStatus::Full;
 
   page2.perToothIgn = true;
   page4.triggerAngle = 0;
@@ -243,19 +243,19 @@ static void test_triggerSecondary_resetfiltertime()
   auto decoderState = decoders::miata9905::initialise(1000, current);
 
   current.rotationStatus = EngineRotationStatus::Cranking;
-  decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  decoderState.syncStatus = SyncStatus::Full;
   decoderState.triggerFilterTime = 7777;
   decoders::miata9905::triggerSecondary(0, current, decoderState);
   TEST_ASSERT_EQUAL(1500, decoderState.triggerFilterTime);
 
   current.rotationStatus = EngineRotationStatus::Running;
-  decoderState.decoderStatus.syncStatus = SyncStatus::Partial;
+  decoderState.syncStatus = SyncStatus::Partial;
   decoderState.triggerFilterTime = 7777;
   decoders::miata9905::triggerSecondary(0, current, decoderState);
   TEST_ASSERT_EQUAL(1500, decoderState.triggerFilterTime);
 
   current.rotationStatus = EngineRotationStatus::Running;
-  decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  decoderState.syncStatus = SyncStatus::Full;
   decoderState.triggerFilterTime = 7777;
   decoders::miata9905::triggerSecondary(0, current, decoderState);
   TEST_ASSERT_NOT_EQUAL(1500, decoderState.triggerFilterTime);

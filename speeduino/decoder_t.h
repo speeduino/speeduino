@@ -2,6 +2,7 @@
 
 #include <stdint.h>
 #include "src/pins/boardInputPin.h"
+#include "src/decoders/shared/decoderStatus.h"
 
 /** @brief This constant represents no trigger edge */
 static constexpr uint8_t TRIGGER_EDGE_NONE = 99;
@@ -54,25 +55,6 @@ struct interrupt_t
   }
 
   boardInputPin_t _pin;
-};
-
-/** \enum SyncStatus
- * @brief The decoder trigger status
- * */
-enum class SyncStatus : uint8_t {
-  /** No trigger pulses are being received. Either loss of sync or engine has stopped */
-  None, 
-  /** Primary & secondary triggers are configured, but we are only receiving pulses from the primary.
-   *  *Not a valid state if no secondary trigger is configured* 
-   */
-  Partial,
-  /** We are receiving pulses from both primary & secondary (where specified) triggers */
-  Full,
-}; 
-
-/** @brief Current decoder status */
-struct decoder_status_t {
-  SyncStatus syncStatus = SyncStatus::None; ///> Current sync status (none/partial/full)
 };
 
 struct decoder_features_t {

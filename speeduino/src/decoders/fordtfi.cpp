@@ -38,16 +38,16 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
  
   if ( decoderState.curGap >= decoderState.triggerFilterTime )
   {
-    if(decoderState.decoderStatus.syncStatus==SyncStatus::Full) { decoderState.setFilter(decoderState.curGap, page4); } //Recalc the new filter value
+    if(decoderState.syncStatus==SyncStatus::Full) { decoderState.setFilter(decoderState.curGap, page4); } //Recalc the new filter value
     else { decoderState.triggerFilterTime = 0; } //If we don't yet have sync, ensure that the filter won't prevent future valid pulses from being ignored
     
     decoderState.toothCurrentCount++; //Increment the tooth counter
     
     if(decoderState.toothCurrentCount > decoderState.triggerActualTeeth)//Check if we're back to the beginning of a revolution
     {
-      if ( (decoderState.decoderStatus.syncStatus==SyncStatus::Full)  && ( (decoderState.lastSyncRevolution) + 3  < current.startRevolutions)) // Revolution count when signature tooth was detected, Allow up to 4 cam revolution without sync signal detected
+      if ( (decoderState.syncStatus==SyncStatus::Full)  && ( (decoderState.lastSyncRevolution) + 3  < current.startRevolutions)) // Revolution count when signature tooth was detected, Allow up to 4 cam revolution without sync signal detected
       {
-        decoderState.decoderStatus.syncStatus = SyncStatus::None;
+        decoderState.syncStatus = SyncStatus::None;
         current.syncLossCounter++;
       }
       decoderState.toothCurrentCount = 1; //Reset the counter
@@ -103,11 +103,11 @@ void triggerSecondary(uint32_t curTime, statuses &current, shared::state_t &deco
     }
     if ( (decoderState.curGap2 > decoderState.targetGap2) && (decoderState.curGap3 < decoderState.targetGap3) && (decoderState.lastGap < decoderState.targetGap2) && (decoderState.lastGap > decoderState.targetGap3) ) // Signature Tooth detected
     {
-      if( (decoderState.decoderStatus.syncStatus!=SyncStatus::Full) || (current.startRevolutions <= page4.StgCycles) )
+      if( (decoderState.syncStatus!=SyncStatus::Full) || (current.startRevolutions <= page4.StgCycles) )
       {
         decoderState.toothCurrentCount = 2; // Last primary tooth was #2
         decoderState.triggerFilterTime = 0; //Need to turn the filter off here otherwise the first primary tooth after achieving sync is ignored
-        decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+        decoderState.syncStatus = SyncStatus::Full;
       }
       else 
       {
@@ -118,7 +118,7 @@ void triggerSecondary(uint32_t curTime, statuses &current, shared::state_t &deco
         if (page4.useResync == 1) 
         { 
           decoderState.toothCurrentCount = 2;
-          decoderState.decoderStatus.syncStatus = SyncStatus::Full;  
+          decoderState.syncStatus = SyncStatus::Full;  
         }
       }
       decoderState.lastSyncRevolution = current.startRevolutions ; // Revolution count when signature tooth was detected

@@ -53,15 +53,15 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
     }
     else
     {
-      if( ((decoderState.decoderStatus.syncStatus!=SyncStatus::Full) || (page4.useResync == true))
+      if( ((decoderState.syncStatus!=SyncStatus::Full) || (page4.useResync == true))
         && (decoderState.secondaryToothCount == 2))
       {
         decoderState.toothCurrentCount = 6;
-        decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+        decoderState.syncStatus = SyncStatus::Full;
       }
     }
 
-    if (decoderState.decoderStatus.syncStatus==SyncStatus::Full)
+    if (decoderState.syncStatus==SyncStatus::Full)
     {
 
       //Whilst this is an uneven tooth pattern, if the specific angle between the last 2 teeth is specified, 1st deriv prediction can be used
@@ -131,7 +131,7 @@ void triggerSecondary(uint32_t curTime, const statuses &current, shared::state_t
 {
   decoderState.curGap2 = curTime - decoderState.toothLastSecToothTime;
 
-  if((current.rotationStatus==EngineRotationStatus::Cranking) || (decoderState.decoderStatus.syncStatus!=SyncStatus::Full) )
+  if((current.rotationStatus==EngineRotationStatus::Cranking) || (decoderState.syncStatus!=SyncStatus::Full) )
   {
     decoderState.triggerFilterTime = 1500; //If this is removed, can have trouble getting sync again after the engine is turned off (but ECU not reset).
   }

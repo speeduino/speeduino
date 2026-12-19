@@ -48,17 +48,17 @@ static void triggerRoverMEMSCommon(uint32_t curTime, statuses &current, shared::
     //If either fuel or ignition is sequential, only declare sync if the cam tooth has been seen OR if the missing wheel is on the cam
     if( (decoderState.secondaryToothCount > 0) || (page4.TrigSpeed == CAM_SPEED) )
     {
-      decoderState.decoderStatus.syncStatus = SyncStatus::Full; //the engine is fully synced so clear the Half Sync bit
+      decoderState.syncStatus = SyncStatus::Full; //the engine is fully synced so clear the Half Sync bit
       if(page4.trigPatternSec == SEC_TRIGGER_SINGLE) { decoderState.secondaryToothCount = 0; } //Reset the secondary tooth counter to prevent it overflowing
     }
-    else if(decoderState.decoderStatus.syncStatus!=SyncStatus::Full) 
-    { decoderState.decoderStatus.syncStatus = SyncStatus::Partial; } //If there is primary trigger but no secondary we only have half sync.
+    else if(decoderState.syncStatus!=SyncStatus::Full) 
+    { decoderState.syncStatus = SyncStatus::Partial; } //If there is primary trigger but no secondary we only have half sync.
     else
     {
       // No action - retain current sync status
     }
   }
-  else { decoderState.decoderStatus.syncStatus = SyncStatus::Partial; } //If nothing is using sequential, we  set half sync bit
+  else { decoderState.syncStatus = SyncStatus::Partial; } //If nothing is using sequential, we  set half sync bit
 
   current.startRevolutions++;  
 }
@@ -170,7 +170,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
         }
         else if(decoderState.toothCurrentCount > decoderState.triggerActualTeeth+1) // no patterns match after a rotation when we only need 32 teeth to match, we've lost sync
         {
-          decoderState.decoderStatus.syncStatus = SyncStatus::None;
+          decoderState.syncStatus = SyncStatus::None;
           current.syncLossCounter++;              
         }
         else

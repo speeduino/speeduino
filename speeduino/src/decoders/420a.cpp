@@ -46,7 +46,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
 
     if( (decoderState.toothLastToothTime == 0) || (decoderState.toothLastMinusOneToothTime == 0) ) { decoderState.curGap = 0; }
 
-    if( (decoderState.toothCurrentCount > 16) && (decoderState.decoderStatus.syncStatus==SyncStatus::Full) )
+    if( (decoderState.toothCurrentCount > 16) && (decoderState.syncStatus==SyncStatus::Full) )
     {
       //Means a complete rotation has occurred.
       decoderState.toothCurrentCount = 1;
@@ -79,11 +79,11 @@ void triggerSecondary(statuses &current, shared::state_t &decoderState)
   if(current.decoder.primary.isPinHigh())
   {
     //Secondary signal is falling and primary signal is HIGH
-    if( decoderState.decoderStatus.syncStatus!=SyncStatus::Full )
+    if( decoderState.syncStatus!=SyncStatus::Full )
     {
       //If we don't have sync, then assume the signal is good
       decoderState.toothCurrentCount = 13;
-      decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+      decoderState.syncStatus = SyncStatus::Full;
     }
     else
     {
@@ -98,11 +98,11 @@ void triggerSecondary(statuses &current, shared::state_t &decoderState)
   else
   {
     //Secondary signal is falling and primary signal is LOW
-    if( decoderState.decoderStatus.syncStatus!=SyncStatus::Full )
+    if( decoderState.syncStatus!=SyncStatus::Full )
     {
       //If we don't have sync, then assume the signal is good
       decoderState.toothCurrentCount = 5;
-      decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+      decoderState.syncStatus = SyncStatus::Full;
     }
     else
     {

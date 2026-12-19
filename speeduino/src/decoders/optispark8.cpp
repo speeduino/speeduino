@@ -61,7 +61,7 @@ void __attribute__((optimize("Os"))) reset(statuses &current, shared::state_t &s
 
 static void loseOptispark8Sync(statuses &current, shared::state_t &state)
 {
-  if (state.decoderStatus.syncStatus == SyncStatus::Full) { ++current.syncLossCounter; }
+  if (state.syncStatus == SyncStatus::Full) { ++current.syncLossCounter; }
   reset(current, state);
 }
 
@@ -82,12 +82,12 @@ static bool isOptispark8Sync(uint32_t gap, const shared::state_t &state)
 
 static bool updateToothPosition(bool high, bool syncEdge, uint32_t gap, shared::state_t &state)
 {
-  if (state.decoderStatus.syncStatus != SyncStatus::Full)
+  if (state.syncStatus != SyncStatus::Full)
   {
     if (syncEdge && (state.targetGap != 0U))
     {
       state.toothCurrentCount = 2; // Falling edge at 100 reference crank degrees
-      state.decoderStatus.syncStatus = SyncStatus::Full;
+      state.syncStatus = SyncStatus::Full;
     }
     return true;
   }
@@ -152,7 +152,7 @@ void triggerPrimary(uint32_t now, statuses &current, shared::state_t &state, con
   if (state.toothSystemCount < 5U) { ++state.toothSystemCount; }
   state.validTrigger = true;
 
-  if (state.decoderStatus.syncStatus == SyncStatus::Full)
+  if (state.syncStatus == SyncStatus::Full)
   {
     state.MAX_STALL_TIME = std::min(OPTISPARK_MAX_GAP, (uint32_t)state.targetGap * 2U);
     state.revolutionOne = (state.toothCurrentCount >= 8U) && (state.toothCurrentCount < 16U);
@@ -171,14 +171,14 @@ void triggerPrimary(uint32_t now, statuses &current, shared::state_t &state, con
 
 uint32_t getRevolutionTime(const shared::state_t &state)
 {
-  const auto data = atomic_copy(state.decoderStatus.syncStatus, state.targetGap);
+  const auto data = atomic_copy(state.syncStatus, state.targetGap);
   if ((std::get<0>(data) != SyncStatus::Full) || (std::get<1>(data) == 0U)) { return 0; }
   return std::get<1>(data) * 4U;
 }
 
 int16_t getCrankAngle(uint32_t now, const shared::state_t &state, const config4 &page4, int16_t cycleAngle)
 {
-  const auto data = atomic_copy(state.decoderStatus.syncStatus, state.toothCurrentCount, state.toothLastToothTime, state.targetGap);
+  const auto data = atomic_copy(state.syncStatus, state.toothCurrentCount, state.toothLastToothTime, state.targetGap);
   const uint16_t tooth = std::get<1>(data);
   const uint32_t period = std::get<3>(data);
   if ((std::get<0>(data) != SyncStatus::Full) || (tooth == 0U) || (tooth > 16U) || (period == 0U)) { return 0; }

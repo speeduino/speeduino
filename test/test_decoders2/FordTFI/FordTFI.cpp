@@ -57,7 +57,7 @@ static void test_triggerPrimary_recalculates_filter_when_synced(void)
   ctx.init(4);
   ctx.setup_primaryfilter(1000, 1000);
   ctx.decoderState.toothCurrentCount = 1;
-  ctx.decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  ctx.decoderState.syncStatus = SyncStatus::Full;
   ctx.current.startRevolutions = 1;
   ctx.page4.triggerFilter = TRIGGER_FILTER_MEDIUM;
 
@@ -90,13 +90,13 @@ static void test_triggerPrimary_revolution_wrap_preserves_recent_sync(void)
   ctx.init(4);
   ctx.setup_primaryfilter(1000, 100);
   ctx.decoderState.toothCurrentCount = 4;
-  ctx.decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  ctx.decoderState.syncStatus = SyncStatus::Full;
   ctx.decoderState.lastSyncRevolution = 1;
   ctx.current.startRevolutions = 4;
 
   ctx.triggerPrimary(calcNextTimePassPrimaryFilter(ctx.decoderState));
 
-  TEST_ASSERT_EQUAL(SyncStatus::Full, ctx.decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::Full, ctx.decoderState.syncStatus);
   TEST_ASSERT_EQUAL_UINT8(1, ctx.decoderState.toothCurrentCount);
   TEST_ASSERT_EQUAL_UINT32(5, ctx.current.startRevolutions);
   TEST_ASSERT_EQUAL_UINT16(0, ctx.current.syncLossCounter);
@@ -108,13 +108,13 @@ static void test_triggerPrimary_revolution_wrap_loses_stale_sync(void)
   ctx.init(4);
   ctx.setup_primaryfilter(1000, 100);
   ctx.decoderState.toothCurrentCount = 4;
-  ctx.decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  ctx.decoderState.syncStatus = SyncStatus::Full;
   ctx.decoderState.lastSyncRevolution = 0;
   ctx.current.startRevolutions = 4;
 
   ctx.triggerPrimary(calcNextTimePassPrimaryFilter(ctx.decoderState));
 
-  TEST_ASSERT_EQUAL(SyncStatus::None, ctx.decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::None, ctx.decoderState.syncStatus);
   TEST_ASSERT_EQUAL_UINT8(1, ctx.decoderState.toothCurrentCount);
   TEST_ASSERT_EQUAL_UINT32(5, ctx.current.startRevolutions);
   TEST_ASSERT_EQUAL_UINT16(1, ctx.current.syncLossCounter);
@@ -129,7 +129,7 @@ static void setup_perTooth(context_ford_tfi_t &context)
   context.decoderState.toothCurrentCount = 2;
   context.decoderState.triggerToothAngle = 13;
   context.decoderState.ignitionEndTeeth[0] = context.decoderState.toothCurrentCount+1;
-  context.decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  context.decoderState.syncStatus = SyncStatus::Full;
   context.setup_primaryfilter(1000, 500);
   context.page2.perToothIgn = true;
 
@@ -175,7 +175,7 @@ static void prepare_signature_context(context_ford_tfi_t &ctx, SyncStatus syncSt
   ctx.decoderState.lastGap = 1000;
   ctx.decoderState.toothLastSecToothTime = BASE_2ND_TOOTH_TIME;
   ctx.decoderState.triggerSecFilterTime = 1000;
-  ctx.decoderState.decoderStatus.syncStatus = syncStatus;
+  ctx.decoderState.syncStatus = syncStatus;
   ctx.decoderState.toothCurrentCount = toothCount;
   ctx.current.startRevolutions = startRevolutions;
 }
@@ -210,7 +210,7 @@ static void test_triggerSecondary_initializes_first_pulse(void)
   TEST_ASSERT_EQUAL_UINT32(0, ctx.decoderState.curGap2);
   TEST_ASSERT_EQUAL_UINT32(BASE_2ND_TOOTH_TIME, ctx.decoderState.toothLastSecToothTime);
   TEST_ASSERT_EQUAL_UINT32(500, ctx.decoderState.triggerSecFilterTime);
-  TEST_ASSERT_EQUAL(SyncStatus::None, ctx.decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::None, ctx.decoderState.syncStatus);
 }
 
 static void test_triggerSecondary_acquires_signature_sync(void)
@@ -220,7 +220,7 @@ static void test_triggerSecondary_acquires_signature_sync(void)
 
   ctx.triggerSecondary(BASE_2ND_TOOTH_TIME + 1200);
 
-  TEST_ASSERT_EQUAL(SyncStatus::Full, ctx.decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::Full, ctx.decoderState.syncStatus);
   TEST_ASSERT_EQUAL_UINT8(2, ctx.decoderState.toothCurrentCount);
   TEST_ASSERT_EQUAL_UINT32(0, ctx.decoderState.triggerFilterTime);
   TEST_ASSERT_EQUAL_UINT32(1, ctx.decoderState.lastSyncRevolution);
@@ -236,7 +236,7 @@ static void test_triggerSecondary_reports_signature_mismatch_without_resync(void
 
   ctx.triggerSecondary(BASE_2ND_TOOTH_TIME + 1200);
 
-  TEST_ASSERT_EQUAL(SyncStatus::Full, ctx.decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::Full, ctx.decoderState.syncStatus);
   TEST_ASSERT_EQUAL_UINT8(4, ctx.decoderState.toothCurrentCount);
   TEST_ASSERT_EQUAL_UINT16(1, ctx.current.syncLossCounter);
   TEST_ASSERT_EQUAL_UINT32(3, ctx.decoderState.lastSyncRevolution);
@@ -250,7 +250,7 @@ static void test_triggerSecondary_resyncs_after_signature_mismatch(void)
 
   ctx.triggerSecondary(BASE_2ND_TOOTH_TIME + 1200);
 
-  TEST_ASSERT_EQUAL(SyncStatus::Full, ctx.decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::Full, ctx.decoderState.syncStatus);
   TEST_ASSERT_EQUAL_UINT8(2, ctx.decoderState.toothCurrentCount);
   TEST_ASSERT_EQUAL_UINT16(1, ctx.current.syncLossCounter);
   TEST_ASSERT_EQUAL_UINT32(3, ctx.decoderState.lastSyncRevolution);
@@ -264,7 +264,7 @@ static void test_triggerSecondary_resyncs_during_staging(void)
 
   ctx.triggerSecondary(BASE_2ND_TOOTH_TIME + 1200);
 
-  TEST_ASSERT_EQUAL(SyncStatus::Full, ctx.decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::Full, ctx.decoderState.syncStatus);
   TEST_ASSERT_EQUAL_UINT8(2, ctx.decoderState.toothCurrentCount);
   TEST_ASSERT_EQUAL_UINT16(0, ctx.current.syncLossCounter);
 }
@@ -337,7 +337,7 @@ static void test_getCrankAngle(void)
     ctx.init(trigTeeth);
     ctx.decoderState.toothLastToothTime = 2000;
     ctx.decoderState.toothCurrentCount = toothCount;
-    ctx.decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+    ctx.decoderState.syncStatus = SyncStatus::Full;
     ctx.decoderState.toothAngleIsValid = true;
     ctx.page4.triggerAngle = trigAngle;
     CRANK_ANGLE_MAX_IGN = CRANK_ANGLE_MAX_INJ = 720;
@@ -382,7 +382,7 @@ static void test_getRevolutionTime(void)
   // Prepare for cranking path: RPM < crankRPM
   ctx.page4.StgCycles = 0;
   ctx.current.startRevolutions = 1;
-  ctx.decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  ctx.decoderState.syncStatus = SyncStatus::Full;
   ctx.current.setRpm(0);
   ctx.current.crankRPM = 400;
   ctx.current.revolutionTime = 99999UL;
@@ -394,11 +394,11 @@ static void test_getRevolutionTime(void)
   ctx.current.setRpm(2000);
   ctx.decoderState.toothOneMinusOneTime = 0;
   ctx.decoderState.toothOneTime = 0;
-  ctx.decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  ctx.decoderState.syncStatus = SyncStatus::Full;
   TEST_ASSERT_EQUAL_UINT32(99999UL, ctx.getRevolutionTime());
 
   // If not synced, should return ctx.current.revolutionTime
-  ctx.decoderState.decoderStatus.syncStatus = SyncStatus::None;
+  ctx.decoderState.syncStatus = SyncStatus::None;
   ctx.current.setRpm(555);
   TEST_ASSERT_EQUAL_UINT32(99999UL, ctx.getRevolutionTime());
 }

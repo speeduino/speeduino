@@ -54,7 +54,7 @@ static void test_primary_updates_regular_tooth(void)
     decoderState.toothLastToothTime = 1000;
     decoderState.toothCurrentCount = 5;
     decoderState.triggerActualTeeth = 36;
-    decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+    decoderState.syncStatus = SyncStatus::Full;
     current.setRpm(3000);
 
     decoders::missing_tooth::triggerPrimary(1500, current, decoderState, page2, page4);
@@ -80,11 +80,11 @@ static void test_primary_syncs_on_missing_tooth_gap(void)
     decoderState.toothLastToothTime = 1000;
     decoderState.toothCurrentCount = 5;
     decoderState.triggerActualTeeth = 36;
-    decoderState.decoderStatus.syncStatus = SyncStatus::None;
+    decoderState.syncStatus = SyncStatus::None;
 
     decoders::missing_tooth::triggerPrimary(2000, current, decoderState, page2, page4);
 
-    TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.decoderStatus.syncStatus);
+    TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.syncStatus);
     TEST_ASSERT_EQUAL_UINT16(1, decoderState.toothCurrentCount);
     TEST_ASSERT_TRUE(decoderState.revolutionOne);
     TEST_ASSERT_FALSE(decoderState.toothAngleIsValid);
@@ -103,11 +103,11 @@ static void test_primary_loses_sync_on_early_gap(void)
     decoderState.toothLastToothTime = 1000;
     decoderState.toothCurrentCount = 5;
     decoderState.triggerActualTeeth = 36;
-    decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+    decoderState.syncStatus = SyncStatus::Full;
 
     decoders::missing_tooth::triggerPrimary(2000, current, decoderState, page2, page4);
 
-    TEST_ASSERT_EQUAL(SyncStatus::None, decoderState.decoderStatus.syncStatus);
+    TEST_ASSERT_EQUAL(SyncStatus::None, decoderState.syncStatus);
     TEST_ASSERT_EQUAL_UINT16(6, decoderState.toothCurrentCount);
     TEST_ASSERT_EQUAL_UINT8(1, current.syncLossCounter);
     TEST_ASSERT_EQUAL_UINT32(500, decoderState.toothLastMinusOneToothTime);
@@ -125,7 +125,7 @@ static void test_primary_does_not_detect_gap_at_threshold(void)
     decoderState.toothLastToothTime = 1000;
     decoderState.toothCurrentCount = 4;
     decoderState.triggerActualTeeth = 36;
-    decoderState.decoderStatus.syncStatus = SyncStatus::None;
+    decoderState.syncStatus = SyncStatus::None;
     page4.triggerMissingTeeth = 2;
 
     decoders::missing_tooth::triggerPrimary(1400, current, decoderState, page2, page4);
@@ -151,7 +151,7 @@ static void test_primary_recovers_after_tooth_count_overflow_at_cam_speed(void)
     decoderState.toothOneMinusOneTime = 600;
     decoderState.toothOneTime = 700;
     decoderState.secondaryToothCount = 3;
-    decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+    decoderState.syncStatus = SyncStatus::Full;
     page4.triggerMissingTeeth = 2;
     page4.trigPatternSec = SEC_TRIGGER_SINGLE;
     page4.TrigSpeed = CAM_SPEED;
@@ -167,7 +167,7 @@ static void test_primary_recovers_after_tooth_count_overflow_at_cam_speed(void)
     TEST_ASSERT_EQUAL_UINT32(1100, decoderState.toothOneTime);
     TEST_ASSERT_EQUAL_UINT16(3, decoderState.secondaryToothCount);
     TEST_ASSERT_EQUAL_UINT32(0, decoderState.triggerFilterTime);
-    TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.decoderStatus.syncStatus);
+    TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.syncStatus);
     TEST_ASSERT_FALSE(decoderState.toothAngleIsValid);
 }
 
@@ -182,7 +182,7 @@ static void test_primary_sequential_sync_waits_for_secondary_trigger(void)
     decoderState.toothLastToothTime = 1000;
     decoderState.toothCurrentCount = 5;
     decoderState.triggerActualTeeth = 36;
-    decoderState.decoderStatus.syncStatus = SyncStatus::None;
+    decoderState.syncStatus = SyncStatus::None;
     page2.strokes = FOUR_STROKE;
     page4.triggerMissingTeeth = 1;
     page4.sparkMode = IGN_MODE_SEQUENTIAL;
@@ -190,7 +190,7 @@ static void test_primary_sequential_sync_waits_for_secondary_trigger(void)
 
     decoders::missing_tooth::triggerPrimary(2000, current, decoderState, page2, page4);
 
-    TEST_ASSERT_EQUAL(SyncStatus::Partial, decoderState.decoderStatus.syncStatus);
+    TEST_ASSERT_EQUAL(SyncStatus::Partial, decoderState.syncStatus);
     TEST_ASSERT_EQUAL_UINT16(1, decoderState.toothCurrentCount);
 }
 
@@ -206,7 +206,7 @@ static void test_primary_sequential_sync_completes_after_secondary_trigger(void)
     decoderState.toothCurrentCount = 5;
     decoderState.triggerActualTeeth = 36;
     decoderState.secondaryToothCount = 1;
-    decoderState.decoderStatus.syncStatus = SyncStatus::None;
+    decoderState.syncStatus = SyncStatus::None;
     page2.strokes = FOUR_STROKE;
     page4.triggerMissingTeeth = 1;
     page4.sparkMode = IGN_MODE_SEQUENTIAL;
@@ -214,7 +214,7 @@ static void test_primary_sequential_sync_completes_after_secondary_trigger(void)
 
     decoders::missing_tooth::triggerPrimary(2000, current, decoderState, page2, page4);
 
-    TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.decoderStatus.syncStatus);
+    TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.syncStatus);
     TEST_ASSERT_EQUAL_UINT16(1, decoderState.toothCurrentCount);
 }
 

@@ -51,7 +51,7 @@ static void test_primary_waits_for_first_revolution(void)
   decoders::jeep2000::triggerPrimary(200, current, decoderState, page4);
 
   TEST_ASSERT_EQUAL_UINT16(13, decoderState.toothCurrentCount);
-  TEST_ASSERT_EQUAL(SyncStatus::None, decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::None, decoderState.syncStatus);
   TEST_ASSERT_FALSE(decoderState.validTrigger);
   TEST_ASSERT_EQUAL_UINT32(100, decoderState.toothLastToothTime);
   TEST_ASSERT_EQUAL_UINT32(0, current.startRevolutions);
@@ -87,7 +87,7 @@ static void test_primary_synchronizes_on_tooth_one(void)
   decoders::jeep2000::triggerPrimary(1200, current, decoderState, page4);
 
   TEST_ASSERT_EQUAL_UINT16(1, decoderState.toothCurrentCount);
-  TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.syncStatus);
   TEST_ASSERT_TRUE(decoderState.validTrigger);
   TEST_ASSERT_EQUAL_UINT32(1, current.startRevolutions);
   TEST_ASSERT_EQUAL_UINT16(60, decoderState.triggerToothAngle);

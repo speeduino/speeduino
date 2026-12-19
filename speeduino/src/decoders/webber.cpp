@@ -18,7 +18,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
     decoderState.toothLastMinusOneToothTime = decoderState.toothLastToothTime;
     decoderState.toothLastToothTime = curTime;
 
-    if ( decoderState.decoderStatus.syncStatus==SyncStatus::Full )
+    if ( decoderState.syncStatus==SyncStatus::Full )
     {
       if ( (decoderState.toothCurrentCount == 1) || (decoderState.toothCurrentCount > page4.triggerTeeth) )
       {
@@ -36,7 +36,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
       if ( (decoderState.secondaryToothCount == 1) && (decoderState.checkSyncToothCount == 4) )
       {
         decoderState.toothCurrentCount = 2;
-        decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+        decoderState.syncStatus = SyncStatus::Full;
         decoderState.revolutionOne = false; //Sequential revolution reset
       }
     }
@@ -53,13 +53,13 @@ void triggerSecondary(uint32_t curTime, statuses &current, shared::state_t &deco
 
     if ( (decoderState.secondaryToothCount == 2) && (decoderState.checkSyncToothCount == 3) )
     {
-      if(decoderState.decoderStatus.syncStatus!=SyncStatus::Full)
+      if(decoderState.syncStatus!=SyncStatus::Full)
       {
         decoderState.toothLastToothTime = curTime;
         decoderState.toothLastMinusOneToothTime = curTime - 1500000; //Fixes RPM at 10rpm until a full revolution has taken place
         decoderState.toothCurrentCount = page4.triggerTeeth-1;
 
-        decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+        decoderState.syncStatus = SyncStatus::Full;
       }
       else
       {
@@ -70,14 +70,14 @@ void triggerSecondary(uint32_t curTime, statuses &current, shared::state_t &deco
       decoderState.triggerSecFilterTime = decoderState.curGap << 2; //4 crank teeth
       decoderState.secondaryToothCount = 1; //Next tooth should be first
     } //Running, on first CAM pulse restart crank teeth count, on second the counter should be 3
-    else if ( (decoderState.decoderStatus.syncStatus!=SyncStatus::Full) && (decoderState.toothCurrentCount >= 3) && (decoderState.secondaryToothCount == 0) )
+    else if ( (decoderState.syncStatus!=SyncStatus::Full) && (decoderState.toothCurrentCount >= 3) && (decoderState.secondaryToothCount == 0) )
     {
       decoderState.toothLastToothTime = curTime;
       decoderState.toothLastMinusOneToothTime = curTime - 1500000; //Fixes RPM at 10rpm until a full revolution has taken place
       decoderState.toothCurrentCount = 1;
       decoderState.revolutionOne = true; //Sequential revolution reset
 
-      decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+      decoderState.syncStatus = SyncStatus::Full;
     } //First start, between gaps on CAM pulses have 2 teeth, sync on first CAM pulse if seen 3 teeth or more
     else
     {

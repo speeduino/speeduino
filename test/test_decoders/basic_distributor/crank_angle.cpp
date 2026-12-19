@@ -14,7 +14,7 @@ static void test_getCrankAngle(void)
     decoderState.toothLastToothTime = 2000;
     decoderState.toothLastMinusOneToothTime = decoderState.toothLastToothTime - (5*delta);
     decoderState.toothCurrentCount = toothCount;
-    decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+    decoderState.syncStatus = SyncStatus::Full;
     decoderState.toothAngleIsValid = true;
     page4.triggerAngle = trigAngle;
     CRANK_ANGLE_MAX_IGN = CRANK_ANGLE_MAX_INJ = 720;

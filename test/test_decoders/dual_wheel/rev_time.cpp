@@ -25,7 +25,7 @@ static void test_getRevolutionTime(void)
   current.startRevolutions = 1;
   current.crankRPM = 400;
   current.revolutionTime = 12345UL;
-  decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  decoderState.syncStatus = SyncStatus::Full;
   decoderState.toothOneMinusOneTime = 1000UL;
   decoderState.toothOneTime = decoderState.toothOneMinusOneTime + 60000UL; // Full revolution: 60000uS
   decoderState.toothLastMinusOneToothTime = 1000UL;
@@ -41,10 +41,10 @@ static void test_getRevolutionTime(void)
   TEST_ASSERT_EQUAL_UINT32(36000UL, decoders::dual_wheel::getRevolutionTime(current, decoderState, page4));
 
   // Without full sync the speed is unknown
-  decoderState.decoderStatus.syncStatus = SyncStatus::Partial;
+  decoderState.syncStatus = SyncStatus::Partial;
   TEST_ASSERT_EQUAL_UINT32(0UL, decoders::dual_wheel::getRevolutionTime(current, decoderState, page4));
 
-  decoderState.decoderStatus.syncStatus = SyncStatus::None;
+  decoderState.syncStatus = SyncStatus::None;
   TEST_ASSERT_EQUAL_UINT32(0UL, decoders::dual_wheel::getRevolutionTime(current, decoderState, page4));
 }
 
