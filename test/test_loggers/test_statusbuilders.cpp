@@ -111,20 +111,20 @@ void testStatusBuilders(void)
 {
   SET_UNITY_FILENAME()
   {
-    RUN_TEST(test_buildEngineStatus_all_clear);
-    RUN_TEST(test_buildEngineStatus_running_only);
-    RUN_TEST(test_buildEngineStatus_cranking_only);
-    RUN_TEST(test_buildEngineStatus_ase_only);
-    RUN_TEST(test_buildEngineStatus_wue_only);
-    RUN_TEST(test_buildEngineStatus_accel_only);
-    RUN_TEST(test_buildEngineStatus_decel_only);
-    RUN_TEST(test_buildEngineStatus_combined);
+    RUN_TEST_P(test_buildEngineStatus_all_clear);
+    RUN_TEST_P(test_buildEngineStatus_running_only);
+    RUN_TEST_P(test_buildEngineStatus_cranking_only);
+    RUN_TEST_P(test_buildEngineStatus_ase_only);
+    RUN_TEST_P(test_buildEngineStatus_wue_only);
+    RUN_TEST_P(test_buildEngineStatus_accel_only);
+    RUN_TEST_P(test_buildEngineStatus_decel_only);
+    RUN_TEST_P(test_buildEngineStatus_combined);
 
-    RUN_TEST(test_buildSdCardStatus_all_clear);
-    RUN_TEST(test_buildSdCardStatus_present_bit);
-    RUN_TEST(test_buildSdCardStatus_type1_bit);
-    RUN_TEST(test_buildSdCardStatus_ready_bit);
-    RUN_TEST(test_buildSdCardStatus_logging_bit);
-    RUN_TEST(test_buildSdCardStatus_error_bit);
+    RUN_TEST_P(test_buildSdCardStatus_all_clear);
+    RUN_TEST_P(test_buildSdCardStatus_present_bit);
+    RUN_TEST_P(test_buildSdCardStatus_type1_bit);
+    RUN_TEST_P(test_buildSdCardStatus_ready_bit);
+    RUN_TEST_P(test_buildSdCardStatus_logging_bit);
+    RUN_TEST_P(test_buildSdCardStatus_error_bit);
   }
 }
