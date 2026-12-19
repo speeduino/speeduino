@@ -726,16 +726,10 @@ There can be no missing teeth on the primary wheel.
 */
 decoder_t  __attribute__((optimize("Os"))) triggerSetup_non360(void)
 {
+  auto baseDecoder = triggerSetup_DualWheel();
+
   _decoderState = decoders::non360::initialise(configPage4);
 
-  static const auto triggerPrimary = []() {
-    // Note reuse of dual wheel
-    decoders::dual_wheel::triggerPrimary(micros(), currentStatus, _decoderState, configPage2, configPage4);
-  };
-  static const auto triggerSecondary = []() {
-    // Note reuse of dual wheel
-    decoders::dual_wheel::triggerSecondary(micros(), currentStatus, _decoderState, configPage4);
-  };
   static const auto getRevolutionTime = []() {
     return decoders::non360::getRevolutionTime(currentStatus, _decoderState, configPage4);
   };
@@ -743,15 +737,9 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_non360(void)
     return decoders::non360::getCrankAngle(curMicros, _decoderState, configPage4);
   };
 
-  constexpr decoder_features_t features = { .supportsSequential = true, .hasFixedCrankingTiming = false, .supportsPerToothIgnition = false };
-  return decoder_builder_t(features)
-                  .setPrimaryTrigger(triggerPrimary, getConfigPriTriggerEdge(configPage4)) //Is identical to the dual wheel decoder, so that is used. Same goes for the secondary below
-                  .setSecondaryTrigger(triggerSecondary, FALLING) //Note the use of the Dual Wheel trigger function here. No point in having the same code in twice.
+  return decoder_builder_t(baseDecoder)
                   .setGetRevolutionTime(getRevolutionTime)
                   .setGetCrankAngle(getCrankAngle)
-                  .setReset(sharedDecoderReset)
-                  .setIsEngineRunning(sharedEngineIsRunning)
-                  .setGetStatus(sharedGetStatus)
                   .build();
 }
 
@@ -1055,35 +1043,16 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_FordST170(void)
 
 decoder_t  __attribute__((optimize("Os"))) triggerSetup_DRZ400(void)
 {
+  auto baseDecoder = triggerSetup_DualWheel();
+
   _decoderState = decoders::drz400::initialise(configPage4);
 
-  static const auto primaryTrigger = []() {
-    // Reuse dual wheel primary trigger
-    decoders::dual_wheel::triggerPrimary(micros(), currentStatus, _decoderState, configPage2, configPage4);
-  };
   static const auto secondaryTrigger = []() {
     decoders::drz400::triggerSecondary(micros(), currentStatus, _decoderState, configPage4);
   };
-  static const auto getRevolutionTime = []() {
-    return decoders::dual_wheel::getRevolutionTime(currentStatus, _decoderState, configPage4);
-  };
-  static const auto getCrankAngle = [](uint32_t currMicros) {
-    return decoders::dual_wheel::getCrankAngle(currMicros, _decoderState, configPage4);
-  };
-  static const auto setEndTeeth = []() {
-    decoders::dual_wheel::setEndTeeth(_decoderState, configPage4);
-  };
-
-  constexpr decoder_features_t features = { .supportsSequential = true, .hasFixedCrankingTiming = false, .supportsPerToothIgnition = true };
-  return decoder_builder_t(features)
-                  .setPrimaryTrigger(primaryTrigger, getConfigPriTriggerEdge(configPage4))
+  
+  return decoder_builder_t(baseDecoder)
                   .setSecondaryTrigger(secondaryTrigger, getConfigSecTriggerEdge(configPage4))
-                  .setGetRevolutionTime(getRevolutionTime)
-                  .setGetCrankAngle(getCrankAngle)
-                  .setSetEndTeeth(setEndTeeth)
-                  .setReset(sharedDecoderReset)
-                  .setIsEngineRunning(sharedEngineIsRunning)
-                  .setGetStatus(sharedGetStatus)
                   .build();
 }
 
