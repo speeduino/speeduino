@@ -34,7 +34,7 @@ static void test_calculateIgnitionAngles_nonrotary(void)
     test_context_t context;
     CRANK_ANGLE_MAX_IGN = 720U;
     context.page4.sparkMode = IGN_MODE_SEQUENTIAL;
-    fakeDecoderStatus.syncStatus = SyncStatus::Full;
+    context.current.decoder.setSyncStatus(SyncStatus::Full);
 
     setup_ignition_channel_angles();
     
@@ -54,7 +54,7 @@ static void test_calculateIgnitionAngles_sequential_applies_individual_trim(void
     context.page2.nCylinders = 4U;
     context.current.maxIgnOutputs = 4U;
     context.current.advance = 15U;
-    fakeDecoderStatus.syncStatus = SyncStatus::Full;
+    context.current.decoder.setSyncStatus(SyncStatus::Full);
 
     setup_ignition_channel_angles();
 
@@ -130,12 +130,12 @@ static void test_calculateIgnitionAngles_sync_state_transitions(void)
     context.current.maxIgnOutputs = 4U;
     
     // Test transition from no sync to full sync
-    fakeDecoderStatus.syncStatus = SyncStatus::Full;
+    context.current.decoder.setSyncStatus(SyncStatus::Full);
     context.calculateIgnitionAngles();
     TEST_ASSERT_EQUAL_UINT16(720U, CRANK_ANGLE_MAX_IGN);
     
     // Re-setup context for partial sync
-    fakeDecoderStatus.syncStatus = SyncStatus::Partial;
+    context.current.decoder.setSyncStatus(SyncStatus::Partial);
     context.current.maxIgnOutputs = 4U; // Reset for next call
     context.calculateIgnitionAngles();
     TEST_ASSERT_EQUAL_UINT16(360U, CRANK_ANGLE_MAX_IGN);

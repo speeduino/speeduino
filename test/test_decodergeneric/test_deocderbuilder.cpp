@@ -14,7 +14,6 @@ static void assert_decoder_builder(const decoder_builder_t& builder)
     TEST_ASSERT_NOT_NULL(decoder.pGetCrankAngle);
     TEST_ASSERT_NOT_NULL(decoder.setEndTeeth);
     TEST_ASSERT_NOT_NULL(decoder.reset);
-    TEST_ASSERT_NOT_NULL(decoder.getStatus);
 
     // Test these functions can be called without crashing
     decoder.primary.callback();
@@ -24,7 +23,6 @@ static void assert_decoder_builder(const decoder_builder_t& builder)
     decoder.getCrankAngle();
     decoder.setEndTeeth();
     decoder.reset();
-    decoder.getStatus();
 }
 
 static void test_ctor()
@@ -168,23 +166,6 @@ static void test_setIsEngineRunning(void)
     assert_decoder_builder( builder );
 }
 
-static decoder_status_t fakeGetStatus(void) noexcept
-{
-    return decoder_status_t{ .syncStatus = SyncStatus::Full };
-}
-
-static void test_setGetStatus(void)
-{
-    // auto builder = decoder_builder_t().setGetStatus( fakeGetStatus );
-
-    // TEST_ASSERT_EQUAL( SyncStatus::Full, builder.build().getSyncStatus() );
-
-    // assert_decoder_builder( builder );
-
-    // builder.setGetStatus( nullptr );
-    // assert_decoder_builder( builder );
-}
-
 void testDecoderBuilder(void)
 {
   SET_UNITY_FILENAME() {
@@ -197,6 +178,5 @@ void testDecoderBuilder(void)
     RUN_TEST_P( test_setSetEndTeeth );
     RUN_TEST_P( test_setReset );
     RUN_TEST_P( test_setIsEngineRunning );
-    RUN_TEST_P( test_setGetStatus );
   }
 }

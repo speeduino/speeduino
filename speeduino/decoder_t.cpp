@@ -53,7 +53,7 @@ END_LTO_INLINE()
 void decoder_t::setSyncStatus(SyncStatus status)
 {
   extern decoders::shared::state_t _decoderState;
-  _decoderState.syncStatus = status;
+  _decoderState.decoderStatus.syncStatus = status;
 }
 #endif
 

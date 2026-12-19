@@ -26,10 +26,6 @@ struct decoder_builder_t {
   decoder_builder_t& setSetEndTeeth(decoder_t::setEndTeeth_t setEndTeeth);
   decoder_builder_t& setReset(decoder_t::reset_t reset);
   decoder_builder_t& setIsEngineRunning(decoder_t::engine_running_t isRunning);
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wnoexcept-type"
-  decoder_builder_t& setGetStatus(decoder_t::status_fun_t getStatus);
-#pragma GCC diagnostic pop
 
   decoder_t build(void) const
   {

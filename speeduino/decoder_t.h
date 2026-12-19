@@ -154,15 +154,6 @@ struct decoder_t
   engine_running_t isEngineRunning;
   /// @}
 
-  /// @{
-  /** @brief The function to get the current decoder status. */
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wnoexcept-type"  
-  using status_fun_t = decoder_status_t(*)(void)noexcept;
-#pragma GCC diagnostic pop
-  status_fun_t getStatus;
-  /// @}  
-
   /** @brief Get the current decoder feature set. */
   decoder_features_t getFeatures(void) const { return features_; }
 

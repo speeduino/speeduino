@@ -17,18 +17,11 @@ static void test_instantaneous(void) {
 extern bool cycleAverageMAPReading(const statuses &current, const config2 &page2, map_cycle_average_t &cycle_average, map_adc_readings_t &sensorReadings);
 extern bool canUseCycleAverage(const statuses &current, const config2 &page2);
 
-static decoder_status_t decoderStatus;
-static decoder_status_t getDecoderStatus(void) noexcept
-{
-    return decoderStatus;
-}
-
 static void enable_cycle_average(statuses &current, config2 &page2) {
-  current.decoder = decoder_builder_t().setGetStatus(getDecoderStatus).build();
   current.setRpm( 4300U);
   page2.mapSwitchPoint = 15; 
   current.startRevolutions = 55;
-  decoderStatus.syncStatus = SyncStatus::Full;
+  current.decoder.setSyncStatus(SyncStatus::Full);
 }
 
 static void test_canUseCycleAverge(void) {
@@ -38,9 +31,9 @@ static void test_canUseCycleAverge(void) {
 
   TEST_ASSERT_TRUE(canUseCycleAverage(current, page2));
 
-  decoderStatus.syncStatus = SyncStatus::None;
+  current.decoder.setSyncStatus(SyncStatus::None);
   TEST_ASSERT_FALSE(canUseCycleAverage(current, page2));
-  decoderStatus.syncStatus = SyncStatus::Full;
+  current.decoder.setSyncStatus(SyncStatus::Full);
 
   current.startRevolutions = 1;
   TEST_ASSERT_FALSE(canUseCycleAverage(current, page2));
@@ -59,11 +52,6 @@ struct cycleAverageMAPReading_test_data {
   config2 page2 = {};
   map_cycle_average_t cycle_average = {};
   map_adc_readings_t sensorReadings = {};
-
-  cycleAverageMAPReading_test_data(void)
-  {
-    current.decoder = decoder_builder_t().setGetStatus(getDecoderStatus).build();
-  }
 };
 
 static void setup_cycle_average(cycleAverageMAPReading_test_data &test_data) {
@@ -78,7 +66,7 @@ static void test_cycleAverageMAPReading_fallback_instantaneous(void) {
   cycleAverageMAPReading_test_data test_data;
   setup_cycle_average(test_data);
 
-  decoderStatus.syncStatus = SyncStatus::None;
+  test_data.current.decoder.setSyncStatus(SyncStatus::None);
   test_data.sensorReadings.mapADC = 0x1234;
   test_data.sensorReadings.emapADC = 0x1234;
 
@@ -161,11 +149,6 @@ struct cycleMinmumMAPReading_test_data {
   config2 page2 = {};
   map_cycle_min_t cycle_min = {};
   map_adc_readings_t sensorReadings = {};
-
-  cycleMinmumMAPReading_test_data(void)
-  {
-    current.decoder = decoder_builder_t().setGetStatus(getDecoderStatus).build();
-  }  
 };
 
 static void setup_cycle_minimum(cycleMinmumMAPReading_test_data &test_data) {
@@ -234,11 +217,6 @@ struct eventAverageMAPReading_test_data {
   config2 page2 = {};
   map_event_average_t event_average = {};
   map_adc_readings_t sensorReadings = {};
-
-  eventAverageMAPReading_test_data(void)
-  {
-    current.decoder = decoder_builder_t().setGetStatus(getDecoderStatus).build();
-  }
 };
 
 static eventAverageMAPReading_test_data setup_event_average(void) {
@@ -247,7 +225,7 @@ static eventAverageMAPReading_test_data setup_event_average(void) {
   context.current.setRpm( 4300U);
   context.page2.mapSwitchPoint = 15; 
   context.current.startRevolutions = 55;
-  decoderStatus.syncStatus = SyncStatus::Full;
+  context.current.decoder.setSyncStatus(SyncStatus::Full);
   context.current.engineProtect.reset();
 
   context.event_average.eventStartIndex = 0;
@@ -261,12 +239,12 @@ static eventAverageMAPReading_test_data setup_event_average(void) {
 static void test_canUseEventAverage(void) {
   auto context = setup_event_average();
 
-  decoderStatus.syncStatus = SyncStatus::Full;
+  context.current.decoder.setSyncStatus(SyncStatus::Full);
   TEST_ASSERT_TRUE(canUseEventAverage(context.current, context.page2));
 
-  decoderStatus.syncStatus = SyncStatus::None;
+  context.current.decoder.setSyncStatus(SyncStatus::None);
   TEST_ASSERT_FALSE(canUseEventAverage(context.current, context.page2));
-  decoderStatus.syncStatus = SyncStatus::Full;
+  context.current.decoder.setSyncStatus(SyncStatus::Full);
 
   context.current.startRevolutions = 1;
   TEST_ASSERT_FALSE(canUseEventAverage(context.current, context.page2));
@@ -303,7 +281,7 @@ static void test_canUseEventAverage(void) {
 static void test_eventAverageMAPReading_fallback_instantaneous(void) {
   auto test_data = setup_event_average();
 
-  decoderStatus.syncStatus = SyncStatus::None;
+  test_data.current.decoder.setSyncStatus(SyncStatus::None);
   test_data.sensorReadings.mapADC = 0x1234;
   test_data.sensorReadings.emapADC = 0x1234;
 
@@ -385,7 +363,6 @@ extern bool applyMapAlgorithm(const config2 &page2,
 static void test_applyMapAlgorithm_instantaneous(void) {
   config2 page2 = {};
   statuses current = {};
-  current.decoder = decoder_builder_t().setGetStatus(getDecoderStatus).build();
   map_algorithm_t alg = {};
   page2.mapSample = MAPSamplingInstantaneous;
 
@@ -395,13 +372,12 @@ static void test_applyMapAlgorithm_instantaneous(void) {
 static void test_applyMapAlgorithm_cycleAverage_fallback_instantaneous(void) {
   config2 page2 = {};
   statuses current = {};
-  current.decoder = decoder_builder_t().setGetStatus(getDecoderStatus).build();
   map_algorithm_t alg = {};
   page2.mapSample = MAPSamplingCycleAverage;
   page2.mapSwitchPoint = 15;
   // Ensure canUseCycleAverage is false (low RPM and no sync)
   current.setRpm( 0U);
-  decoderStatus.syncStatus = SyncStatus::None;
+  current.decoder.setSyncStatus(SyncStatus::None);
   alg.cycle_average.sampleCount = 0;
 
   bool ok = applyMapAlgorithm(page2, current, alg);
@@ -413,13 +389,12 @@ static void test_applyMapAlgorithm_cycleAverage_fallback_instantaneous(void) {
 static void test_applyMapAlgorithm_cycleAverage_accumulate(void) {
   config2 page2 = {};
   statuses current = {};
-  current.decoder = decoder_builder_t().setGetStatus(getDecoderStatus).build();
   map_algorithm_t alg = {};
   page2.mapSample = MAPSamplingCycleAverage;
   page2.mapSwitchPoint = 15;
   // Enable cycle averaging
   current.setRpm( RPM_COARSE.toUser(page2.mapSwitchPoint + 1U));
-  decoderStatus.syncStatus = SyncStatus::Full;
+  current.decoder.setSyncStatus(SyncStatus::Full);
   current.startRevolutions = 55;
   // Force accumulate path
   alg.cycle_average.cycleStartIndex = (uint8_t)current.startRevolutions;
@@ -433,7 +408,6 @@ static void test_applyMapAlgorithm_cycleAverage_accumulate(void) {
 static void test_applyMapAlgorithm_cycleMinimum_endCycle_true(void) {
   config2 page2 = {};
   statuses current = {};
-  current.decoder = decoder_builder_t().setGetStatus(getDecoderStatus).build();
   map_algorithm_t alg = {};
   page2.mapSample = MAPSamplingCycleMinimum;
   page2.mapSwitchPoint = 15;
@@ -450,13 +424,12 @@ static void test_applyMapAlgorithm_cycleMinimum_endCycle_true(void) {
 static void test_applyMapAlgorithm_eventAverage_accumulate(void) {
   config2 page2 = {};
   statuses current = {};
-  current.decoder = decoder_builder_t().setGetStatus(getDecoderStatus).build();
   map_algorithm_t alg = {};
   page2.mapSample = MAPSamplingIgnitionEventAverage;
   page2.mapSwitchPoint = 15;
   // Enable event average conditions
   current.setRpm( RPM_COARSE.toUser(page2.mapSwitchPoint + 1U));
-  decoderStatus.syncStatus = SyncStatus::Full;
+  current.decoder.setSyncStatus(SyncStatus::Full);
   current.startRevolutions = 55;
   // Ensure engine protect flags cleared
   current.engineProtect.reset();
@@ -491,7 +464,6 @@ static void test_setMAPValuesFromReadings_no_emap(void) {
   map_adc_readings_t readings = {};
   config2 page2 = {};
   statuses current = {};
-  current.decoder = decoder_builder_t().setGetStatus(getDecoderStatus).build();
 
   // map range 0..100, using mid-scale ADC -> expect ~50
   page2.mapMin = 0;
@@ -510,7 +482,6 @@ static void test_setMAPValuesFromReadings_with_emap(void) {
   map_adc_readings_t readings = {};
   config2 page2 = {};
   statuses current = {};
-  current.decoder = decoder_builder_t().setGetStatus(getDecoderStatus).build();
 
   // MAP: 0..100 => 512 -> 50
   page2.mapMin = 0;

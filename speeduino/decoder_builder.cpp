@@ -8,7 +8,6 @@ static void nullTriggerHandler (void){return;} //initialisation function for tri
 static uint32_t nullGetRevolutionTime(void){return 0;} //initialisation function for getRevolutionTime, returns safe value of 0
 static int16_t nullGetCrankAngle(uint32_t currMicros){ UNUSED(currMicros); return 0;} //initialisation function for getCrankAngle, returns safe value of 0
 static bool nullEngineIsRunning(uint32_t currMillis) { UNUSED(currMillis); return false; }
-static decoder_status_t nullGetStatus(void) noexcept { return decoder_status_t{}; }
 static constexpr interrupt_t NULL_TRIGGER = { &nullTriggerHandler, TRIGGER_EDGE_NONE };
 
 void decoder_builder_t::commonConstruct(void)
@@ -21,7 +20,6 @@ void decoder_builder_t::commonConstruct(void)
   (void)setSetEndTeeth(&nullTriggerHandler);
   (void)setReset(&nullTriggerHandler);
   (void)setIsEngineRunning(&nullEngineIsRunning);
-  (void)setGetStatus(&nullGetStatus);
 }
 
 decoder_builder_t::decoder_builder_t(void)
@@ -44,7 +42,6 @@ decoder_builder_t::decoder_builder_t(const decoder_t &decoder)
     (void)setSetEndTeeth(decoder.setEndTeeth);
     (void)setReset(decoder.reset);
     (void)setIsEngineRunning(decoder.isEngineRunning);
-    (void)setGetStatus(decoder.getStatus);
 }
 
 decoder_builder_t& decoder_builder_t::setPrimaryTrigger(interrupt_t trigger)
@@ -106,12 +103,3 @@ decoder_builder_t& decoder_builder_t::setIsEngineRunning(decoder_t::engine_runni
     _decoder.isEngineRunning = isRunning==nullptr ? &nullEngineIsRunning : isRunning;
     return *this;
 }
-
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wnoexcept-type"
-decoder_builder_t& decoder_builder_t::setGetStatus(decoder_t::status_fun_t getStatus)
-{
-    _decoder.getStatus = getStatus==nullptr ? &nullGetStatus : getStatus;
-    return *this;
-}
-#pragma GCC diagnostic pop

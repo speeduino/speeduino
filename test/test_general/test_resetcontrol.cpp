@@ -1,19 +1,12 @@
 #include "../test_utils.h"
 #include "src/controllers/reset/resetControl.h"
 
-static decoder_status_t fakeDecoderStatus = {};
-static decoder_status_t fakeGetStatus(void) noexcept
-{
-    return fakeDecoderStatus;
-}
-
 static void assert_matchResetControlToEngineState_On(uint16_t rpm, SyncStatus syncStatus, uint8_t resetPin)
 {
     statuses current = {};
     current.setRpm( rpm);
 
-    current.decoder.getStatus = fakeGetStatus;
-    fakeDecoderStatus.syncStatus = syncStatus;
+    current.decoder.setSyncStatus(syncStatus);
 
     matchResetControlToEngineState(current);
     TEST_ASSERT_EQUAL(HIGH, digitalRead(resetPin));
@@ -25,8 +18,7 @@ static void assert_matchResetControlToEngineState_Off(uint16_t rpm, SyncStatus s
     statuses current = {};
     current.setRpm( rpm);
 
-    current.decoder.getStatus = fakeGetStatus;
-    fakeDecoderStatus.syncStatus = syncStatus;
+    current.decoder.setSyncStatus(syncStatus);
 
     matchResetControlToEngineState(current);
     TEST_ASSERT_EQUAL(LOW, digitalRead(resetPin));
@@ -39,8 +31,7 @@ static void assert_matchResetControlToEngineState_NoChange(uint16_t rpm, SyncSta
     statuses current = {};
     current.setRpm( rpm);
 
-    current.decoder.getStatus = fakeGetStatus;
-    fakeDecoderStatus.syncStatus = syncStatus;
+    current.decoder.setSyncStatus(syncStatus);
 
     matchResetControlToEngineState(current);
     TEST_ASSERT_EQUAL(expectedState, digitalRead(resetPin));
