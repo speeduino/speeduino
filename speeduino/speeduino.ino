@@ -42,7 +42,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "comms_CAN.h"
 #include "SD_logger.h"
 #include "load_source.h"
-#include "board_definition.h"
+#include "src/hal/board_definition.h"
 #include "unit_testing.h"
 #include RTC_LIB_H //Defined in each boards .h file
 #include "units.h"
@@ -51,7 +51,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "dwell.h"
 #include "decoder_init.h"
 #include "src/pins/pinMapping.h"
-#include "resetControl.h"
+#include "src/controllers/reset/resetControl.h"
 #include "scheduler_ignition_controller.h"
 #include "src/controllers/launch/launchController.h"
 #include "src/controllers/fuelPump/fuelPumpController.h"
@@ -143,7 +143,7 @@ static void updateTimingTracking(void)
 {
   if (BIT_CHECK(currentStatus.LOOP_TIMER, BIT_TIMER_1HZ)) 
   { 
-    currentStatus.loopsPerSecond = mainLoopCount;
+    currentStatus.loopsPerSecond = std::min(mainLoopCount, (uint16_t)60000);
     mainLoopCount = 0; 
   }
   else if(mainLoopCount < UINT16_MAX) 

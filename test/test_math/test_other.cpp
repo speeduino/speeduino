@@ -2,7 +2,7 @@
 #include "test_fp_support.h"
 #include "maths.h"
 #include "../test_utils.h"
-#include "board_definition.h"
+#include "src/hal/board_definition.h"
 
 static void test_nudge_i16(void)
 {

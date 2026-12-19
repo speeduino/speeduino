@@ -1,4 +1,4 @@
-#include "board_definition.h"
+#include "src/hal/board_definition.h"
 
 #if defined(CORE_TEENSY) && defined(__IMXRT1062__)
 #include <EEPROM.h>
@@ -365,6 +365,7 @@ static void setPinHysteresis(uint8_t pin)
 {
   //Refer to digital.c in the Teensyduino core for the following code
   //Refer also to Pgs 382 and 950 of the iMXRT1060 Reference Manual
+  if (pin >= CORE_NUM_DIGITAL) { return; } //Protection against unset pins (NOT_A_PIN), which would index past the end of the pin table
   const struct digital_pin_bitband_and_config_table_struct *p;
   const uint32_t padConfig = IOMUXC_PAD_DSE(1) | IOMUXC_PAD_PKE | IOMUXC_PAD_PUE | IOMUXC_PAD_SPEED(0) | IOMUXC_PAD_HYS;
 

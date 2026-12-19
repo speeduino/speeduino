@@ -1,4 +1,4 @@
-#include "board_definition.h"
+#include "src/hal/board_definition.h"
 
 #if defined(NATIVE_BOARD)
 #include <EEPROM.h>

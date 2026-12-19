@@ -3,6 +3,7 @@
 #include "../test_utils.h"
 #include "globals.h"
 #include "comms.h"
+#include "src/comms/write_utils.h"
 #include "comms_legacy.h"
 #include "pages.h"
 #include "sensors.h"
@@ -12,7 +13,6 @@
 #include <FastCRC.h>
 
 extern uint32_t serialReceiveStartTime;
-extern void writeByteReliableBlocking(Stream &serial, byte value);
 
 class packet_stream_t : public Stream
 {

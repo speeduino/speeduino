@@ -17,7 +17,7 @@ jobs:
           test/
           lib/ArduinoFake/
           .pio/libdeps/
-          speeduino/src/SPIAsEEPROM/
+          speeduino/src/hal/
           (.+/)?unity_config\.c$
           (.+/)?board_native\.(?:h|cpp)$
 

@@ -49,6 +49,24 @@ static void test_disableIdle_pwm_reversed(void)
   TEST_ASSERT_TRUE(_idleState.idle_pin._pin.isPinHigh());
 }
 
+static void test_disableIdle_pwm_hybrid(void)
+{
+  context_t context;
+  context.prepare_idle(IAC_ALGORITHM_PWM_OLCL);
+  context.page6.iacPWMdir = 0U;
+  context.page6.iacChannels = 0U;
+  context.init();
+
+  _idleState.idle_pin.setPinHigh();
+  context.current.idleOn = true;
+  context.current.idleLoad = 50U;
+  disableIdle();
+
+  TEST_ASSERT_TRUE(_idleState.idle_pin._pin.isPinLow());
+  TEST_ASSERT_FALSE(context.current.idleOn);
+  TEST_ASSERT_EQUAL_UINT8(0U, context.current.idleLoad);
+}
+
 static void test_disableIdle_pwm_dual_channel_normal(void)
 {
   context_t context;
@@ -154,6 +172,7 @@ void testDisableIdle(void)
 
   RUN_TEST(test_disableIdle_pwm_normal);
   RUN_TEST(test_disableIdle_pwm_reversed);
+  RUN_TEST(test_disableIdle_pwm_hybrid);
   RUN_TEST(test_disableIdle_pwm_dual_channel_normal);
   RUN_TEST(test_disableIdle_pwm_dual_channel_reversed);
   RUN_TEST(test_disableIdle_none_is_noop);

@@ -91,6 +91,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
       }
       else{
         decoderState.triggerFilterTime = 0;
+        decoderState.toothLastToothTime = curTime;
         return;//Zero, no sync yet.
       }
     }

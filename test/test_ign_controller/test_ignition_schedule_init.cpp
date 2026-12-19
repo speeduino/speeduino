@@ -235,6 +235,19 @@ static void cylinder4_stroke4_seq_odd(void)
   assert_ignition_schedules(720U, 4U, angle, context.current);
 }
 
+static void cylinder4_stroke4_wasted_odd(void)
+{
+  auto context = setupContext(3, 4, FOUR_STROKE);
+  context.page4.sparkMode = IGN_MODE_WASTED;
+  context.page2.engineType = ODD_FIRE;
+  context.page2.oddfire[0] = 180;
+  context.page2.oddfire[1] = 430;
+  context.page2.oddfire[2] = 610;
+  context.initialise();
+  const uint16_t angle[] = {0,180,70,250,0,0,0,0};
+  assert_ignition_schedules(360U, 4U, angle, context.current);
+}
+
 static void cylinder4_stroke4_single_even(void)
 {
   auto context = setupContext(3, 4, FOUR_STROKE);
@@ -250,6 +263,7 @@ static void run_4_cylinder_4stroke_tests(void)
   RUN_TEST_P(cylinder4_stroke4_seq_even);
   RUN_TEST_P(cylinder4_stroke4_wasted_even);
   RUN_TEST_P(cylinder4_stroke4_seq_odd);
+  RUN_TEST_P(cylinder4_stroke4_wasted_odd);
   RUN_TEST_P(cylinder4_stroke4_single_even);
 }
 

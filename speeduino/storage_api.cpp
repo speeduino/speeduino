@@ -1,5 +1,5 @@
 #include "storage_api.h"
-#include "board_definition.h"
+#include "src/hal/board_definition.h"
 
 // This minimizes RAM usage at no performance cost
 #pragma GCC optimize ("Os") 

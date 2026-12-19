@@ -17,7 +17,7 @@
 #include "src/controllers/idle/idle.h"
 #include "table2d.h"
 #include "acc_mc33810.h"
-#include "board_definition.h"
+#include "src/hal/board_definition.h"
 #include "pages.h"
 #ifdef SD_LOGGING
   #include "SD_logger.h"
@@ -26,7 +26,7 @@
 #include "fuel_calcs.h"
 #include "decoder_init.h"
 #include "src/pins/pinMapping.h"
-#include "resetControl.h"
+#include "src/controllers/reset/resetControl.h"
 #include "scheduler_ignition_controller.h"
 #include "maths.h"
 #include "elapsed_time.h"

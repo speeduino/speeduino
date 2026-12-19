@@ -85,6 +85,7 @@ static void test_triggerPrimary_rejects_filtered_pulse(void)
   TEST_ASSERT_EQUAL_UINT32(BASE_1ST_TOOTH_TIME - 1000, context.decoderState.toothLastMinusOneToothTime);
   TEST_ASSERT_EQUAL_UINT16(0, context.decoderState.toothCurrentCount);
   TEST_ASSERT_EQUAL_UINT32(0, context.decoderState.roverMEMSTeethSeen);
+  TEST_ASSERT_FALSE(context.decoderState.decoderStatus.validTrigger);
 }
 
 static void test_triggerPrimary_tracks_regular_tooth(void)
@@ -100,6 +101,7 @@ static void test_triggerPrimary_tracks_regular_tooth(void)
   TEST_ASSERT_EQUAL_UINT32(1, context.decoderState.roverMEMSTeethSeen);
   TEST_ASSERT_EQUAL_UINT32(BASE_1ST_TOOTH_TIME, context.decoderState.toothLastMinusOneToothTime);
   TEST_ASSERT_EQUAL_UINT32(BASE_1ST_TOOTH_TIME + 1000, context.decoderState.toothLastToothTime);
+  TEST_ASSERT_TRUE(context.decoderState.decoderStatus.validTrigger);
 }
 
 static void test_triggerPrimary_tracks_missing_gap(void)
@@ -117,6 +119,7 @@ static void test_triggerPrimary_tracks_missing_gap(void)
   TEST_ASSERT_EQUAL_UINT32(100, context.decoderState.triggerFilterTime);
   TEST_ASSERT_EQUAL_UINT32(BASE_1ST_TOOTH_TIME, context.decoderState.toothLastMinusOneToothTime);
   TEST_ASSERT_EQUAL_UINT32(BASE_1ST_TOOTH_TIME + 2000, context.decoderState.toothLastToothTime);
+  TEST_ASSERT_TRUE(context.decoderState.decoderStatus.validTrigger);
 }
 
 static void test_triggerPrimary_accepts_first_tooth_without_history(void)
@@ -131,6 +134,7 @@ static void test_triggerPrimary_accepts_first_tooth_without_history(void)
   TEST_ASSERT_EQUAL_UINT16(0, context.decoderState.toothCurrentCount);
   TEST_ASSERT_EQUAL_UINT32(BASE_1ST_TOOTH_TIME, context.decoderState.toothLastMinusOneToothTime);
   TEST_ASSERT_EQUAL_UINT32(BASE_1ST_TOOTH_TIME + 1000, context.decoderState.toothLastToothTime);
+  TEST_ASSERT_TRUE(context.decoderState.decoderStatus.validTrigger);
 }
 
 static void assert_primary_pattern(uint32_t pattern, uint8_t expectedPattern, uint8_t skipTooth1,

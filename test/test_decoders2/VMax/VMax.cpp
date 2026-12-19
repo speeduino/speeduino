@@ -229,10 +229,13 @@ static void test_triggerPrimary_without_tooth_sync_clears_filter(void)
   context.current.decoder.primary._pin._pin.setPinHigh();
   context.setup_primaryfilter(1000, 100);
 
-  context.triggerPrimary(calcNextTimePassPrimaryFilter(context.decoderState));
+  auto nextTime = calcNextTimePassPrimaryFilter(context.decoderState);
+  context.triggerPrimary(nextTime);
 
   TEST_ASSERT_EQUAL_UINT32(0, context.decoderState.triggerFilterTime);
-  TEST_ASSERT_EQUAL_UINT32(BASE_1ST_TOOTH_TIME, context.decoderState.toothLastToothTime);
+  // The tooth time must be recorded without sync, otherwise the engine is seen as stalled
+  // and the decoder is rebuilt before it can sync.
+  TEST_ASSERT_EQUAL_UINT32(nextTime, context.decoderState.toothLastToothTime);
 }
 
 static void test_triggerPrimary_wide_lobe_acquires_sync(void)

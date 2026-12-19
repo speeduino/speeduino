@@ -1,4 +1,4 @@
-#include "board_definition.h"
+#include "src/hal/board_definition.h"
 
 #if defined(CORE_AVR)
 #include "globals.h"
@@ -7,7 +7,7 @@
 #include "src/controllers/idle/idle.h"
 #include "timers.h"
 #ifdef USE_SPI_EEPROM
-  #include "src/SPIAsEEPROM/SPIAsEEPROM.h"
+  #include "../eeprom/SPIAsEEPROM/SPIAsEEPROM.h"
 #else
   #include <EEPROM.h>
 #endif

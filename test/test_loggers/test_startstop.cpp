@@ -1,4 +1,5 @@
 #include "../test_utils.h"
+#include "../optispark8_test_utils.h"
 #include "logger.h"
 #include "decoder_init.h"
 #include "decoders.h"
@@ -32,6 +33,11 @@ static void test_start_stop(void)
     TEST_ASSERT_FALSE(currentStatus.isToothLog1Full);
     TEST_ASSERT_EQUAL(0, toothHistoryIndex);
 
+    if (decoderToTest == DECODER_OPTISPARK_8)
+    {
+        // Prime the first edge; only the second has an interval for the tooth log.
+        primeOptispark8BeforeNextEdge(micros());
+    }
     loggerPrimaryISR();
     TEST_ASSERT_EQUAL(1, toothHistoryIndex);
 
@@ -86,13 +92,12 @@ void testStartStop(void)
         if (DECODER_AUDI135!=decoder
             && DECODER_HARLEY!=decoder
             && DECODER_NGC!=decoder // Only produces a valid trigger when primary is LOW
-            && DECODER_RENIX!=decoder   // See issue #1347
-            && DECODER_ROVERMEMS!=decoder) { // See issue #1348
-            decoderToTest = decoder;
-            char szName[128];
+        ) {
+          decoderToTest = decoder;
+          char szName[128];
 
-            snprintf(szName, sizeof(szName), "test_start_stop_%d", decoder);
-            UnityDefaultTestRun(test_start_stop, szName, __LINE__);
+          snprintf(szName, sizeof(szName), "test_start_stop_%d", decoder);
+          UnityDefaultTestRun(test_start_stop, szName, __LINE__);
         }
     }
   }

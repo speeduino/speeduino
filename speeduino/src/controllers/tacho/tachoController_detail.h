@@ -1,7 +1,7 @@
 #pragma once
 
 #include <stdint.h>
-#include "../../../board_definition.h"
+#include "src/hal/board_definition.h"
 #include "../../pins/fastOutputPin.h"
 #include "../../pins/outputPin.h"
 

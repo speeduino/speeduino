@@ -1,4 +1,4 @@
-#include "board_definition.h"
+#include "src/hal/board_definition.h"
 
 #if defined(STM32_CORE_VERSION_MAJOR)
 #include "src/controllers/vvt/vvtController.h"
@@ -57,10 +57,10 @@ extern "C" void SystemClock_Config(void)
 #endif
 
 #if defined(SRAM_AS_EEPROM) // Use 4K battery backed SRAM, requires a 3V continuous source (like battery) connected to Vbat pin
-  #include "src/BackupSram/BackupSramAsEEPROM.h"
+  #include "../eeprom/BackupSram/BackupSramAsEEPROM.h"
   BackupSramAsEEPROM EEPROM;
 #elif defined(USE_SPI_EEPROM) // Use M25Qxx SPI flash on BlackF407VE
-  #include "src/SPIAsEEPROM/SPIAsEEPROM.h"
+  #include "../eeprom/SPIAsEEPROM/SPIAsEEPROM.h"
     #if defined(STM32F407xx)
       SPIClass SPI_for_flash(PB5, PB4, PB3); //SPI1_MOSI, SPI1_MISO, SPI1_SCK
     #elif defined(BOARD_FCR_MICRO_F4)
@@ -74,7 +74,7 @@ extern "C" void SystemClock_Config(void)
     Flash_SPI_Config SPIconfig{USE_SPI_EEPROM, SPI_for_flash};
     SPI_EEPROM_Class EEPROM(EmulatedEEPROMMconfig, SPIconfig);
 #elif defined(FRAM_AS_EEPROM) // Use FRAM like FM25xxx, MB85RSxxx or any SPI compatible
-  #include "src/FRAM/Fram.h"
+  #include "../eeprom/FRAM/Fram.h"
   #if defined(STM32F407xx)
     SPIClass SPI_for_FRAM(PB5, PB4, PB3); //SPI1_MOSI, SPI1_MISO, SPI1_SCK
     FramClass EEPROM(PB0, SPI_for_FRAM);
@@ -83,7 +83,7 @@ extern "C" void SystemClock_Config(void)
     FramClass EEPROM(PB12, SPI_for_FRAM);
   #endif
 #else //default case, internal flash as EEPROM
-  #include "src/SPIAsEEPROM/SPIAsEEPROM.h"
+  #include "../eeprom/SPIAsEEPROM/SPIAsEEPROM.h"
   #if defined(STM32F7xx)
     #if defined(DUAL_BANK)
       EEPROM_Emulation_Config EmulatedEEPROMMconfig{4UL, 131072UL, 2047UL, 0x08120000UL};

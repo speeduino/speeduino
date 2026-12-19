@@ -1,5 +1,5 @@
 #include "../test_utils.h"
-#include "resetControl.h"
+#include "src/controllers/reset/resetControl.h"
 
 static decoder_status_t fakeDecoderStatus = {};
 static decoder_status_t fakeGetStatus(void) noexcept
