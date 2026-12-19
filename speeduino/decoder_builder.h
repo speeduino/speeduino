@@ -8,9 +8,8 @@
 
 /** @brief A builder for decoder_t - will make sure all required fields are set */
 struct decoder_builder_t {
-  decoder_t _decoder;
-
-  decoder_builder_t(void);
+  decoder_builder_t();
+  explicit decoder_builder_t(decoder_features_t features);
   explicit decoder_builder_t(const decoder_t &decoder);
 
   decoder_builder_t& setPrimaryTrigger(interrupt_t trigger);
@@ -37,4 +36,8 @@ struct decoder_builder_t {
   {
     return _decoder;
   }
+
+private:
+  void commonConstruct(void);
+  decoder_t _decoder;
 };

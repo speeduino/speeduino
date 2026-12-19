@@ -2,6 +2,8 @@
 #include "preprocessor.h"
 #include "decoder_t.h"
 
+#pragma GCC optimize("Os")
+
 static void nullTriggerHandler (void){return;} //initialisation function for triggerhandlers, does exactly nothing
 static uint32_t nullGetRevolutionTime(void){return 0;} //initialisation function for getRevolutionTime, returns safe value of 0
 static int16_t nullGetCrankAngle(uint32_t currMicros){ UNUSED(currMicros); return 0;} //initialisation function for getCrankAngle, returns safe value of 0
@@ -10,20 +12,31 @@ static decoder_status_t nullGetStatus(void) noexcept { return decoder_status_t{}
 static decoder_features_t nullGetFeatures(void) { return decoder_features_t(); }
 static constexpr interrupt_t NULL_TRIGGER = { &nullTriggerHandler, TRIGGER_EDGE_NONE };
 
+void decoder_builder_t::commonConstruct(void)
+{
+  (void)setPrimaryTrigger(NULL_TRIGGER);
+  (void)setSecondaryTrigger(NULL_TRIGGER);
+  (void)setTertiaryTrigger(NULL_TRIGGER);
+  (void)setGetRevolutionTime(&nullGetRevolutionTime);
+  (void)setGetCrankAngle(&nullGetCrankAngle);
+  (void)setSetEndTeeth(&nullTriggerHandler);
+  (void)setReset(&nullTriggerHandler);
+  (void)setIsEngineRunning(&nullEngineIsRunning);
+  (void)setGetStatus(&nullGetStatus);
+  (void)setGetFeatures(&nullGetFeatures);
+}
+
 decoder_builder_t::decoder_builder_t(void)
 {
-    (void)setPrimaryTrigger(NULL_TRIGGER);
-    (void)setSecondaryTrigger(NULL_TRIGGER);
-    (void)setTertiaryTrigger(NULL_TRIGGER);
-    (void)setGetRevolutionTime(&nullGetRevolutionTime);
-    (void)setGetCrankAngle(&nullGetCrankAngle);
-    (void)setSetEndTeeth(&nullTriggerHandler);
-    (void)setReset(&nullTriggerHandler);
-    (void)setIsEngineRunning(&nullEngineIsRunning);
-    (void)setGetStatus(&nullGetStatus);
-    (void)setGetFeatures(&nullGetFeatures);
+  commonConstruct();
+}
+decoder_builder_t::decoder_builder_t(decoder_features_t features)
+: _decoder(features)
+{
+  commonConstruct();
 }
 decoder_builder_t::decoder_builder_t(const decoder_t &decoder)
+: _decoder(decoder.getFeatures2())
 {
     (void)setPrimaryTrigger(decoder.primary);
     (void)setSecondaryTrigger(decoder.secondary);
