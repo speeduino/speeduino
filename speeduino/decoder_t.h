@@ -166,6 +166,13 @@ struct decoder_t
   /** @brief Get the current decoder feature set. */
   decoder_features_t getFeatures(void) const { return features_; }
 
+  /** @brief Get the decoder sync status */
+  SyncStatus getSyncStatus(void) const;
+
+#if defined(UNIT_TEST)
+  void setSyncStatus(SyncStatus status);
+#endif
+
 #if !defined(UNIT_TEST)
 private:
 #endif

@@ -78,7 +78,7 @@ A full copy of the license may be found in the projects root directory
 
 using namespace decoders::shared;
 
-TESTABLE_STATIC state_t _decoderState;
+state_t _decoderState;
 
 #define TOOTH_CRANK 0
 #define TOOTH_CAM_SECONDARY 1

@@ -39,7 +39,7 @@ void matchResetControlToEngineState(const statuses &current)
   if (getResetControlMode() == ResetControlMode::PreventWhenRunning)
   {
     // TODO: consolidate this check with status.isEngineRunning, which is based on the same conditions? 
-    _resetPreventActive = (current.decoder.getStatus().syncStatus!=SyncStatus::None) && (current.RPM > 0);
+    _resetPreventActive = (current.decoder.getSyncStatus()!=SyncStatus::None) && (current.RPM > 0);
     digitalWrite(_resetPin, _resetPreventActive ? HIGH : LOW);
   }
 }

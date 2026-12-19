@@ -1,5 +1,7 @@
 #include <Arduino.h>
 #include "decoder_t.h"
+#include "preprocessor.h"
+#include "src/decoders/shared/decoder_state.h"
 
 #pragma GCC optimize("Os")
 
@@ -39,3 +41,19 @@ bool interrupt_t::isTriggered(void) const
         || (edge==RISING && isPinHigh())
     );
 }
+
+BEGIN_LTO_ALWAYS_INLINE(SyncStatus) decoder_t::getSyncStatus(void) const
+{
+  extern decoders::shared::state_t _decoderState;
+  return _decoderState.decoderStatus.syncStatus;
+}
+END_LTO_INLINE()
+
+#if defined(UNIT_TEST)
+void decoder_t::setSyncStatus(SyncStatus status)
+{
+  extern decoders::shared::state_t _decoderState;
+  _decoderState.syncStatus = status;
+}
+#endif
+
