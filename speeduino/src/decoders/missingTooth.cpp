@@ -14,9 +14,6 @@ shared::state_t __attribute__((optimize("Os"), noinline)) initialise(const confi
 {
   shared::state_t state = {};
 
-  state.decoderFeatures.supportsPerToothIgnition = true;
-  state.decoderFeatures.supportsSequential = page4.TrigSpeed == CAM_SPEED;
-
   // The number of degrees that passes from tooth to tooth
   uint16_t degreeTracking = (page4.TrigSpeed == CAM_SPEED) ? 720 : 360;
   state.setTriggerToothAngle(degreeTracking / page4.triggerTeeth);

@@ -4,13 +4,6 @@
 
 using namespace decoders::shared;
 
-static decoder_features_t test_get_decoder_features(void)
-{
-    decoder_features_t features;
-    features.hasFixedCrankingTiming = true;
-    return features;
-}
-
 static void prepare_ign_schedule(IgnitionSchedule & schedule)
 {
     schedule._status = PENDING;
@@ -126,7 +119,7 @@ static void test_per_tooth_timing_ignores_fixed_cranking_timing(void)
 
     prepare_per_tooth_schedule(current);
     current.rotationStatus = EngineRotationStatus::Cranking;
-    current.decoder.getFeatures = &test_get_decoder_features;
+    current.decoder.features_.hasFixedCrankingTiming = true;
     page4.ignCranklock = true;
     constexpr uint8_t CURRENT_TOOTH = 4;
     decoderState.ignitionEndTeeth[0] = CURRENT_TOOTH;

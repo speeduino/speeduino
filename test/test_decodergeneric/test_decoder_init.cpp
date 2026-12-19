@@ -42,7 +42,7 @@ static void assert_decoder(const decoder_t &decoder)
     TEST_ASSERT_NOT_EQUAL_MESSAGE(decoder.pGetCrankAngle, defaultDecoder.pGetCrankAngle, "getCrankAngle");
 
     // Per tooth ignition is optional
-    if (decoder.getFeatures().supportsPerToothIgnition)
+    if (decoder.getFeatures2().supportsPerToothIgnition)
     {
         // TEST_ASSERT_TRUE(configPage2.perToothIgn);
         TEST_ASSERT_NOT_EQUAL_MESSAGE(decoder.setEndTeeth, defaultDecoder.setEndTeeth, "setEndTeeth");

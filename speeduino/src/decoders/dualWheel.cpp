@@ -13,9 +13,7 @@ namespace dual_wheel {
     {
         shared::state_t state = {};
 
-        state.decoderFeatures.supportsSequential = true;
         state.decoderStatus.toothAngleIsCorrect = true; //This is always true for this pattern
-        state.decoderFeatures.supportsPerToothIgnition = true;
 
         uint16_t degreeTracking = (page4.TrigSpeed == CAM_SPEED) ? 720 : 360;
         state.setTriggerToothAngle(degreeTracking / page4.triggerTeeth);

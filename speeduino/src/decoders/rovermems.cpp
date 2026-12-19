@@ -21,7 +21,6 @@ shared::state_t __attribute__((optimize("Os"), noinline)) initialise(config4 &pa
   state.triggerActualTeeth = 36; //The number of physical teeth on the wheel. Need to fix now so we can identify the wheel on the first rotation and not risk a  type 1 wheel not being spotted
 
   state.MAX_STALL_TIME = ((MICROS_PER_DEG_1_RPM/50U) * state.triggerToothAngle * 2U); //Minimum 50rpm. (3333uS is the time per degree at 50rpm)
-  state.decoderFeatures.supportsPerToothIgnition = true;
 
    return state;
 }

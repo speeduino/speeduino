@@ -47,6 +47,6 @@ bool statuses::isFixedCrankingIgnitionTimingActive(const config4 &page4) const
 {
   return   (page4.ignCranklock) 
         && (this->rotationStatus==EngineRotationStatus::Cranking) 
-        && (this->decoder.getFeatures().hasFixedCrankingTiming)
+        && (this->decoder.getFeatures2().hasFixedCrankingTiming)
         ;
 }

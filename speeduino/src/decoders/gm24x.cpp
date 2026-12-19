@@ -41,7 +41,6 @@ shared::state_t __attribute__((optimize("Os"), noinline)) initialise(uint32_t cu
 
   state.MAX_STALL_TIME = ((MICROS_PER_DEG_1_RPM/50U) * state.triggerToothAngle); //Minimum 50rpm. (3333uS is the time per degree at 50rpm)
   if(current.initialisationComplete == false) { state.toothCurrentCount = 25; state.toothLastToothTime = curMicros; } //Set a startup value here to avoid filter errors when starting. This MUST have the init check to prevent the fuel pump just staying on all the time
-  state.decoderFeatures.supportsSequential = true;
   state.decoderStatus.toothAngleIsCorrect = true;
 
   return state;

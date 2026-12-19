@@ -173,7 +173,9 @@ struct decoder_t
   /** @brief Get the current decoder feature set. */
   decoder_features_t getFeatures2(void) const { return features_; }
 
+#if !defined(UNIT_TEST)
 private:
+#endif
 
   decoder_features_t features_ = {};
 };
