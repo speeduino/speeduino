@@ -211,6 +211,17 @@ inline __attribute__((always_inline)) void setFuelSchedule(FuelSchedule &schedul
   {
     if(schedule.Status != RUNNING) 
     { //Check that we're not already part way through a schedule
+      if(schedule.Status == PENDING)
+      {
+        // Special care needs to be taken if a pending schedule is already set. 
+        // If this is moved more than half the max timer cycle it can cause it to be pushed forward past the overflow point and an engine cycle will be missed
+        COMPARE_TYPE remainingTicks;
+        noInterrupts();
+        remainingTicks = (COMPARE_TYPE)(schedule.compare - schedule.counter);
+        interrupts();
+        const uint32_t halfCycleTicks = (uint32_t)uS_TO_TIMER_COMPARE(angleToTimeMicroSecPerDegree(CRANK_ANGLE_MAX_INJ / 2U));
+        if( (uint32_t)uS_TO_TIMER_COMPARE(timeout) > ((uint32_t)remainingTicks + halfCycleTicks) ) { return; }
+      }
       _setFuelScheduleRunning(schedule, timeout, duration);
     }
     //If the schedule is already running, we can queue up the next pulse. Only do this however if the maximum time between pulses (Based on CRANK_ANGLE_MAX_INJ) is less than the max timer period
