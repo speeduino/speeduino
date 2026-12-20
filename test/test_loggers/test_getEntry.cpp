@@ -134,7 +134,7 @@ static statuses initialiseLogEntries(void)
   current.advance = i8Fill++;
   current.advance1 = i8Fill++;
   current.advance2 = i8Fill++;
-  current.corrections = nextFill(u16Fill);
+  current.totalFuelCorrectionPct = nextFill(u16Fill);
   current.fuelCorrections.acceleration = nextFill(u16Fill);
   current.fuelCorrections.closedLoopAFR = nextFill(u8Fill);
   current.fuelCorrections.wue = nextFill(u8Fill);

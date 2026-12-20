@@ -183,8 +183,8 @@ byte getTSLogEntry(const statuses &current, uint16_t byteNum)
     case 14: statusValue = lowByte(current.RPM); break; //rpm HB
     case 15: statusValue = highByte(current.RPM); break; //rpm LB
     case 16: statusValue = lowByte(current.fuelCorrections.acceleration >> 1U); break; //TPS acceleration enrichment (%) divided by 2 (Can exceed 255)
-    case 17: statusValue = lowByte(current.corrections); break; //Total GammaE (%)
-    case 18: statusValue = highByte(current.corrections); break; //Total GammaE (%)
+    case 17: statusValue = lowByte(current.totalFuelCorrectionPct); break; //Total GammaE (%)
+    case 18: statusValue = highByte(current.totalFuelCorrectionPct); break; //Total GammaE (%)
     case 19: statusValue = current.VE1; break; //VE 1 (%)
     case 20: statusValue = current.VE2; break; //VE 2 (%)
     case 21: statusValue = current.afrTarget; break;
@@ -369,7 +369,7 @@ TESTABLE_STATIC int16_t getReadableLogEntry(const statuses &current, uint16_t lo
     case 12: statusValue = current.fuelCorrections.wue; break; //Warmup enrichment (%)
     case 13: statusValue = current.RPM; break; //rpm HB
     case 14: statusValue = current.fuelCorrections.acceleration; break; //TPS acceleration enrichment (%)
-    case 15: statusValue = current.corrections; break; //Total GammaE (%)
+    case 15: statusValue = current.totalFuelCorrectionPct; break; //Total GammaE (%)
     case 16: statusValue = current.VE1; break; //VE 1 (%)
     case 17: statusValue = current.VE2; break; //VE 2 (%)
     case 18: statusValue = current.afrTarget; break;
@@ -551,7 +551,7 @@ TESTABLE_STATIC uint8_t getLegacySecondarySerialLogEntry(const statuses &current
     case 14: statusValue = lowByte(current.RPM); break; //rpm HB
     case 15: statusValue = highByte(current.RPM); break; //rpm LB
     case 16: statusValue = current.fuelCorrections.acceleration; break; //acceleration enrichment (%)
-    case 17: statusValue = current.corrections; break; //Total GammaE (%)
+    case 17: statusValue = current.totalFuelCorrectionPct; break; //Total GammaE (%)
     case 18: statusValue = current.VE; break; //Current VE 1 (%)
     case 19: statusValue = current.afrTarget; break;
     case 20: statusValue = lowByte(fuelSchedule1.pw); break; //Pulsewidth 1 multiplied by 10 in ms. Have to convert from uS to mS.
