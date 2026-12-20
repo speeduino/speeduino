@@ -26,7 +26,6 @@ There are 2 top level functions that call more detailed corrections for Fuel and
 #include "globals.h"
 #include "corrections.h"
 #include "elapsed_time.h"
-#include "timers.h"
 #include "maths.h"
 #include "sensors.h"
 #include "unit_testing.h"
@@ -36,6 +35,8 @@ There are 2 top level functions that call more detailed corrections for Fuel and
 #include "fuel_calcs.h"
 #include "unit_testing.h"
 #include "src/controllers/nitrous/nitrousController.h"
+#include "statuses.h"
+#include "config_pages.h"
 
 /** Instance of the PID object in case that algorithm is used (Always instantiated).
 * Needs to be global as it maintains state outside of each function call.
@@ -68,8 +69,6 @@ TESTABLE_CONSTEXPR table2D_u8_u8_6 flexAdvTable(&configPage10.flexAdvBins, &conf
 TESTABLE_CONSTEXPR table2D_u8_u8_6 fuelTempTable(&configPage10.fuelTempBins, &configPage10.fuelTempValues);
 TESTABLE_CONSTEXPR table2D_u8_u8_6 wmiAdvTable(&configPage10.wmiAdvBins, &configPage10.wmiAdvAdj);
 
-// Constant that represents "no fuel correction"
-static constexpr uint8_t NO_FUEL_CORRECTION = ONE_HUNDRED_PCT;
 // Constant that represents the baseline fuel correction to be modified
 // (yes, it's the same as NO_FUEL_CORRECTION, but captures a slightly different concept)
 static constexpr uint8_t BASELINE_FUEL_CORRECTION = ONE_HUNDRED_PCT;

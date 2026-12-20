@@ -3,7 +3,6 @@
 #include "decoder_builder.h"
 #include "config_pages.h"
 #include "crankMaths.h"
-#include "preprocessor.h"
 
 statuses::statuses(void)
 {
@@ -50,34 +49,4 @@ bool statuses::isFixedCrankingIgnitionTimingActive(const config4 &page4) const
         && (this->rotationStatus==EngineRotationStatus::Cranking) 
         && (this->decoder.getFeatures().hasFixedCrankingTiming)
         ;
-}
-
-static inline uint32_t combineCorrections(uint32_t sumCorrections, uint16_t correction) {
-  if (correction == ONE_HUNDRED_PCT) {
-    return sumCorrections;
-  }
-  return percentage(correction, sumCorrections);
-}
-
-BEGIN_LTO_ALWAYS_INLINE(uint16_t) fuel_corrections_t::calculatePWCorrection(const config2 &page2, const statuses &current) const
-{
-  uint32_t sumCorrections = wue;
-  sumCorrections = combineCorrections(sumCorrections, ase);
-  sumCorrections = combineCorrections(sumCorrections, cranking);
-  // multiply by the AE amount in case of multiplier AE mode or Decel
-  if ( (page2.aeApplyMode == AE_MODE_MULTIPLIER) || (current.isDeceleratingTPS) )
-  {
-    sumCorrections = combineCorrections(sumCorrections, acceleration);
-  }
-  sumCorrections = combineCorrections(sumCorrections, floodClear);
-  sumCorrections = combineCorrections(sumCorrections, closedLoopAFR);
-  sumCorrections = combineCorrections(sumCorrections, iat);
-  sumCorrections = combineCorrections(sumCorrections, baro);
-  sumCorrections = combineCorrections(sumCorrections, flex);
-  sumCorrections = combineCorrections(sumCorrections, fuelTemp);
-  sumCorrections = combineCorrections(sumCorrections, launch);
-  sumCorrections = combineCorrections(sumCorrections, dfco);
-
-  //This is the maximum allowable increase
-  return (std::min)((uint16_t)1500U, (uint16_t)sumCorrections);
 }
