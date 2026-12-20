@@ -9,7 +9,7 @@
 #include "fuel_calcs.h"
 #include "src/PID/PID.h"
 
-extern byte correctionWUE(void);
+extern void updateWUEFuelCorrection(statuses &current);
 extern table2D_u8_u8_10 WUETable; ///< 10 bin Warm Up Enrichment map (2D)
 
 static void setup_wue_table(void) {
@@ -36,7 +36,7 @@ static void test_corrections_WUE_active(void)
   //Check for WUE being active
   currentStatus.coolant = 0;
 
-  correctionWUE();
+  updateWUEFuelCorrection(currentStatus);
   TEST_ASSERT_TRUE(currentStatus.wueIsActive);
 }
 
@@ -46,7 +46,7 @@ static void test_corrections_WUE_inactive(void)
 
   //Check for WUE being inactive due to the temp being too high
   currentStatus.coolant = 200;
-  correctionWUE();
+  updateWUEFuelCorrection(currentStatus);
   TEST_ASSERT_FALSE(currentStatus.wueIsActive);
 }
 
@@ -59,7 +59,8 @@ static void test_corrections_WUE_inactive_value(void)
   //Check for WUE being set to the final row of the WUE curve if the coolant is above the max WUE temp
   currentStatus.coolant = 200;
   
-  TEST_ASSERT_EQUAL(123, correctionWUE() );
+  updateWUEFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(123, currentStatus.fuelCorrections.wue);
 }
 
 static void test_corrections_WUE_active_value(void)
@@ -73,7 +74,8 @@ static void test_corrections_WUE_active_value(void)
   WUETable.cache.cacheTime = currentStatus.secl - 1;
   
   //Value should be midway between 120 and 130 = 125
-  TEST_ASSERT_EQUAL(125, correctionWUE() );
+  updateWUEFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(125, currentStatus.fuelCorrections.wue);
 }
 
 static void test_corrections_WUE(void)
@@ -1652,7 +1654,8 @@ static void test_corrections_correctionsFuel_ae_modes(void) {
   configPage6.egoType = 0;
   configPage6.egoAlgorithm = EGO_ALGORITHM_SIMPLE;
 
-  TEST_ASSERT_EQUAL_MESSAGE(100, correctionWUE(), "correctionWUE");
+  updateWUEFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.wue);
   TEST_ASSERT_EQUAL_MESSAGE(100, correctionASE(), "correctionASE");
   TEST_ASSERT_EQUAL_MESSAGE(100, correctionCranking(), "correctionCranking");
   TEST_ASSERT_EQUAL_MESSAGE(100, correctionFloodClear(), "correctionFloodClear");
@@ -1734,7 +1737,8 @@ static void test_corrections_correctionsFuel_clip_limit(void) {
 
   configPage10.crankingEnrichTaper = 0U; //Disable cranking enrich taper
 
-  TEST_ASSERT_EQUAL_MESSAGE(100, correctionWUE(), "correctionWUE");
+  updateWUEFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.wue);
   TEST_ASSERT_EQUAL_MESSAGE(100, correctionASE(), "correctionASE");
   TEST_ASSERT_EQUAL_MESSAGE(100, correctionCranking(), "correctionCranking");
   TEST_ASSERT_EQUAL_MESSAGE(100, correctionAccel(), "correctionAccel");
