@@ -1,9 +1,18 @@
 /*
 All functions in the gamma file return
-
 */
 #ifndef CORRECTIONS_H
 #define CORRECTIONS_H
+
+#include "src/corrections/fuel_corrections_t.h"
+
+/// @cond
+// Forward declarations
+struct config2;
+struct config4;
+struct statuses; 
+struct table3d16RpmLoad;
+/// @endcond
 
 void initialiseCorrections(void);
 void resetCorrections(void);

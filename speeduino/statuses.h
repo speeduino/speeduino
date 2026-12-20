@@ -11,11 +11,10 @@
 #include "bit_manip.h"
 #include "maths.h"
 #include "decoder_t.h"
+#include "src/corrections/fuel_corrections_t.h"
 
 // Forward declares
 struct config4;
-struct config2;
-struct statuses;
 
 using byte = uint8_t;
 
@@ -121,37 +120,6 @@ struct launchStatus_t
   , clutchTrigger(false)
   {
   }
-};
-
-/** 
- * @brief The corrections that are/will be applied to the pulse width 
- * 
- * These are percentages: 
- *   1. 100% representing "no correction".
- *   2. <100% results in a lean correction
- *   3. >100% results in a rich coorection
- * 
- * Individual corrections are combined to produce a single correction 
- * percentage which is then applied to the base pulse width.  
- */
-struct fuel_corrections_t
-{
-  uint8_t wue = ONE_HUNDRED_PCT; /**< Warm Up Enrichment */
-  uint8_t ase = ONE_HUNDRED_PCT; /**< After Start Enrichment */
-  uint16_t acceleration = ONE_HUNDRED_PCT; /**< The amount of acceleration enrichment currently being applied. 100=No change. Varies above 255 */
-  uint8_t floodClear = ONE_HUNDRED_PCT;
-  uint8_t closedLoopAFR = ONE_HUNDRED_PCT; /**< The amount of closed loop AFR enrichment currently being applied */
-  uint8_t iat = ONE_HUNDRED_PCT; /**< The amount of inlet air temperature adjustment currently being applied */
-  uint8_t baro = ONE_HUNDRED_PCT; /**< The amount of correction being applied for the current baro reading */
-  uint8_t flex = ONE_HUNDRED_PCT; /**< Amount of correction being applied to compensate for ethanol content */
-  uint8_t fuelTemp = ONE_HUNDRED_PCT; /**< Amount of correction being applied to compensate for fuel temperature */
-  uint8_t launch = ONE_HUNDRED_PCT; /**< The amount of correction being applied if launch control is active */
-  uint8_t dfco = ONE_HUNDRED_PCT; /**< Deceleration Fuel Cut Off */
-  uint16_t cranking = ONE_HUNDRED_PCT; ///< Cranking correction
-
-  uint16_t calculatePWCorrection(const config2 &page2, const statuses &current) const;
-  
-  uint8_t battery = ONE_HUNDRED_PCT; ///< Voltage correction is applied to the injector opening time
 };
 
 /** @brief The status struct with current values for all 'live' variables.
