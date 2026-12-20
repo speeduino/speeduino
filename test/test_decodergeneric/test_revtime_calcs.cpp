@@ -1,5 +1,6 @@
 #include "../test_utils.h"
 #include "src/decoders/shared/rev_time_calcs.h"
+#include "config_pages.h"
 
 using namespace decoders::shared;
 

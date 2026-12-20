@@ -1,6 +1,6 @@
 #include "../test_utils.h"
 #include "src/decoders/non360.h"
-
+#include "crankMaths.h"
 
 static void test_getCrankAngle(void)
 {

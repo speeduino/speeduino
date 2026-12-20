@@ -1,5 +1,6 @@
 #include "../../test_utils.h"
 #include "test_context.h"
+#include "crankMaths.h"
 
 static void test_getCrankAngle(uint8_t toothNum, uint16_t expectedCrankAngle, uint16_t expectedToothAngle) 
 {

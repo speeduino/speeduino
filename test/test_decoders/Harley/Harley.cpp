@@ -1,6 +1,7 @@
 #include "../../test_utils.h"
 #include "src/decoders/harley.h"
 #include "units.h"
+#include "crankMaths.h"
 
 static void test_getCrankAngle(void)
 {

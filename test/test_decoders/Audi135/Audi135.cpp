@@ -1,5 +1,6 @@
 #include "../test_utils.h"
 #include "src/decoders/audi135.h"
+#include "crankMaths.h"
 
 static void test_getCrankAngle(void)
 {

@@ -6,9 +6,14 @@
 #ifdef USE_LIBDIVIDE
 #include <libdivide.h>
 #endif
-#include "config_pages.h"
-#include "scheduler.h"
 #include "src/decoders/shared/decoderStatus.h"
+#include "src/hal/board_definition.h"
+
+/// @cond
+// Forward declarations
+struct config4;
+struct IgnitionSchedule;
+/// @endcond
 
 namespace decoders {
 
@@ -80,21 +85,9 @@ namespace shared {
          */
         void setTriggerToothAngle(uint16_t angle);
 
-        inline uint16_t clampToActualTeeth(const config4 &page4, uint16_t toothNum, uint8_t toothAdder) const {
-            if(toothNum > triggerActualTeeth && toothNum <= page4.triggerTeeth) { toothNum = triggerActualTeeth; }
-            return (std::min)(toothNum, (uint16_t)(triggerActualTeeth + toothAdder));
-        }
+        uint16_t clampToActualTeeth(const config4 &page4, uint16_t toothNum, uint8_t toothAdder) const;
 
-        int16_t toothNumFromScheduleAngles(const config4 &page4, const IgnitionSchedule &schedule) const {
-            int16_t angle = schedule.dischargeAngle - page4.triggerAngle;
-#ifdef USE_LIBDIVIDE
-            // LCOV_EXCL_BR_START
-            return libdivide::libdivide_s16_do(angle, &divTriggerToothAngle);
-            // LCOV_EXCL_BR_STOP
-#else
-            return angle / (int16_t)triggerToothAngle;
-#endif
-        }
+        int16_t toothNumFromScheduleAngles(const config4 &page4, const IgnitionSchedule &schedule) const;
     };
 }
 }

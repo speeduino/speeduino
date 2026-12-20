@@ -2,6 +2,7 @@
 #include "src/decoders/vmax.h"
 #include "units.h"
 #include "../../test_decoders/test_decoder_shared.h"
+#include "crankMaths.h"
 
 constexpr uint32_t BASE_1ST_TOOTH_TIME = 100000UL;
 

@@ -1,5 +1,6 @@
 #include "../../test_utils.h"
 #include "src/decoders/subaru6_7.h"
+#include "crankMaths.h"
 
 static void test_getCrankAngle(void)
 {

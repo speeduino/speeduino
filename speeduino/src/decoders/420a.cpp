@@ -1,6 +1,7 @@
 #include "420a.h"
 #include "shared/perToothIgnition.h"
 #include "shared/rev_time_calcs.h"
+#include "crankMaths.h"
 
 namespace decoders {
 

@@ -1,5 +1,6 @@
 #include "../../test_utils.h"
 #include "src/decoders/missingTooth.h"
+#include "crankMaths.h"
 
 static config4 test_setup_36_1(void)
 {

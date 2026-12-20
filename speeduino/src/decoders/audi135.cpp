@@ -2,7 +2,7 @@
 #include "shared/perToothIgnition.h"
 #include "shared/rev_time_calcs.h"
 #include "shared/crank_angle_calculator.h"
-
+#include "crankMaths.h"
 
 namespace decoders {
 

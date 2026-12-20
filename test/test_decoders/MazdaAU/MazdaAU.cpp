@@ -1,6 +1,7 @@
 #include "../test_utils.h"
 #include "src/decoders/mazdaau.h"
 #include "../test_decoder_shared.h"
+#include "crankMaths.h"
 
 static void test_getCrankAngle(void)
 {

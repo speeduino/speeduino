@@ -2,6 +2,7 @@
 #include "scheduledIO_ign.h"
 #include "shared/rev_time_calcs.h"
 #include "src/math/FractionalMath.h"
+#include "crankMaths.h"
 
 namespace decoders {
 

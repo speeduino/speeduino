@@ -1,5 +1,6 @@
 #include "../test_utils.h"
 #include "src/decoders/4g63.h"
+#include "crankMaths.h"
 
 static void test_getCrankAngle(void)
 {

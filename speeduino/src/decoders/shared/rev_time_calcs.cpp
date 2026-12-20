@@ -2,6 +2,7 @@
 #include "atomic.h"
 #include "elapsed_time.h"
 #include "crankMaths.h"
+#include "config_pages.h"
 
 namespace decoders {
 

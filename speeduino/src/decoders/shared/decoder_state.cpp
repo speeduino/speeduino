@@ -2,6 +2,8 @@
 #include "atomic.h"
 #include "elapsed_time.h"
 #include "src/math/FractionalMath.h"
+#include "config_pages.h"
+#include "scheduler.h"
 
 namespace decoders {
 
@@ -59,6 +61,23 @@ void __attribute__((optimize("Os"))) state_t::setTriggerToothAngle(uint16_t angl
     // LCOV_EXCL_BR_STOP
 #endif
 }
+
+uint16_t state_t::clampToActualTeeth(const config4 &page4, uint16_t toothNum, uint8_t toothAdder) const {
+  if(toothNum > triggerActualTeeth && toothNum <= page4.triggerTeeth) { toothNum = triggerActualTeeth; }
+  return (std::min)(toothNum, (uint16_t)(triggerActualTeeth + toothAdder));
+}
+
+int16_t state_t::toothNumFromScheduleAngles(const config4 &page4, const IgnitionSchedule &schedule) const {
+  int16_t angle = schedule.dischargeAngle - page4.triggerAngle;
+#ifdef USE_LIBDIVIDE
+  // LCOV_EXCL_BR_START
+  return libdivide::libdivide_s16_do(angle, &divTriggerToothAngle);
+  // LCOV_EXCL_BR_STOP
+#else
+  return angle / (int16_t)triggerToothAngle;
+#endif
+}
+
 
 }
 }
