@@ -110,26 +110,21 @@ void initialiseCorrections(void)
 /** Warm Up Enrichment (WUE) corrections.
 Uses a 2D enrichment table (WUETable) where the X axis is engine temp and the Y axis is the amount of extra fuel to add
 */
-TESTABLE_INLINE_STATIC uint8_t correctionWUE(void)
+TESTABLE_INLINE_STATIC void updateWUEFuelCorrection(statuses &current)
 {
-  uint8_t WUEValue = currentStatus.fuelCorrections.wue;
-
   // Only update as fast as the sensor is read
-  if( BIT_CHECK(currentStatus.LOOP_TIMER, CLT_READ_TIMER_BIT) ) { 
-    if (currentStatus.coolant >= temperatureRemoveOffset(WUETable.axis[WUETable.size()-1U]))
+  if( BIT_CHECK(current.LOOP_TIMER, CLT_READ_TIMER_BIT) ) { 
+    current.wueIsActive = current.coolant < temperatureRemoveOffset(WUETable.axis[WUETable.size()-1U]);
+    if (current.wueIsActive)
     {
-      //This prevents us doing the 2D lookup if we're already up to temp
-      currentStatus.wueIsActive = false;
-      WUEValue = WUETable.values[WUETable.size()-1U];
+      current.fuelCorrections.wue = table2D_getValue(&WUETable, temperatureAddOffset(current.coolant));
     }
     else
     {
-      currentStatus.wueIsActive = true;
-      WUEValue = table2D_getValue(&WUETable, temperatureAddOffset(currentStatus.coolant));
+      //This prevents us doing the 2D lookup if we're already up to temp
+      current.fuelCorrections.wue = WUETable.values[WUETable.size()-1U];
     }
   }
-
-  return WUEValue;
 }
 
 // ============================= Cranking Enrichment =============================
@@ -803,7 +798,7 @@ This is the only function that should be called from anywhere outside the file
 uint16_t correctionsFuel(void)
 {
   //The values returned by each of the correction functions are multiplied together and then divided back to give a single 0-255 value.
-  currentStatus.fuelCorrections.wue = correctionWUE();
+  updateWUEFuelCorrection(currentStatus);
   currentStatus.fuelCorrections.ase = correctionASE();
   currentStatus.fuelCorrections.cranking = correctionCranking();
   currentStatus.fuelCorrections.acceleration = correctionAccel();
