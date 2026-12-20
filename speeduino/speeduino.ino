@@ -407,7 +407,7 @@ BEGIN_LTO_ALWAYS_INLINE(void) loop(void)
       //Check that the duty cycle of the chosen pulsewidth isn't too high.
       //Calculate an injector pulsewidth from the VE
       currentStatus.afrTarget = calculateAfrTarget(afrTable, currentStatus, configPage2, configPage6);
-      currentStatus.isDFCOActive = isDFCOActive();
+      currentStatus.isDFCOActive = isDFCOActive(currentStatus, configPage2, configPage4);
       currentStatus.corrections = correctionsFuel();
 
       pulseWidths pulse_widths = computePulseWidths(
