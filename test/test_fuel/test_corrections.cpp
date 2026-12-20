@@ -86,7 +86,7 @@ static void test_corrections_WUE(void)
   RUN_TEST_P(test_corrections_WUE_inactive_value);
 }
 
-extern uint16_t correctionCranking(void);
+extern void updateCrankingFuelCorrection(statuses &current);
 extern table2D_u8_u8_4 crankingEnrichTable; ///< 4 bin cranking Enrichment map (2D)
 
 static void setup_correctionCranking(void) {
@@ -114,7 +114,8 @@ static void test_corrections_cranking_inactive(void) {
   currentStatus.aseIsActive = false;
   configPage10.crankingEnrichTaper = 0U;
 
-  TEST_ASSERT_EQUAL(100, correctionCranking() );
+  updateCrankingFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.cranking );
 } 
 
 static void test_corrections_cranking_cranking(void) {
@@ -125,7 +126,8 @@ static void test_corrections_cranking_cranking(void) {
   configPage10.crankingEnrichTaper = 0U;
 
   // Should be half way between the 2 table values.
-  TEST_ASSERT_EQUAL(125, correctionCranking() );
+  updateCrankingFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(125, currentStatus.fuelCorrections.cranking );
 } 
 
 static void test_corrections_cranking_taper_noase(void) {
@@ -137,26 +139,30 @@ static void test_corrections_cranking_taper_noase(void) {
 
   // Reset taper
   currentStatus.rotationStatus = EngineRotationStatus::Cranking;
-  (void)correctionCranking();
+  updateCrankingFuelCorrection(currentStatus);
 
   // Advance taper to halfway
   currentStatus.rotationStatus = EngineRotationStatus::Running;
   for (uint8_t index=0; index<configPage10.crankingEnrichTaper/2U; ++index) {
-    (void)correctionCranking();
+    updateCrankingFuelCorrection(currentStatus);
   }
 
   // Should be half way between the interpolated table value and 100%.
-  TEST_ASSERT_INT_WITHIN(1, 113U, correctionCranking() );
+  updateCrankingFuelCorrection(currentStatus);
+  TEST_ASSERT_INT_WITHIN(1, 113U, currentStatus.fuelCorrections.cranking);
   
   // Final taper step
   for (uint8_t index=configPage10.crankingEnrichTaper/2U; index<configPage10.crankingEnrichTaper-2U; ++index) {
-    (void)correctionCranking();
+    updateCrankingFuelCorrection(currentStatus);
   }
-  TEST_ASSERT_INT_WITHIN(1, 101U, correctionCranking() );
+  updateCrankingFuelCorrection(currentStatus);
+  TEST_ASSERT_INT_WITHIN(1, 101U, currentStatus.fuelCorrections.cranking );
 
   // Taper finished
-  TEST_ASSERT_EQUAL(100U, correctionCranking());
-  TEST_ASSERT_EQUAL(100U, correctionCranking());
+  updateCrankingFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.cranking );
+  updateCrankingFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.cranking );
 } 
 
 
@@ -169,26 +175,30 @@ static void test_corrections_cranking_taper_withase(void) {
 
   // Reset taper
   currentStatus.rotationStatus = EngineRotationStatus::Cranking;
-  (void)correctionCranking();
+  updateCrankingFuelCorrection(currentStatus);
 
   // Advance taper to halfway
   currentStatus.rotationStatus = EngineRotationStatus::Running;
   for (uint8_t index=0; index<configPage10.crankingEnrichTaper/2U; ++index) {
-    (void)correctionCranking();
+    updateCrankingFuelCorrection(currentStatus);
   }
 
   // Should be half way between the interpolated table value and 100%.
-  TEST_ASSERT_INT_WITHIN(1, 175U, correctionCranking() );
+  updateCrankingFuelCorrection(currentStatus);
+  TEST_ASSERT_INT_WITHIN(1, 175U, currentStatus.fuelCorrections.cranking);
   
   // Final taper step
   for (uint8_t index=configPage10.crankingEnrichTaper/2U; index<configPage10.crankingEnrichTaper-2U; ++index) {
-    (void)correctionCranking();
+    updateCrankingFuelCorrection(currentStatus);
   }
-  TEST_ASSERT_INT_WITHIN(1, 102U, correctionCranking() );
+  updateCrankingFuelCorrection(currentStatus);
+  TEST_ASSERT_INT_WITHIN(1, 102U, currentStatus.fuelCorrections.cranking);
 
   // Taper finished
-  TEST_ASSERT_EQUAL(100U, correctionCranking());
-  TEST_ASSERT_EQUAL(100U, correctionCranking());
+  updateCrankingFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.cranking );
+  updateCrankingFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.cranking );
 } 
 
 static void test_corrections_cranking(void)
@@ -1657,7 +1667,8 @@ static void test_corrections_correctionsFuel_ae_modes(void) {
   updateWUEFuelCorrection(currentStatus);
   TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.wue);
   TEST_ASSERT_EQUAL_MESSAGE(100, correctionASE(), "correctionASE");
-  TEST_ASSERT_EQUAL_MESSAGE(100, correctionCranking(), "correctionCranking");
+  updateCrankingFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.cranking );
   TEST_ASSERT_EQUAL_MESSAGE(100, correctionFloodClear(), "correctionFloodClear");
   TEST_ASSERT_EQUAL_MESSAGE(100, correctionAFRClosedLoop(), "correctionAFRClosedLoop");
   TEST_ASSERT_EQUAL_MESSAGE(100, correctionBatVoltage(), "correctionBatVoltage");
@@ -1740,7 +1751,8 @@ static void test_corrections_correctionsFuel_clip_limit(void) {
   updateWUEFuelCorrection(currentStatus);
   TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.wue);
   TEST_ASSERT_EQUAL_MESSAGE(100, correctionASE(), "correctionASE");
-  TEST_ASSERT_EQUAL_MESSAGE(100, correctionCranking(), "correctionCranking");
+  updateCrankingFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.cranking );
   TEST_ASSERT_EQUAL_MESSAGE(100, correctionAccel(), "correctionAccel");
   TEST_ASSERT_EQUAL_MESSAGE(100, correctionFloodClear(), "correctionFloodClear");
   TEST_ASSERT_EQUAL_MESSAGE(100, correctionAFRClosedLoop(), "correctionAFRClosedLoop");

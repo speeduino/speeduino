@@ -133,46 +133,44 @@ TESTABLE_INLINE_STATIC void updateWUEFuelCorrection(statuses &current)
 Additional fuel % to be added when the engine is cranking
 */
 
-static inline uint16_t lookUpCrankingEnrichmentPct(void) {
+static inline uint16_t lookUpCrankingEnrichmentPct(const statuses &current) {
   return CRANKING_ENRICHMENT.toUser( 
-                        table2D_getValue(&crankingEnrichTable, temperatureAddOffset(currentStatus.coolant)));
+                        table2D_getValue(&crankingEnrichTable, temperatureAddOffset(current.coolant)));
 }
 
 //Taper start value needs to account for ASE that is now running, so total correction does not increase when taper begins
-static inline uint16_t computeCrankingTaperStartPct(uint16_t crankingPercent) {
+static inline uint16_t computeCrankingTaperStartPct(const statuses &current, uint16_t crankingPercent) {
   // Avoid 32-bit division if possible
-  if (currentStatus.aseIsActive && currentStatus.fuelCorrections.ase!=NO_FUEL_CORRECTION) {
-    return fast_div32_16((uint32_t)crankingPercent * BASELINE_FUEL_CORRECTION, currentStatus.fuelCorrections.ase);
+  if (current.aseIsActive && current.fuelCorrections.ase!=NO_FUEL_CORRECTION) {
+    return fast_div32_16((uint32_t)crankingPercent * BASELINE_FUEL_CORRECTION, current.fuelCorrections.ase);
   }
 
   return crankingPercent;
 }
 
-TESTABLE_INLINE_STATIC uint16_t correctionCranking(void)
+TESTABLE_INLINE_STATIC void updateCrankingFuelCorrection(statuses &current)
 {
   static uint8_t crankingEnrichTaper = 0U;
 
-  uint16_t crankingPercent = NO_FUEL_CORRECTION;
-
   //Check if we are actually cranking
-  if ( currentStatus.rotationStatus==EngineRotationStatus::Cranking )
+  if ( current.rotationStatus==EngineRotationStatus::Cranking )
   {
-    crankingPercent = lookUpCrankingEnrichmentPct();
+    current.fuelCorrections.cranking = lookUpCrankingEnrichmentPct(current);
     crankingEnrichTaper = 0U;
   }
   //If we're not cranking, check if if cranking enrichment tapering to ASE should be done
   else if ( crankingEnrichTaper < configPage10.crankingEnrichTaper )
   {
-    crankingPercent = (uint16_t) map( crankingEnrichTaper, 
+    current.fuelCorrections.cranking = (uint16_t) map( crankingEnrichTaper, 
                                       0U, configPage10.crankingEnrichTaper, 
-                                      computeCrankingTaperStartPct(lookUpCrankingEnrichmentPct()), NO_FUEL_CORRECTION); //Taper from start value to 100%
-    if( BIT_CHECK(currentStatus.LOOP_TIMER, BIT_TIMER_10HZ) ) { ++crankingEnrichTaper; }
+                                      computeCrankingTaperStartPct(current, lookUpCrankingEnrichmentPct(current)), NO_FUEL_CORRECTION); //Taper from start value to 100%
+    if( BIT_CHECK(current.LOOP_TIMER, BIT_TIMER_10HZ) ) { ++crankingEnrichTaper; }
   } else {
     // Not cranking and taper not in effect, so no cranking enrichment needed.
-    // just need to keep MISRA checker happy.
+    current.fuelCorrections.cranking = NO_FUEL_CORRECTION;
   }
 
-  return (std::max)((uint16_t)NO_FUEL_CORRECTION, (uint16_t)crankingPercent);
+  current.fuelCorrections.cranking = std::max((uint16_t)NO_FUEL_CORRECTION, (uint16_t)current.fuelCorrections.cranking);
 }
 
 // ============================= After Start Enrichment =============================
@@ -800,7 +798,7 @@ uint16_t correctionsFuel(void)
   //The values returned by each of the correction functions are multiplied together and then divided back to give a single 0-255 value.
   updateWUEFuelCorrection(currentStatus);
   currentStatus.fuelCorrections.ase = correctionASE();
-  currentStatus.fuelCorrections.cranking = correctionCranking();
+  updateCrankingFuelCorrection(currentStatus);
   currentStatus.fuelCorrections.acceleration = correctionAccel();
   currentStatus.fuelCorrections.floodClear = correctionFloodClear();
   currentStatus.fuelCorrections.closedLoopAFR = correctionAFRClosedLoop();
