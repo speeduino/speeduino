@@ -13,9 +13,7 @@ shared::state_t __attribute__((optimize("Os"), noinline)) initialise(const confi
 {
   shared::state_t state = {};
 
-  state.decoderFeatures.hasFixedCrankingTiming = true;
   state.decoderStatus.toothAngleIsCorrect = true;
-  state.decoderFeatures.supportsPerToothIgnition = true;
 
   state.triggerActualTeeth = page2.nCylinders;
   if(state.triggerActualTeeth == 0) { state.triggerActualTeeth = 1; }

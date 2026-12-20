@@ -23,8 +23,6 @@ shared::state_t __attribute__((optimize("Os"), noinline)) initialise(config4 &pa
   
   state.triggerSecFilterTime = MICROS_PER_MIN / MAX_RPM / 8U / 2U; //Cam pattern is 8-3, so 2 nearest teeth are 90 deg crank angle apart. Cam can be advanced by 60 deg, so going from fully retarded to fully advanced closes the gap to 30 deg. Zetec cam pulleys aren't keyed from factory, so I subtracted additional 10 deg to avoid filter to be too aggressive. And there you have it 720/20=36.
   
-  state.decoderFeatures.supportsSequential = true;
-  state.decoderFeatures.supportsPerToothIgnition = true;
   state.checkSyncToothCount = 36 >> 1; //50% of the total teeth.
   state.MAX_STALL_TIME = ((MICROS_PER_DEG_1_RPM/50U) * state.triggerToothAngle * (1U + 1U)); //Minimum 50rpm. (3333uS is the time per degree at 50rpm)
 

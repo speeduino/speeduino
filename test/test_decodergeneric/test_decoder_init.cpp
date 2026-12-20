@@ -61,9 +61,6 @@ static void assert_decoder(const decoder_t &decoder)
 
     // Mandatory
     TEST_ASSERT_NOT_EQUAL_MESSAGE(decoder.getStatus, defaultDecoder.getStatus, "getStatus");
-
-    // Mandatory
-    TEST_ASSERT_NOT_EQUAL_MESSAGE(decoder.getFeatures, defaultDecoder.getFeatures, "getFeatures");
 }
 
 extern decoder_t buildDecoder(uint8_t decoder);

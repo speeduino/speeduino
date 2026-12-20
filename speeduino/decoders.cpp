@@ -267,11 +267,6 @@ static bool sharedEngineIsRunning(uint32_t curTime) {
   return _decoderState.toothWithinMaxStallTime(curTime);
 }
 
-static decoder_features_t sharedGetDecoderFeatures(void)
-{
-  return _decoderState.decoderFeatures;
-}
-
 // Common function shared between decoders.
 static void sharedDecoderReset(void) {
   _decoderState.reset();
@@ -318,7 +313,8 @@ decoder_t __attribute__((optimize("Os"))) triggerSetup_missingTooth(void)
     decoders::missing_tooth::setEndTeeth(_decoderState, configPage4);
   };
 
-  return decoder_builder_t()
+  decoder_features_t features = { .supportsSequential = configPage4.TrigSpeed == CAM_SPEED, .hasFixedCrankingTiming = false, .supportsPerToothIgnition = true};
+  return decoder_builder_t(features)
                   .setPrimaryTrigger(triggerPrimary, getConfigPriTriggerEdge(configPage4))
                   .setSecondaryTrigger(triggerSecondary, hasSecondary ? getConfigSecTriggerEdge(configPage4) : TRIGGER_EDGE_NONE)
                   .setTertiaryTrigger(triggerTertiary, configPage10.vvt2Enabled ? getConfigTerTriggerEdge(configPage10) : TRIGGER_EDGE_NONE)
@@ -328,7 +324,6 @@ decoder_t __attribute__((optimize("Os"))) triggerSetup_missingTooth(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -352,7 +347,8 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_DualWheel(void)
     decoders::dual_wheel::setEndTeeth(_decoderState, configPage4);
   };
 
-  return decoder_builder_t()
+  constexpr decoder_features_t features = { .supportsSequential = true, .hasFixedCrankingTiming = false, .supportsPerToothIgnition = true};
+  return decoder_builder_t(features)
                   .setPrimaryTrigger(triggerPrimary, getConfigPriTriggerEdge(configPage4))
                   .setSecondaryTrigger(triggerSecondary, getConfigSecTriggerEdge(configPage4))
                   .setGetRevolutionTime(getRevolutionTime)
@@ -361,7 +357,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_DualWheel(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -387,7 +382,8 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_BasicDistributor(void)
     decoders::basic_distributor::setEndTeeth(_decoderState, configPage2, configPage4);
   };
   
-  return decoder_builder_t()
+  constexpr decoder_features_t features = { .supportsSequential = false, .hasFixedCrankingTiming = true, .supportsPerToothIgnition = true};
+  return decoder_builder_t(features)
                 .setPrimaryTrigger(primaryTrigger, getConfigPriTriggerEdge(configPage4))
                 .setGetRevolutionTime(getRevolutionTime)
                 .setGetCrankAngle(getCrankAngle)
@@ -395,7 +391,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_BasicDistributor(void)
                 .setReset(sharedDecoderReset)
                 .setIsEngineRunning(sharedEngineIsRunning)
                 .setGetStatus(sharedGetStatus)
-                .setGetFeatures(sharedGetDecoderFeatures)
                 .build();
 }
 
@@ -420,7 +415,8 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_GM7X(void)
       return decoders::gm7x::setEndTeeth(_decoderState, currentStatus);
   };
 
-  return decoder_builder_t()
+  constexpr decoder_features_t features = { .supportsSequential = false, .hasFixedCrankingTiming = false, .supportsPerToothIgnition = true};
+  return decoder_builder_t(features)
                   .setPrimaryTrigger(primaryTrigger, getConfigPriTriggerEdge(configPage4))
                   .setGetRevolutionTime(getRevolutionTime)
                   .setGetCrankAngle(getCrankAngle)
@@ -428,7 +424,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_GM7X(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -457,8 +452,9 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_4G63(void)
   static const auto setEndTeeth = []() {
     decoders::fourg63::setEndTeeth(_decoderState, configPage2, configPage4);
   };
-
-  return decoder_builder_t()
+  
+  constexpr decoder_features_t features = { .supportsSequential = true, .hasFixedCrankingTiming = true, .supportsPerToothIgnition = true};
+  return decoder_builder_t(features)
                   .setPrimaryTrigger(primaryTrigger, CHANGE)
                   .setSecondaryTrigger(secondaryTrigger, FALLING)
                   .setGetRevolutionTime(getRevolutionTime)
@@ -467,7 +463,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_4G63(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -495,7 +490,8 @@ decoder_t __attribute__((optimize("Os"))) triggerSetup_24X(void)
     return (int16_t)decoders::shared::clampCrankAngle(decoders::shared::atomic_make_lookup_caa(_decoderState).calculateCrankAngle(curMicros, _decoderState.toothAngles, configPage4));
   };
 
-  return decoder_builder_t()
+  constexpr decoder_features_t features = { .supportsSequential = true, .hasFixedCrankingTiming = false, .supportsPerToothIgnition = false};
+  return decoder_builder_t(features)
                   .setPrimaryTrigger(primaryTrigger, getConfigPriTriggerEdge(configPage4))
                   .setSecondaryTrigger(secondaryTrigger, CHANGE)
                   .setGetRevolutionTime(getRevolutionTime)
@@ -503,7 +499,6 @@ decoder_t __attribute__((optimize("Os"))) triggerSetup_24X(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -530,7 +525,8 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_Jeep2000(void)
     return decoders::jeep2000::getCrankAngle(curMicros, _decoderState, configPage4);
   };
 
-  return decoder_builder_t()
+  constexpr decoder_features_t features = { .supportsSequential = false, .hasFixedCrankingTiming = false, .supportsPerToothIgnition = false};
+  return decoder_builder_t(features)
                   .setPrimaryTrigger(primaryTrigger, getConfigPriTriggerEdge(configPage4))
                   .setSecondaryTrigger(secondaryTrigger, CHANGE)
                   .setGetRevolutionTime(getRevolutionTime)
@@ -538,7 +534,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_Jeep2000(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -563,7 +558,8 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_Audi135(void)
     return decoders::audi135::getCrankAngle(curMicros, _decoderState, configPage4);
   };
 
-  return decoder_builder_t()
+  constexpr decoder_features_t features = { .supportsSequential = true, .hasFixedCrankingTiming = false, .supportsPerToothIgnition = false};
+  return decoder_builder_t(features)
                   .setPrimaryTrigger(primaryTrigger, getConfigPriTriggerEdge(configPage4))
                   .setSecondaryTrigger(secondaryTrigger, RISING)
                   .setGetRevolutionTime(getRevolutionTime)
@@ -571,7 +567,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_Audi135(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -591,14 +586,14 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_HondaD17(void)
     return decoders::hondad17::getCrankAngle(currMicros, _decoderState, configPage4);
   };
 
-  return decoder_builder_t()
+  constexpr decoder_features_t features = { .supportsSequential = false, .hasFixedCrankingTiming = false, .supportsPerToothIgnition = false};
+  return decoder_builder_t(features)
                   .setPrimaryTrigger(primaryTrigger, getConfigPriTriggerEdge(configPage4))
                   .setGetRevolutionTime(getRevolutionTime)
                   .setGetCrankAngle(getCrankAngle)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -631,14 +626,14 @@ decoder_t __attribute__((optimize("Os"))) triggerSetup_HondaJ32(void)
     return decoders::hondaj32::getCrankAngle(curMicros, _decoderState, configPage4);
   };
 
-  return decoder_builder_t()
+  constexpr decoder_features_t features = { .supportsSequential = false, .hasFixedCrankingTiming = false, .supportsPerToothIgnition = false};
+  return decoder_builder_t(features)
                   .setPrimaryTrigger(triggerPrimary, RISING) // Don't honor the config, always use rising edge
                   .setGetRevolutionTime(getRevolutionTime)
                   .setGetCrankAngle(getCrankAngle)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -680,7 +675,8 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_Miata9905(void)
     decoders::miata9905::setEndTeeth(currentStatus, _decoderState, configPage4);
   };
 
-  return decoder_builder_t()
+  constexpr decoder_features_t features = { .supportsSequential = true, .hasFixedCrankingTiming = true, .supportsPerToothIgnition = true };
+  return decoder_builder_t(features)
                   .setPrimaryTrigger(primaryTrigger, getConfigPriTriggerEdge(configPage4))
                   .setSecondaryTrigger(secondaryTrigger, getConfigSecTriggerEdge(configPage4))
                   .setGetRevolutionTime(getRevolutionTime)
@@ -689,7 +685,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_Miata9905(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -714,7 +709,8 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_MazdaAU(void)
     return decoders::mazdaau::getCrankAngle(curTime, _decoderState, configPage4);
   };
 
-  return decoder_builder_t()
+  constexpr decoder_features_t features = { .supportsSequential = true, .hasFixedCrankingTiming = true, .supportsPerToothIgnition = false };
+  return decoder_builder_t(features)
                   .setPrimaryTrigger(primaryTrigger, getConfigPriTriggerEdge(configPage4))
                   .setSecondaryTrigger(secondaryTrigger, FALLING)
                   .setGetRevolutionTime(getRevolutionTime)
@@ -722,7 +718,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_MazdaAU(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -748,7 +743,8 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_non360(void)
     return decoders::non360::getCrankAngle(curMicros, _decoderState, configPage4);
   };
 
-  return decoder_builder_t()
+  constexpr decoder_features_t features = { .supportsSequential = true, .hasFixedCrankingTiming = false, .supportsPerToothIgnition = false };
+  return decoder_builder_t(features)
                   .setPrimaryTrigger(triggerPrimary, getConfigPriTriggerEdge(configPage4)) //Is identical to the dual wheel decoder, so that is used. Same goes for the secondary below
                   .setSecondaryTrigger(triggerSecondary, FALLING) //Note the use of the Dual Wheel trigger function here. No point in having the same code in twice.
                   .setGetRevolutionTime(getRevolutionTime)
@@ -756,7 +752,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_non360(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -783,7 +778,8 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_Nissan360(void)
     return decoders::nissan360::setEndTeeth(_decoderState, configPage4);
   };
 
-  return decoder_builder_t()
+  constexpr decoder_features_t features = { .supportsSequential = true, .hasFixedCrankingTiming = false, .supportsPerToothIgnition = true };
+  return decoder_builder_t(features)
                   .setPrimaryTrigger(triggerPrimary, getConfigPriTriggerEdge(configPage4))
                   .setSecondaryTrigger(triggerSecondary, CHANGE)
                   .setGetRevolutionTime(getRevolutionTime)
@@ -792,7 +788,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_Nissan360(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -819,7 +814,8 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_Subaru67(void)
     decoders::subaru67::setEndTeeth(currentStatus, _decoderState, configPage4);
   };
 
-  return decoder_builder_t()
+  constexpr decoder_features_t features = { .supportsSequential = true, .hasFixedCrankingTiming = false, .supportsPerToothIgnition = true };
+  return decoder_builder_t(features)
                   .setPrimaryTrigger(primaryTrigger, getConfigPriTriggerEdge(configPage4))
                   .setSecondaryTrigger(secondaryTrigger, FALLING)
                   .setGetRevolutionTime(getRevolutionTime)
@@ -828,7 +824,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_Subaru67(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -851,14 +846,14 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_Daihatsu(void)
     return (int16_t)decoders::shared::clampCrankAngle(decoders::shared::atomic_make_lookup_caa(_decoderState).calculateCrankAngle(currMicros, _decoderState.toothAngles, configPage4));
   };
   
-  return decoder_builder_t()
+  constexpr decoder_features_t features = { .supportsSequential = true, .hasFixedCrankingTiming = false, .supportsPerToothIgnition = false };
+  return decoder_builder_t(features)
                   .setPrimaryTrigger(primaryTrigger, getConfigPriTriggerEdge(configPage4))
                   .setGetRevolutionTime(getRevolutionTime)
                   .setGetCrankAngle(getCrankAngle)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -879,14 +874,14 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_Harley(void)
   static const auto getCrankAngle = [](uint32_t curMicros) {
     return decoders::harley::getCrankAngle(curMicros, _decoderState, configPage4);
   };
-  return decoder_builder_t()
+  constexpr decoder_features_t features = { .supportsSequential = false, .hasFixedCrankingTiming = false, .supportsPerToothIgnition = false };
+  return decoder_builder_t(features)
                   .setPrimaryTrigger(primaryTrigger, RISING)
                   .setGetRevolutionTime(getRevolutionTime)
                   .setGetCrankAngle(getCrankAngle)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -915,7 +910,8 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_ThirtySixMinus222(void)
     decoders::thirtysixminus222::setEndTeeth(currentStatus, _decoderState, configPage2);
   };
 
-  return decoder_builder_t()
+  constexpr decoder_features_t features = { .supportsSequential = false, .hasFixedCrankingTiming = false, .supportsPerToothIgnition = true };
+  return decoder_builder_t(features)
                   .setPrimaryTrigger(primaryTrigger, getConfigPriTriggerEdge(configPage4))
                   .setGetRevolutionTime(getRevolutionTime)
                   .setGetCrankAngle(getCrankAngle)
@@ -923,7 +919,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_ThirtySixMinus222(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -951,7 +946,8 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_ThirtySixMinus21(void)
     return decoders::thirtysixminus21::setEndTeeth(_decoderState);
   };
 
-  return decoder_builder_t()
+  constexpr decoder_features_t features = { .supportsSequential = false, .hasFixedCrankingTiming = false, .supportsPerToothIgnition = true };
+  return decoder_builder_t(features)
                   .setPrimaryTrigger(primaryTrigger, getConfigPriTriggerEdge(configPage4))
                   .setSecondaryTrigger(triggerSecondary, getConfigSecTriggerEdge(configPage4))
                   .setGetRevolutionTime(getRevolutionTime)
@@ -960,7 +956,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_ThirtySixMinus21(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -991,7 +986,8 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_420a(void)
     decoders::dsm420a::setEndTeeth(currentStatus, _decoderState);
   };
 
-  return decoder_builder_t()
+  constexpr decoder_features_t features = { .supportsSequential = true, .hasFixedCrankingTiming = false, .supportsPerToothIgnition = true};
+  return decoder_builder_t(features)
                   .setPrimaryTrigger(primaryTrigger, getConfigPriTriggerEdge(configPage4))
                   .setSecondaryTrigger(secondaryTrigger, FALLING) //Always falling edge
                   .setGetRevolutionTime(getRevolutionTime)
@@ -1000,7 +996,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_420a(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -1045,7 +1040,8 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_FordST170(void)
     decoders::st170::setEndTeeth(_decoderState, configPage4);
   };
 
-  return decoder_builder_t()
+  constexpr decoder_features_t features = { .supportsSequential = true, .hasFixedCrankingTiming = false, .supportsPerToothIgnition = true };
+  return decoder_builder_t(features)
                   .setPrimaryTrigger(primaryTrigger, getConfigPriTriggerEdge(configPage4))
                   .setSecondaryTrigger(secondaryTrigger, getConfigSecTriggerEdge(configPage4))
                   .setGetRevolutionTime(getRevolutionTime)
@@ -1054,7 +1050,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_FordST170(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -1079,7 +1074,8 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_DRZ400(void)
     decoders::dual_wheel::setEndTeeth(_decoderState, configPage4);
   };
 
-  return decoder_builder_t()
+  constexpr decoder_features_t features = { .supportsSequential = true, .hasFixedCrankingTiming = false, .supportsPerToothIgnition = true };
+  return decoder_builder_t(features)
                   .setPrimaryTrigger(primaryTrigger, getConfigPriTriggerEdge(configPage4))
                   .setSecondaryTrigger(secondaryTrigger, getConfigSecTriggerEdge(configPage4))
                   .setGetRevolutionTime(getRevolutionTime)
@@ -1088,7 +1084,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_DRZ400(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -1124,7 +1119,8 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_NGC(void)
     decoders::ngc::setEndTeeth(_decoderState, configPage4);
   };
 
-  return decoder_builder_t()
+  constexpr decoder_features_t features = { .supportsSequential = true, .hasFixedCrankingTiming = false, .supportsPerToothIgnition = true };
+  return decoder_builder_t(features)
                   .setPrimaryTrigger(primaryTrigger, CHANGE)
                   .setSecondaryTrigger( configPage2.nCylinders == 4U ? secondaryTrigger4 : secondaryTrigger68,
                                         configPage2.nCylinders == 4U ? CHANGE : FALLING)
@@ -1134,7 +1130,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_NGC(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -1156,14 +1151,14 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_Vmax(void)
     return decoders::vmax::getCrankAngle(currMicros, _decoderState, configPage4);
   };
 
-  return decoder_builder_t()
+  constexpr decoder_features_t features = { .supportsSequential = false, .hasFixedCrankingTiming = false, .supportsPerToothIgnition = false };
+  return decoder_builder_t(features)
                   .setPrimaryTrigger(primaryTrigger, CHANGE)
                   .setGetRevolutionTime(getRevolutionTime)
                   .setGetCrankAngle(getCrankAngle)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -1191,7 +1186,8 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_Renix(void)
     decoders::renix::setEndTeeth(_decoderState, configPage4);
   };
 
-  return decoder_builder_t()
+  constexpr decoder_features_t features = { .supportsSequential = false, .hasFixedCrankingTiming = false, .supportsPerToothIgnition = true };
+  return decoder_builder_t(features)
                   .setPrimaryTrigger(primaryTrigger, getConfigPriTriggerEdge(configPage4))
                   .setGetRevolutionTime(getRevolutionTime)
                   .setGetCrankAngle(getCrankAngle)
@@ -1199,7 +1195,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_Renix(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -1234,7 +1229,8 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_RoverMEMS(void)
     return decoders::missing_tooth::getCrankAngle(currMicros, _decoderState, configPage4);
   };
 
-  return decoder_builder_t()
+  constexpr decoder_features_t features = { .supportsSequential = false, .hasFixedCrankingTiming = false, .supportsPerToothIgnition = true };
+  return decoder_builder_t(features)
                   .setPrimaryTrigger(primaryTrigger, getConfigPriTriggerEdge(configPage4))
                   .setSecondaryTrigger(secondaryTrigger, getConfigSecTriggerEdge(configPage4)) 
                   .setGetRevolutionTime(getRevolutionTime)
@@ -1243,7 +1239,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_RoverMEMS(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -1268,7 +1263,8 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_SuzukiK6A(void)
     decoders::k6a::setEndTeeth(_decoderState, configPage4);
   };
 
-  return decoder_builder_t()
+  constexpr decoder_features_t features = { .supportsSequential = true, .hasFixedCrankingTiming = false, .supportsPerToothIgnition = true };
+  return decoder_builder_t(features)
                   .setPrimaryTrigger(primaryTrigger, getConfigPriTriggerEdge(configPage4)) // only primary, no secondary, trigger pattern is over 720 degrees
                   .setGetRevolutionTime(getRevolutionTime)
                   .setGetCrankAngle(getCrankAngle)
@@ -1276,7 +1272,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_SuzukiK6A(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -1303,7 +1298,8 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_FordTFI(void)
     decoders::ford_tfi::setEndTeeth(_decoderState, configPage2, configPage4);
   };
 
-  return decoder_builder_t()
+  constexpr decoder_features_t features = { .supportsSequential = true, .hasFixedCrankingTiming = false, .supportsPerToothIgnition = true };
+  return decoder_builder_t(features)
                   .setPrimaryTrigger(primaryTrigger, getConfigPriTriggerEdge(configPage4))
                   .setSecondaryTrigger(secondaryTrigger, getConfigSecTriggerEdge(configPage4))
                   .setGetRevolutionTime(getRevolutionTime)
@@ -1312,7 +1308,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_FordTFI(void)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
                   .setGetStatus(sharedGetStatus)
-                  .setGetFeatures(sharedGetDecoderFeatures)
                   .build();
 }
 
@@ -1324,7 +1319,9 @@ decoder_t __attribute__((optimize("Os"))) triggerSetup_Optispark8(void)
     decoders::optispark8::reset(currentStatus, _decoderState);
   };
   reset();
-  return decoder_builder_t()
+
+  constexpr decoder_features_t features = { .supportsSequential = true, .hasFixedCrankingTiming = false, .supportsPerToothIgnition = false };
+  return decoder_builder_t(features)
       .setPrimaryTrigger([]() {
         decoders::optispark8::triggerPrimary(micros(), currentStatus, _decoderState, configPage4);
       }, CHANGE)
@@ -1333,6 +1330,5 @@ decoder_t __attribute__((optimize("Os"))) triggerSetup_Optispark8(void)
       .setReset(reset)
       .setIsEngineRunning(sharedEngineIsRunning)
       .setGetStatus(sharedGetStatus)
-      .setGetFeatures(sharedGetDecoderFeatures)
       .build();
 }

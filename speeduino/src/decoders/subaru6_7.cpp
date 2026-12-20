@@ -15,8 +15,6 @@ shared::state_t __attribute__((optimize("Os"), noinline)) initialise(void)
 
   state.triggerFilterTime = (MICROS_PER_SEC / (MAX_RPM / 60U * 360UL)); //Trigger filter time is the shortest possible time (in uS) that there can be between crank teeth (ie at max RPM). Any pulses that occur faster than this time will be discarded as noise
   state.triggerSecFilterTime = 0;
-  state.decoderFeatures.supportsSequential = true;
-  state.decoderFeatures.supportsPerToothIgnition = true;
   state.toothCurrentCount = 1;
   state.triggerToothAngle = 2;
   state.decoderStatus.toothAngleIsCorrect = false;

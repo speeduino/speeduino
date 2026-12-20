@@ -13,12 +13,9 @@ namespace fourg63 {
 
 shared::state_t __attribute__((optimize("Os"), noinline)) initialise(uint32_t curMicros, const statuses &current, const config2 &page2)
 {
-    shared::state_t state;
+  shared::state_t state;
 
-  state.decoderFeatures.supportsSequential = true;
-  state.decoderFeatures.hasFixedCrankingTiming = true;
   state.decoderStatus.toothAngleIsCorrect = true;
-  state.decoderFeatures.supportsPerToothIgnition = true;
 
   state.triggerToothAngle = 180; //The number of degrees that passes from tooth to tooth (primary)
   state.toothCurrentCount = 99; //Fake tooth count represents no sync

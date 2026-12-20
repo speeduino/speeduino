@@ -89,6 +89,12 @@ struct decoder_features_t {
 */
 struct decoder_t
 {
+  decoder_t() = default;
+  decoder_t(decoder_features_t features)
+  : features_(features)
+  {
+  }
+
   /** @brief The primary interrupt configuration - usually the crank trigger */
   interrupt_t primary;
   /** @brief The secondary interrupt configuration - usually the cam trigger */
@@ -159,9 +165,12 @@ struct decoder_t
   status_fun_t getStatus;
   /// @}  
 
-  /// @{
-  /** @brief The function to get the current decoder feature set. */
-  using feature_fun_t = decoder_features_t(*)(void);
-  feature_fun_t getFeatures;
-  /// @}  
+  /** @brief Get the current decoder feature set. */
+  decoder_features_t getFeatures(void) const { return features_; }
+
+#if !defined(UNIT_TEST)
+private:
+#endif
+
+  decoder_features_t features_ = {};
 };
