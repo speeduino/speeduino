@@ -178,26 +178,22 @@ TESTABLE_INLINE_STATIC void updateCrankingFuelCorrection(statuses &current)
 /** After Start Enrichment calculation.
  * This is a short period (Usually <20 seconds) immediately after the engine first fires (But not when cranking)
  * where an additional amount of fuel is added (Over and above the WUE amount).
- * 
- * @return uint8_t The After Start Enrichment modifier as a %. 100% = No modification. 
  */   
-TESTABLE_INLINE_STATIC uint8_t correctionASE(void)
+TESTABLE_INLINE_STATIC void updateASEFuelCorrection(statuses &current)
 {
   // We use aseTaper both to track taper AND as a flag value
   // to tell when ASE is complete and avoid unnecessary table lookups.
   constexpr uint8_t ASE_COMPLETE = UINT8_MAX;
   static uint8_t aseTaper = 0U;
 
-  uint8_t ASEValue = NO_FUEL_CORRECTION;
-
-  if (currentStatus.rotationStatus==EngineRotationStatus::Cranking) {
+  if (current.rotationStatus==EngineRotationStatus::Cranking) {
     // Engine is cranking - mark ASE as inactive and ready to run 
-    currentStatus.aseIsActive = false;
+    current.aseIsActive = false;
     aseTaper = 0U; 
-    ASEValue = NO_FUEL_CORRECTION;
+    current.fuelCorrections.ase = NO_FUEL_CORRECTION;
   } else if (aseTaper!=ASE_COMPLETE) {
     // ASE hasn't started or isn't complete.
-    if ( BIT_CHECK(currentStatus.LOOP_TIMER, BIT_TIMER_10HZ))
+    if ( BIT_CHECK(current.LOOP_TIMER, BIT_TIMER_10HZ))
     {
       // We only update ASE every 100ms for performance reasons - coolant
       // doesn't change temperature that quickly. 
@@ -205,31 +201,29 @@ TESTABLE_INLINE_STATIC uint8_t correctionASE(void)
       // We must use 100ms (rather than CLT_READ_TIMER_BIT) since aseTaper counts tenths of a second.
       
       if (aseTaper==0U // Avoid table lookup if taper is being applied
-       && (currentStatus.runSecs < table2D_getValue(&ASECountTable, temperatureAddOffset(currentStatus.coolant))))
+       && (current.runSecs < table2D_getValue(&ASECountTable, temperatureAddOffset(current.coolant))))
       {
-        currentStatus.aseIsActive = true;
-        ASEValue = BASELINE_FUEL_CORRECTION + table2D_getValue(&ASETable, temperatureAddOffset(currentStatus.coolant));
+        current.aseIsActive = true;
+        current.fuelCorrections.ase = BASELINE_FUEL_CORRECTION + table2D_getValue(&ASETable, temperatureAddOffset(current.coolant));
       } else if ( aseTaper < configPage2.aseTaperTime ) { //Check if we've reached the end of the taper time
-        currentStatus.aseIsActive = true;
-        ASEValue = BASELINE_FUEL_CORRECTION + (uint8_t)map(aseTaper, 
+        current.aseIsActive = true;
+        current.fuelCorrections.ase = BASELINE_FUEL_CORRECTION + (uint8_t)map(aseTaper, 
                                         0U, configPage2.aseTaperTime, 
-                                        table2D_getValue(&ASETable, temperatureAddOffset(currentStatus.coolant)), 0);
+                                        table2D_getValue(&ASETable, temperatureAddOffset(current.coolant)), 0);
         aseTaper = aseTaper + 1U;
       } else {
         // ASE has finished
-        currentStatus.aseIsActive = false;
+        current.aseIsActive = false;
         aseTaper = ASE_COMPLETE; // Flag ASE as complete
-        ASEValue = NO_FUEL_CORRECTION;
+        current.fuelCorrections.ase = NO_FUEL_CORRECTION;
       }
     } else {
       // ASE is in effect, but we're not due to update, so reuse previous value.
-      ASEValue = currentStatus.fuelCorrections.ase;
     }    
   } else {
-    // ASE is finished, nothing to do but keep MISRA checker happy 
+    // ASE is finished
+    current.fuelCorrections.ase = NO_FUEL_CORRECTION;
   }
-
-  return ASEValue;
 }
 
 // ============================= Acceleration Enrichment =============================
@@ -797,7 +791,7 @@ uint16_t correctionsFuel(void)
 {
   //The values returned by each of the correction functions are multiplied together and then divided back to give a single 0-255 value.
   updateWUEFuelCorrection(currentStatus);
-  currentStatus.fuelCorrections.ase = correctionASE();
+  updateASEFuelCorrection(currentStatus);
   updateCrankingFuelCorrection(currentStatus);
   currentStatus.fuelCorrections.acceleration = correctionAccel();
   currentStatus.fuelCorrections.floodClear = correctionFloodClear();
