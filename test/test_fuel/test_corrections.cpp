@@ -1052,7 +1052,7 @@ static void setup_TAE()
   configPage2.taeMinChange = 0;
 }
 
-extern uint16_t correctionAccel(void);
+extern void updateAccelFuelCorrection(statuses &current);
 
 static void disable_AE_taper(void) {
   //Disable the taper
@@ -1069,10 +1069,10 @@ static void test_corrections_TAE_no_rpm_taper()
   currentStatus.TPSlast = 0;
   currentStatus.TPS = 50; //25% actual value
 
-  uint16_t accelValue = correctionAccel(); //Run the AE calcs
+  updateAccelFuelCorrection(currentStatus);
 
   TEST_ASSERT_EQUAL(750, currentStatus.tpsDOT); //DOT is 750%/s (25 * 30)
-  TEST_ASSERT_EQUAL((100+132), accelValue);
+  TEST_ASSERT_EQUAL((100+132), currentStatus.fuelCorrections.acceleration);
 	TEST_ASSERT_TRUE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged on
 	TEST_ASSERT_FALSE(currentStatus.isDeceleratingTPS); //Confirm AE is flagged on
 
@@ -1080,9 +1080,9 @@ static void test_corrections_TAE_no_rpm_taper()
   reset_AE();
   currentStatus.TPSlast = 50;
   currentStatus.TPS = 50;
-  accelValue = correctionAccel(); //Run the AE calcs
+  updateAccelFuelCorrection(currentStatus);
   TEST_ASSERT_EQUAL(0, currentStatus.tpsDOT);
-  TEST_ASSERT_EQUAL(100, accelValue);
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.acceleration);
 	TEST_ASSERT_FALSE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged off
 	TEST_ASSERT_FALSE(currentStatus.isDeceleratingTPS); //Confirm AE is flagged on
 
@@ -1090,9 +1090,9 @@ static void test_corrections_TAE_no_rpm_taper()
   reset_AE();
   currentStatus.TPSlast = 50;
   currentStatus.TPS = 51;
-  accelValue = correctionAccel(); //Run the AE calcs
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
   TEST_ASSERT_EQUAL(15, currentStatus.tpsDOT);
-  TEST_ASSERT_EQUAL(100+74, accelValue);
+  TEST_ASSERT_EQUAL(100+74, currentStatus.fuelCorrections.acceleration);
 	TEST_ASSERT_TRUE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged on
 	TEST_ASSERT_FALSE(currentStatus.isDeceleratingTPS); //Confirm AE is flagged on
 
@@ -1100,9 +1100,9 @@ static void test_corrections_TAE_no_rpm_taper()
   reset_AE();
   currentStatus.TPSlast = 0;
   currentStatus.TPS = 100;
-  accelValue = correctionAccel(); //Run the AE calcs
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
   TEST_ASSERT_EQUAL(1500, currentStatus.tpsDOT);
-  TEST_ASSERT_EQUAL(100+136, accelValue);
+  TEST_ASSERT_EQUAL(100+136, currentStatus.fuelCorrections.acceleration);
 	TEST_ASSERT_TRUE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged on
 	TEST_ASSERT_FALSE(currentStatus.isDeceleratingTPS); //Confirm AE is flagged on
 }
@@ -1116,10 +1116,10 @@ static void test_corrections_TAE_negative_tpsdot()
   currentStatus.TPSlast = 50;
   currentStatus.TPS = 0;
 
-  uint16_t accelValue = correctionAccel(); //Run the AE calcs
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
 
   TEST_ASSERT_EQUAL(-750, currentStatus.tpsDOT); //DOT is 750%/s (25 * 30)
-  TEST_ASSERT_EQUAL(configPage2.decelAmount, accelValue);
+  TEST_ASSERT_EQUAL(configPage2.decelAmount, currentStatus.fuelCorrections.acceleration);
 	TEST_ASSERT_FALSE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged on
 	TEST_ASSERT_TRUE(currentStatus.isDeceleratingTPS); //Confirm AE is flagged on
 }
@@ -1136,10 +1136,10 @@ static void test_corrections_TAE_50pc_rpm_taper()
   currentStatus.TPSlast = 0;
   currentStatus.TPS = 50; //25% actual value
 
-  uint16_t accelValue = correctionAccel(); //Run the AE calcs
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
 
   TEST_ASSERT_EQUAL(750, currentStatus.tpsDOT); //DOT is 750%/s (25 * 30)
-  TEST_ASSERT_EQUAL((100+66), accelValue);
+  TEST_ASSERT_EQUAL((100+66), currentStatus.fuelCorrections.acceleration);
 	TEST_ASSERT_TRUE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged on
 	TEST_ASSERT_FALSE(currentStatus.isDeceleratingTPS); //Confirm AE is flagged on
 }
@@ -1156,10 +1156,10 @@ static void test_corrections_TAE_110pc_rpm_taper()
   currentStatus.TPSlast = 0;
   currentStatus.TPS = 50; //25% actual value
 
-  uint16_t accelValue = correctionAccel(); //Run the AE calcs
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
 
   TEST_ASSERT_EQUAL(750, currentStatus.tpsDOT); //DOT is 750%/s (25 * 30)
-  TEST_ASSERT_EQUAL(100, accelValue); //Should be no AE as we're above the RPM taper end point
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.acceleration); //Should be no AE as we're above the RPM taper end point
 	TEST_ASSERT_TRUE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged on
 	TEST_ASSERT_FALSE(currentStatus.isDeceleratingTPS); //Confirm AE is flagged on
 }
@@ -1177,10 +1177,10 @@ static void test_corrections_TAE_under_threshold()
   currentStatus.TPS = 6; //3% actual value. TPSDot should be 90%/s
 	configPage2.taeThresh = 100; //Above the reading of 90%/s
 
-  uint16_t accelValue = correctionAccel(); //Run the AE calcs
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
 
   TEST_ASSERT_EQUAL(90, currentStatus.tpsDOT); //DOT is 90%/s (3% * 30)
-  TEST_ASSERT_EQUAL(100, accelValue); //Should be no AE as we're above the RPM taper end point
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.acceleration); //Should be no AE as we're above the RPM taper end point
 	TEST_ASSERT_FALSE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged off
 	TEST_ASSERT_FALSE(currentStatus.isDeceleratingTPS); //Confirm AE is flagged on
 }
@@ -1200,10 +1200,10 @@ static void test_corrections_TAE_50pc_warmup_taper()
 	//Set the coolant to be 50% of the way through the warmup range
 	currentStatus.coolant = 30;
 
-  uint16_t accelValue = correctionAccel(); //Run the AE calcs
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
 
   TEST_ASSERT_EQUAL(750, currentStatus.tpsDOT); //DOT is 750%/s (25 * 30)
-  TEST_ASSERT_EQUAL((100+165), accelValue); //Total AE should be 132 + (50% * 50%) = 132 * 1.25 = 165
+  TEST_ASSERT_EQUAL((100+165), currentStatus.fuelCorrections.acceleration); //Total AE should be 132 + (50% * 50%) = 132 * 1.25 = 165
 	TEST_ASSERT_TRUE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged on
   TEST_ASSERT_FALSE(currentStatus.isDeceleratingTPS); //Confirm AE is flagged on
 }
@@ -1218,19 +1218,22 @@ static void test_corrections_TAE_timout()
   currentStatus.TPS = 50; //25% actual value
   configPage2.aeTime = 0; // This should cause the current cycle to expire & the next one to not occur.
 
-  TEST_ASSERT_EQUAL((100+132), correctionAccel());
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
+  TEST_ASSERT_EQUAL((100+132), currentStatus.fuelCorrections.acceleration);
   TEST_ASSERT_EQUAL(750, currentStatus.tpsDOT); //DOT is 750%/s (25 * 30)
 	TEST_ASSERT_TRUE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged on
 	TEST_ASSERT_FALSE(currentStatus.isDeceleratingTPS); //Confirm AE is flagged on
   
   // TAE should have timed out
-  TEST_ASSERT_EQUAL(100, correctionAccel());
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.acceleration);
   TEST_ASSERT_EQUAL(0, currentStatus.tpsDOT);
 	TEST_ASSERT_FALSE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged off
   TEST_ASSERT_FALSE(currentStatus.isDeceleratingTPS); //Confirm AE is flagged off
 
   // But TPS hasn't changed position so another cycle should begin
-  TEST_ASSERT_EQUAL((100+132), correctionAccel());
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
+  TEST_ASSERT_EQUAL((100+132), currentStatus.fuelCorrections.acceleration);
   TEST_ASSERT_EQUAL(750, currentStatus.tpsDOT); //DOT is 750%/s (25 * 30)
 	TEST_ASSERT_TRUE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged on
 	TEST_ASSERT_FALSE(currentStatus.isDeceleratingTPS); //Confirm AE is flagged on
@@ -1280,10 +1283,10 @@ static void test_corrections_MAE_negative_mapdot()
   getMapLast().lastMAPValue = 50;
   currentStatus.MAP = 40;
 
-  uint16_t accelValue = correctionAccel(); //Run the AE calcs
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
 
   TEST_ASSERT_EQUAL(-400, currentStatus.mapDOT);
-  TEST_ASSERT_EQUAL(configPage2.decelAmount, accelValue);
+  TEST_ASSERT_EQUAL(configPage2.decelAmount, currentStatus.fuelCorrections.acceleration);
 	TEST_ASSERT_FALSE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged on
 	TEST_ASSERT_TRUE(currentStatus.isDeceleratingTPS); //Confirm AE is flagged on
 }
@@ -1296,9 +1299,9 @@ static void test_corrections_MAE_no_rpm_taper()
   getMapLast().timeDeltaReadings = 25000UL; 
   getMapLast().lastMAPValue = 40;
   currentStatus.MAP = 50;
-  uint16_t accelValue = correctionAccel(); //Run the AE calcs
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
   TEST_ASSERT_EQUAL(400, currentStatus.mapDOT);
-  TEST_ASSERT_EQUAL((100+132), accelValue);
+  TEST_ASSERT_EQUAL((100+132), currentStatus.fuelCorrections.acceleration);
 	TEST_ASSERT_TRUE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged on
 	TEST_ASSERT_FALSE(currentStatus.isDeceleratingTPS); //Confirm AE is flagged on
 
@@ -1307,9 +1310,9 @@ static void test_corrections_MAE_no_rpm_taper()
   getMapLast().timeDeltaReadings = 1000UL; 
   getMapLast().lastMAPValue = 40;
   currentStatus.MAP = 40;
-  accelValue = correctionAccel(); //Run the AE calcs
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
   TEST_ASSERT_EQUAL(0, currentStatus.mapDOT);
-  TEST_ASSERT_EQUAL(100, accelValue);
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.acceleration);
 	TEST_ASSERT_FALSE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged off
 	TEST_ASSERT_FALSE(currentStatus.isDeceleratingTPS); //Confirm AE is flagged on
 
@@ -1318,9 +1321,9 @@ static void test_corrections_MAE_no_rpm_taper()
   getMapLast().timeDeltaReadings = 1000UL; 
   getMapLast().lastMAPValue = 40;
   currentStatus.MAP = 41;
-  accelValue = correctionAccel(); //Run the AE calcs
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
   TEST_ASSERT_EQUAL(1000, currentStatus.mapDOT);
-  TEST_ASSERT_EQUAL((100+136), accelValue);
+  TEST_ASSERT_EQUAL((100+136), currentStatus.fuelCorrections.acceleration);
 	TEST_ASSERT_TRUE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged on
 	TEST_ASSERT_FALSE(currentStatus.isDeceleratingTPS); //Confirm AE is flagged on
 
@@ -1329,9 +1332,9 @@ static void test_corrections_MAE_no_rpm_taper()
   getMapLast().timeDeltaReadings = UINT16_MAX*2UL; 
   getMapLast().lastMAPValue = 40;
   currentStatus.MAP = 41;
-  accelValue = correctionAccel(); //Run the AE calcs
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
   TEST_ASSERT_EQUAL(7, currentStatus.mapDOT);
-  TEST_ASSERT_EQUAL(100+70, accelValue);
+  TEST_ASSERT_EQUAL(100+70, currentStatus.fuelCorrections.acceleration);
 	TEST_ASSERT_TRUE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged on
 	TEST_ASSERT_FALSE(currentStatus.isDeceleratingTPS); //Confirm AE is flagged on
 
@@ -1340,9 +1343,9 @@ static void test_corrections_MAE_no_rpm_taper()
   getMapLast().timeDeltaReadings = 1000UL; 
   getMapLast().lastMAPValue = 10;
   currentStatus.MAP = 1000;
-  accelValue = correctionAccel(); //Run the AE calcs
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
   TEST_ASSERT_EQUAL(2550, currentStatus.mapDOT);
-  TEST_ASSERT_EQUAL((100+136), accelValue);
+  TEST_ASSERT_EQUAL((100+136), currentStatus.fuelCorrections.acceleration);
 	TEST_ASSERT_TRUE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged on
 	TEST_ASSERT_FALSE(currentStatus.isDeceleratingTPS); //Confirm AE is flagged on
 
@@ -1351,9 +1354,9 @@ static void test_corrections_MAE_no_rpm_taper()
   getMapLast().timeDeltaReadings = UINT16_MAX*2UL; 
   getMapLast().lastMAPValue = 10;
   currentStatus.MAP = 1000;
-  accelValue = correctionAccel(); //Run the AE calcs
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
   TEST_ASSERT_EQUAL(2550, currentStatus.mapDOT);
-  TEST_ASSERT_EQUAL(100+136, accelValue);
+  TEST_ASSERT_EQUAL(100+136, currentStatus.fuelCorrections.acceleration);
 	TEST_ASSERT_TRUE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged pn  
 	TEST_ASSERT_FALSE(currentStatus.isDeceleratingTPS); //Confirm AE is flagged on
 }
@@ -1371,10 +1374,10 @@ static void test_corrections_MAE_50pc_rpm_taper()
   getMapLast().lastMAPValue = 40;
   currentStatus.MAP = 50;
 
-  uint16_t accelValue = correctionAccel(); //Run the AE calcs
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
 
   TEST_ASSERT_EQUAL(400, currentStatus.mapDOT);
-  TEST_ASSERT_EQUAL((100+66), accelValue);
+  TEST_ASSERT_EQUAL((100+66), currentStatus.fuelCorrections.acceleration);
 	TEST_ASSERT_TRUE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged on
 }
 
@@ -1391,10 +1394,10 @@ static void test_corrections_MAE_110pc_rpm_taper()
   getMapLast().lastMAPValue = 40;
   currentStatus.MAP = 50;
 
-  uint16_t accelValue = correctionAccel(); //Run the AE calcs
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
 
   TEST_ASSERT_EQUAL(400, currentStatus.mapDOT);
-  TEST_ASSERT_EQUAL(100, accelValue); //Should be no AE as we're above the RPM taper end point
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.acceleration); //Should be no AE as we're above the RPM taper end point
 	TEST_ASSERT_TRUE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged on
 }
 
@@ -1412,10 +1415,10 @@ static void test_corrections_MAE_under_threshold()
   currentStatus.MAP = 6; 
 	configPage2.maeThresh = 241; //Above the reading of 240%/s
 
-  uint16_t accelValue = correctionAccel(); //Run the AE calcs
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
 
   TEST_ASSERT_EQUAL(240, currentStatus.mapDOT);
-  TEST_ASSERT_EQUAL(100, accelValue); //Should be no AE as we're above the RPM taper end point
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.acceleration); //Should be no AE as we're above the RPM taper end point
 	TEST_ASSERT_FALSE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged off
 }
 
@@ -1435,10 +1438,10 @@ static void test_corrections_MAE_50pc_warmup_taper()
 	//Set the coolant to be 50% of the way through the warmup range
 	currentStatus.coolant = 30;
 
-  uint16_t accelValue = correctionAccel(); //Run the AE calcs
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
 
   TEST_ASSERT_EQUAL(400, currentStatus.mapDOT);
-  TEST_ASSERT_EQUAL((100+165), accelValue); 
+  TEST_ASSERT_EQUAL((100+165), currentStatus.fuelCorrections.acceleration); 
 	TEST_ASSERT_TRUE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged on
 }
 
@@ -1452,19 +1455,22 @@ static void test_corrections_MAE_timout()
   getMapLast().lastMAPValue = 40;
   currentStatus.MAP = 50;
   configPage2.aeTime = 0; // This should cause the current cycle to expire & the next one to not occur.
-  TEST_ASSERT_EQUAL((100+132), correctionAccel());
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
+  TEST_ASSERT_EQUAL((100+132), currentStatus.fuelCorrections.acceleration);
   TEST_ASSERT_EQUAL(400, currentStatus.mapDOT);
 	TEST_ASSERT_TRUE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged on
 	TEST_ASSERT_FALSE(currentStatus.isDeceleratingTPS); //Confirm AE is flagged on
 
   // Timeout TAE
-  TEST_ASSERT_EQUAL(100, correctionAccel());
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.acceleration);
   TEST_ASSERT_EQUAL(0, currentStatus.mapDOT);
 	TEST_ASSERT_FALSE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged on
   TEST_ASSERT_FALSE(currentStatus.isDeceleratingTPS); //Confirm AE is flagged on
 
   // But we haven't changed MAP readings so another cycle should begin
-  TEST_ASSERT_EQUAL((100+132), correctionAccel());
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
+  TEST_ASSERT_EQUAL((100+132), currentStatus.fuelCorrections.acceleration);
   TEST_ASSERT_EQUAL(400, currentStatus.mapDOT);
 	TEST_ASSERT_TRUE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged on
 	TEST_ASSERT_FALSE(currentStatus.isDeceleratingTPS); //Confirm AE is flagged on
@@ -1761,7 +1767,8 @@ static void test_corrections_correctionsFuel_clip_limit(void) {
   TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.ase);
   updateCrankingFuelCorrection(currentStatus);
   TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.cranking );
-  TEST_ASSERT_EQUAL_MESSAGE(100, correctionAccel(), "correctionAccel");
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.acceleration);
   TEST_ASSERT_EQUAL_MESSAGE(100, correctionFloodClear(), "correctionFloodClear");
   TEST_ASSERT_EQUAL_MESSAGE(100, correctionAFRClosedLoop(), "correctionAFRClosedLoop");
   TEST_ASSERT_EQUAL_MESSAGE(255, correctionBatVoltage(), "correctionBatVoltage");

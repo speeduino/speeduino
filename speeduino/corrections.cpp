@@ -228,32 +228,32 @@ TESTABLE_INLINE_STATIC void updateASEFuelCorrection(statuses &current)
 
 // ============================= Acceleration Enrichment =============================
 
-static inline void accelEnrichmentOff(void) {
-  currentStatus.isAcceleratingTPS = false;
-  currentStatus.isDeceleratingTPS = false;
-  currentStatus.fuelCorrections.acceleration = 0;
+static inline void accelEnrichmentOff(statuses &current) {
+  current.isAcceleratingTPS = false;
+  current.isDeceleratingTPS = false;
+  current.fuelCorrections.acceleration = NO_FUEL_CORRECTION;
 }
 
-static inline bool isAccelEnrichmentOn(void) {
-  return (currentStatus.isAcceleratingTPS) || (currentStatus.isDeceleratingTPS);
+static inline bool isAccelEnrichmentOn(const statuses &current) {
+  return (current.isAcceleratingTPS) || (current.isDeceleratingTPS);
 }
 
-static inline uint8_t applyAeRpmTaper(uint8_t accelCorrection) {
+static inline uint8_t applyAeRpmTaper(const statuses &current, uint8_t accelCorrection) {
   //Apply the RPM taper to the above
   //The RPM settings are stored divided by 100:
   if ((configPage2.aeTaperMax>configPage2.aeTaperMin) && (accelCorrection>0U)) {
     const uint16_t taperMinRpm = RPM_COARSE.toUser( configPage2.aeTaperMin);
     // If RPM is lower than the taper range, no correction 
-    if (currentStatus.RPM > taperMinRpm)
+    if (current.RPM > taperMinRpm)
     {
       const uint16_t taperMaxRpm = RPM_COARSE.toUser( configPage2.aeTaperMax);
-      if(currentStatus.RPM > taperMaxRpm) { 
+      if(current.RPM > taperMaxRpm) { 
         // RPM is above taper range, so accel enrich is turned off
         accelCorrection = 0U;
       } else {
         // RPM is within the taper range, compute the *reverse* percentage
         // of it's position within the RPM taper range
-        const auto taperPercent = (uint8_t)map(currentStatus.RPM,
+        const auto taperPercent = (uint8_t)map(current.RPM,
                                                   taperMinRpm, taperMaxRpm,
                                                   ONE_HUNDRED_PCT, 0U); 
         accelCorrection = (uint8_t)percentageApprox(taperPercent, accelCorrection); //Calculate the above percentage of the calculated accel amount. 
@@ -264,15 +264,15 @@ static inline uint8_t applyAeRpmTaper(uint8_t accelCorrection) {
   return accelCorrection;
 }
 
-static inline uint16_t applyAeCoolantTaper(uint16_t accelCorrection) {
+static inline uint16_t applyAeCoolantTaper(const statuses &current, uint16_t accelCorrection) {
   //Apply AE cold coolant modifier, if CLT is less than taper end temperature
   if ( (accelCorrection!=0U)
     && (configPage2.aeColdPct!=NO_FUEL_CORRECTION)
     && (configPage2.aeColdTaperMax>configPage2.aeColdTaperMin)
-    && (currentStatus.coolant < temperatureRemoveOffset(configPage2.aeColdTaperMax) ))
+    && (current.coolant < temperatureRemoveOffset(configPage2.aeColdTaperMax) ))
   {
     //If CLT is less than taper min temp, apply full modifier on top of accelCorrection
-    if ( currentStatus.coolant <= temperatureRemoveOffset(configPage2.aeColdTaperMin) )
+    if ( current.coolant <= temperatureRemoveOffset(configPage2.aeColdTaperMin) )
     {
       accelCorrection =  (uint16_t)percentageApprox(configPage2.aeColdPct, accelCorrection);
     }
@@ -281,7 +281,7 @@ static inline uint16_t applyAeCoolantTaper(uint16_t accelCorrection) {
     {
       // Tune uses 100% as no adjustment, range 100% to 255%. So subtract 100 to get the adjustment, 
       // scale the adjustment over the coolant RPM range & reapply the 100 offset 
-      const uint8_t coldPct = BASELINE_FUEL_CORRECTION + map( temperatureAddOffset(currentStatus.coolant),
+      const uint8_t coldPct = BASELINE_FUEL_CORRECTION + map( temperatureAddOffset(current.coolant),
                                                               configPage2.aeColdTaperMin, configPage2.aeColdTaperMax,
                                                               configPage2.aeColdPct-ONE_HUNDRED_PCT, 0U);       
       accelCorrection = (uint16_t)percentageApprox(coldPct, accelCorrection);
@@ -291,90 +291,88 @@ static inline uint16_t applyAeCoolantTaper(uint16_t accelCorrection) {
   return accelCorrection;
 }
 
-static inline uint16_t calcAccelEnrichment(const uint8_t accelCorrection) {
-  currentStatus.isAcceleratingTPS = true;
-  return BASELINE_FUEL_CORRECTION + applyAeCoolantTaper(applyAeRpmTaper(accelCorrection));
+static inline uint16_t calcAccelEnrichment(statuses &current, const uint8_t accelCorrection) {
+  current.isAcceleratingTPS = true;
+  return BASELINE_FUEL_CORRECTION + applyAeCoolantTaper(current, applyAeRpmTaper(current, accelCorrection));
 }
 
-static inline uint16_t calcDeccelEnrichment(void) {
-  currentStatus.isDeceleratingTPS = true;
+static inline uint16_t calcDeccelEnrichment(statuses &current) {
+  current.isDeceleratingTPS = true;
   return configPage2.decelAmount; //In decel, use the decel fuel amount as accelCorrection
 }
 
-static inline bool aeTimeoutExpired(void) {
+static inline bool aeTimeoutExpired(const statuses &current) {
   // aeTime is stored as mS / 10, so multiply it by 10000 to get it in uS
-  return hasIntervalElapsed(micros(), currentStatus.AEStartTime, TIME_TENTH_MILLIS.toUser(configPage2.aeTime));
+  return hasIntervalElapsed(micros(), current.AEStartTime, TIME_TENTH_MILLIS.toUser(configPage2.aeTime));
 }
 
 //Record when the enrichment started: it will be turned off once aeTime has elapsed.
-static inline void updateAeTimeout(void) {
-  currentStatus.AEStartTime = micros();
+static inline void updateAeTimeout(statuses &current) {
+  current.AEStartTime = micros();
 }
 
-using aeTimeoutExpiredCallback_t = void (*)(void);
-using shouldResetCurrentAeCallback_t = bool (*)(void);
-using shouldStartAeCallback_t = bool (*)(void);
-using computAeCallback_t = uint16_t (*)(void);
+using aeTimeoutExpiredCallback_t = void (*)(statuses&);
+using shouldResetCurrentAeCallback_t = bool (*)(const statuses&);
+using shouldStartAeCallback_t = bool (*)(const statuses&);
+using computAeCallback_t = uint16_t (*)(statuses&);
 
 // Implements the skeleton of the AE algorithm. Callers fill in specific steps via callbacks
 // (Template Method design pattern in C!)
-static inline uint16_t correctionAccel( const aeTimeoutExpiredCallback_t onTimeoutExpired, 
-                                        const shouldResetCurrentAeCallback_t shouldResetCurrentAe, 
-                                        const shouldStartAeCallback_t shouldStartAe, 
-                                        const computAeCallback_t computeAe) {
-  uint16_t accelCorrection = NO_FUEL_CORRECTION;
+static inline void updateAccelFuelCorrection( statuses &current,
+                                    const aeTimeoutExpiredCallback_t onTimeoutExpired, 
+                                    const shouldResetCurrentAeCallback_t shouldResetCurrentAe, 
+                                    const shouldStartAeCallback_t shouldStartAe, 
+                                    const computAeCallback_t computeAe) {
+  current.fuelCorrections.acceleration = NO_FUEL_CORRECTION;
 
   //First, check whether the accel. enrichment is already running
-  if (isAccelEnrichmentOn()) {
+  if (isAccelEnrichmentOn(current)) {
     //If it is currently running, check whether it should still be running or whether it's reached it's end time
-    if (aeTimeoutExpired()) {
-      accelEnrichmentOff();
+    if (aeTimeoutExpired(current)) {
+      accelEnrichmentOff(current);
       // Timed out, reset
-      onTimeoutExpired();
+      onTimeoutExpired(current);
     //Need to check whether the accel amount has increased from when AE was turned on
     //If the accel amount HAS increased, we clear the current enrich phase and a new one will be started below
-     } else if(shouldResetCurrentAe()) {
-        accelEnrichmentOff();
+     } else if(shouldResetCurrentAe(current)) {
+        accelEnrichmentOff(current);
     } else {
       //Enrichment still needs to keep running. 
-      //Simply return the current amount
-      accelCorrection = currentStatus.fuelCorrections.acceleration;
+      //Simply reuse the current amount
     }
   }
 
   //Need to check this again as it may have been changed in the above section (Both ACC and DCC are off if this has changed)
-  if ((!isAccelEnrichmentOn()) && (shouldStartAe())) {
-    updateAeTimeout();
-    accelCorrection = computeAe();
+  if ((!isAccelEnrichmentOn(current)) && (shouldStartAe(current))) {
+    updateAeTimeout(current);
+    current.fuelCorrections.acceleration = computeAe(current);
   } 
-
-  return accelCorrection;
 }
 
-static inline void mapOnTimeoutExpired(void) { 
-  currentStatus.mapDOT = 0; 
+static inline void mapOnTimeoutExpired(statuses &current) { 
+  current.mapDOT = 0; 
 }
 
-static inline bool mapShouldResetAe(void) {
-  return (uint16_t)abs(currentStatus.mapDOT) > aeActivatedReading; 
+static inline bool mapShouldResetAe(const statuses &current) {
+  return (uint16_t)abs(current.mapDOT) > aeActivatedReading; 
 }
 
-static inline bool mapShouldStartAe(void) { 
-  return (uint16_t)abs(currentStatus.mapDOT) > configPage2.maeThresh; 
+static inline bool mapShouldStartAe(const statuses &current) { 
+  return (uint16_t)abs(current.mapDOT) > configPage2.maeThresh; 
 };
 
-static inline uint16_t mapComputeAe(void) {
-  uint16_t aeEnrichment = 0U;
+static inline uint16_t mapComputeAe(statuses &current) {
+  uint16_t aeEnrichment = NO_FUEL_CORRECTION;
 
-  if (currentStatus.mapDOT < 0) {
-    aeEnrichment = calcDeccelEnrichment();
-  } else if (currentStatus.mapDOT > 0) {
-    aeEnrichment = calcAccelEnrichment(table2D_getValue(&maeTable, MAP_DOT.toRaw(currentStatus.mapDOT)));
+  if (current.mapDOT < 0) {
+    aeEnrichment = calcDeccelEnrichment(current);
+  } else if (current.mapDOT > 0) {
+    aeEnrichment = calcAccelEnrichment(current, table2D_getValue(&maeTable, MAP_DOT.toRaw(current.mapDOT)));
   } else {
     // Steady state - nothing to do.
   }
   
-  aeActivatedReading = (uint16_t)abs(currentStatus.mapDOT);
+  aeActivatedReading = (uint16_t)abs(current.mapDOT);
   
   return aeEnrichment;
 }
@@ -403,50 +401,46 @@ static inline int16_t computeMapDot(void) {
   return mapDOT;
 }
 
-static inline uint16_t correctionAccelModeMap(void) {
-  uint16_t aeCorrection = currentStatus.fuelCorrections.acceleration;
-
+static inline void updateAccelModeMap(statuses &current) {
   // No point in updating faster than the MAP sensor is read
-  if (BIT_CHECK(currentStatus.LOOP_TIMER, MAP_READ_TIMER_BIT)) {
-    currentStatus.mapDOT = computeMapDot();
+  if (BIT_CHECK(current.LOOP_TIMER, MAP_READ_TIMER_BIT)) {
+    current.mapDOT = computeMapDot();
 
-    aeCorrection = correctionAccel(mapOnTimeoutExpired, mapShouldResetAe, mapShouldStartAe, mapComputeAe);
+    updateAccelFuelCorrection(current, mapOnTimeoutExpired, mapShouldResetAe, mapShouldStartAe, mapComputeAe);
   }
-
-  return aeCorrection;
 }
 
-static inline void tpsOnTimeoutExpired(void) { 
-  currentStatus.tpsDOT = 0; 
+static inline void tpsOnTimeoutExpired(statuses &current) { 
+  current.tpsDOT = 0; 
 }
 
-static inline bool tpsShouldResetAe(void) { 
-  return (uint16_t)abs(currentStatus.tpsDOT) > aeActivatedReading; 
+static inline bool tpsShouldResetAe(const statuses &current) { 
+  return (uint16_t)abs(current.tpsDOT) > aeActivatedReading; 
 }
 
-static inline bool tpsShouldStartAe(void) { 
-  return (uint16_t)abs(currentStatus.tpsDOT) > configPage2.taeThresh;
+static inline bool tpsShouldStartAe(const statuses &current) { 
+  return (uint16_t)abs(current.tpsDOT) > configPage2.taeThresh;
 }
 
-static inline uint16_t tpsComputeAe(void) {
-  uint16_t aeEnrichment = 0U;
+static inline uint16_t tpsComputeAe(statuses &current) {
+  uint16_t aeEnrichment = NO_FUEL_CORRECTION;
 
   //Check if the TPS rate of change is negative or positive. Negative means deceleration.
-  if (currentStatus.tpsDOT < 0) {
-    aeEnrichment = calcDeccelEnrichment();
-  } else if (currentStatus.tpsDOT > 0) {
-    aeEnrichment = calcAccelEnrichment(table2D_getValue(&taeTable, TPS_DOT.toRaw(currentStatus.tpsDOT))); 
+  if (current.tpsDOT < 0) {
+    aeEnrichment = calcDeccelEnrichment(current);
+  } else if (current.tpsDOT > 0) {
+    aeEnrichment = calcAccelEnrichment(current, table2D_getValue(&taeTable, TPS_DOT.toRaw(current.tpsDOT))); 
   } else {
     // Steady state - nothing to do.
   }
-  aeActivatedReading = (uint16_t)abs(currentStatus.tpsDOT);
+  aeActivatedReading = (uint16_t)abs(current.tpsDOT);
 
   return aeEnrichment;
 }
 
-static inline int16_t computeTPSDOT(void) {
+static inline int16_t computeTPSDOT(const statuses &current) {
   //Get the TPS rate change
-  const int16_t tpsChange = (int16_t)currentStatus.TPS - (int16_t)currentStatus.TPSlast;
+  const int16_t tpsChange = (int16_t)current.TPS - (int16_t)current.TPSlast;
   
   int16_t tpsDOT = 0;
   // Check for only very small movement. This not only means we can skip the lookup, but helps reduce false triggering around 0-2% throttle openings
@@ -460,17 +454,13 @@ static inline int16_t computeTPSDOT(void) {
   return tpsDOT;
 }
 
-static inline uint16_t correctionAccelModeTps(void) {
-  uint16_t aeCorrection = currentStatus.fuelCorrections.acceleration;
-
+static inline void updateAccelModeTps(statuses &current) {
   // No point in updating faster than the TPS is read
-  if (BIT_CHECK(currentStatus.LOOP_TIMER, TPS_READ_TIMER_BIT)) {
-    currentStatus.tpsDOT = computeTPSDOT();
+  if (BIT_CHECK(current.LOOP_TIMER, TPS_READ_TIMER_BIT)) {
+    current.tpsDOT = computeTPSDOT(current);
 
-    aeCorrection = correctionAccel(tpsOnTimeoutExpired, tpsShouldResetAe, tpsShouldStartAe, tpsComputeAe);
+    updateAccelFuelCorrection(current, tpsOnTimeoutExpired, tpsShouldResetAe, tpsShouldStartAe, tpsComputeAe);
   }
-
-  return aeCorrection;
 }
 
 /** Acceleration enrichment correction calculation.
@@ -484,15 +474,16 @@ static inline uint16_t correctionAccelModeTps(void) {
  * As the maximum enrichment amount is +255% and maximum cold adjustment for this is 255%, the overall return value
  * from this function can be 100+(255*255/100)=750. Hence this function returns a uint16_t rather than uint8_t.
  */
-TESTABLE_INLINE_STATIC uint16_t correctionAccel(void)
+TESTABLE_INLINE_STATIC void updateAccelFuelCorrection(statuses &current)
 {
   if(AE_MODE_MAP==configPage2.aeMode) {
-    return correctionAccelModeMap();
+    updateAccelModeMap(current);
   }
-  if(AE_MODE_TPS==configPage2.aeMode) {
-    return correctionAccelModeTps();
+  else if(AE_MODE_TPS==configPage2.aeMode) {
+    updateAccelModeTps(current);
+  } else {
+    // Unknowm mode - do nothing
   }
-  return NO_FUEL_CORRECTION;
 }
 
 // ============================= Flood Clear =============================
@@ -793,7 +784,7 @@ uint16_t correctionsFuel(void)
   updateWUEFuelCorrection(currentStatus);
   updateASEFuelCorrection(currentStatus);
   updateCrankingFuelCorrection(currentStatus);
-  currentStatus.fuelCorrections.acceleration = correctionAccel();
+  updateAccelFuelCorrection(currentStatus);
   currentStatus.fuelCorrections.floodClear = correctionFloodClear();
   currentStatus.fuelCorrections.closedLoopAFR = correctionAFRClosedLoop();
   currentStatus.fuelCorrections.iat = correctionIATDensity();
