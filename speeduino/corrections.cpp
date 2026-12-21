@@ -772,25 +772,25 @@ TESTABLE_INLINE_STATIC void updateAFRClosedLoopFuelCorrection(statuses &current)
 Calls all the other corrections functions and combines their results.
 This is the only function that should be called from anywhere outside the file
 */
-uint16_t correctionsFuel(void)
+uint16_t correctionsFuel(statuses &current)
 {
   //The values returned by each of the correction functions are multiplied together and then divided back to give a single 0-255 value.
-  updateWUEFuelCorrection(currentStatus);
-  updateASEFuelCorrection(currentStatus);
-  updateCrankingFuelCorrection(currentStatus);
-  updateAccelFuelCorrection(currentStatus);
-  updateFloodClearFuelCorrection(currentStatus);
-  updateAFRClosedLoopFuelCorrection(currentStatus);
-  updateIATFuelCorrection(currentStatus);
-  updateBaroFuelCorrection(currentStatus);
-  updateFlexFuelCorrection(currentStatus);
-  updateFuelTempFuelCorrection(currentStatus);
-  updateLaunchFuelCorrection(currentStatus);
-  updateDFCFuelCorrection(currentStatus);
+  updateWUEFuelCorrection(current);
+  updateASEFuelCorrection(current);
+  updateCrankingFuelCorrection(current);
+  updateAccelFuelCorrection(current);
+  updateFloodClearFuelCorrection(current);
+  updateAFRClosedLoopFuelCorrection(current);
+  updateIATFuelCorrection(current);
+  updateBaroFuelCorrection(current);
+  updateFlexFuelCorrection(current);
+  updateFuelTempFuelCorrection(current);
+  updateLaunchFuelCorrection(current);
+  updateDFCFuelCorrection(current);
   //Voltage correction is applied to the injector opening time
-  updateBatVoltageFuelCorrection(currentStatus);
+  updateBatVoltageFuelCorrection(current);
 
-  return currentStatus.fuelCorrections.calculatePWCorrection(configPage2, currentStatus);
+  return current.fuelCorrections.calculatePWCorrection(configPage2, current);
 }
 
 //******************************** IGNITION ADVANCE CORRECTIONS ********************************
