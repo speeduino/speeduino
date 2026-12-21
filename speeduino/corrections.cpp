@@ -612,9 +612,9 @@ bool isDFCOActive(const statuses &current, const config2 &page2, const config4 &
 /** Flex fuel adjustment to vary fuel based on ethanol content.
  * The amount of extra fuel required is a linear relationship based on the % of ethanol.
 */
-TESTABLE_INLINE_STATIC uint8_t correctionFlex(void)
+TESTABLE_INLINE_STATIC void updateFlexFuelCorrection(statuses &current)
 {
-  return configPage2.flexEnabled==1U ? table2D_getValue(&flexFuelTable, currentStatus.ethanolPct) : NO_FUEL_CORRECTION;
+  current.fuelCorrections.flex = configPage2.flexEnabled==1U ? table2D_getValue(&flexFuelTable, current.ethanolPct) : NO_FUEL_CORRECTION;
 }
 
 // ============================= Fuel temperature correction =============================
@@ -783,7 +783,7 @@ uint16_t correctionsFuel(void)
   updateAFRClosedLoopFuelCorrection(currentStatus);
   updateIATFuelCorrection(currentStatus);
   updateBaroFuelCorrection(currentStatus);
-  currentStatus.fuelCorrections.flex = correctionFlex();
+  updateFlexFuelCorrection(currentStatus);
   currentStatus.fuelCorrections.fuelTemp = correctionFuelTemp();
   currentStatus.fuelCorrections.launch = correctionLaunch();
   currentStatus.fuelCorrections.dfco = correctionDFCOfuel();
