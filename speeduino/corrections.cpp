@@ -44,12 +44,17 @@ There are 2 top level functions that call more detailed corrections for Fuel and
 */
 TESTABLE_STATIC PID egoPID;
 
-static uint16_t aeActivatedReading; //The mapDOT/tpsDOT value seen when the MAE/TAE was activated. 
-
-TESTABLE_STATIC uint16_t AFRnextCycle;
-TESTABLE_STATIC uint32_t knockStartTime;
-TESTABLE_STATIC uint8_t knockLastRecoveryStep;
-static uint8_t dfcoTaper;
+static uint16_t aeActivatedReading = 0; //The mapDOT/tpsDOT value seen when the MAE/TAE was activated. 
+static uint8_t crankingEnrichTaper = 0U;
+static uint8_t aseTaper = 0U;
+TESTABLE_STATIC uint16_t AFRnextCycle = 0;
+TESTABLE_STATIC uint32_t knockStartTime = 0;
+TESTABLE_STATIC uint8_t knockLastRecoveryStep = 0;
+static uint8_t dfcoTaper = 0;
+static uint8_t dfcoDelay = 0;
+static uint8_t prevBatVoltage = 0;
+static uint8_t previousIAT = 0;
+static uint8_t previousBaro = 0;
 
 TESTABLE_CONSTEXPR table2D_u8_u8_4 taeTable(&configPage4.taeBins, &configPage4.taeValues);
 TESTABLE_CONSTEXPR table2D_u8_u8_4 maeTable(&configPage4.maeBins, &configPage4.maeRates);
@@ -150,8 +155,6 @@ static inline uint16_t computeCrankingTaperStartPct(const statuses &current, uin
 
 TESTABLE_INLINE_STATIC void updateCrankingFuelCorrection(statuses &current)
 {
-  static uint8_t crankingEnrichTaper = 0U;
-
   //Check if we are actually cranking
   if ( current.rotationStatus==EngineRotationStatus::Cranking )
   {
@@ -184,7 +187,6 @@ TESTABLE_INLINE_STATIC void updateASEFuelCorrection(statuses &current)
   // We use aseTaper both to track taper AND as a flag value
   // to tell when ASE is complete and avoid unnecessary table lookups.
   constexpr uint8_t ASE_COMPLETE = UINT8_MAX;
-  static uint8_t aseTaper = 0U;
 
   if (current.rotationStatus==EngineRotationStatus::Cranking) {
     // Engine is cranking - mark ASE as inactive and ready to run 
@@ -507,8 +509,9 @@ Uses a 2D enrichment table (WUETable) where the X axis is engine temp and the Y 
 TESTABLE_INLINE_STATIC void updateBatVoltageFuelCorrection(statuses &current)
 {
   // No point in updating more often than the sensor is read
-  if( BIT_CHECK(current.LOOP_TIMER, BAT_READ_TIMER_BIT) ) { 
+  if (prevBatVoltage != current.battery10) { 
     current.fuelCorrections.battery = table2D_getValue(&injectorVCorrectionTable, current.battery10);
+    prevBatVoltage = current.battery10;
   }
 }
 
@@ -517,9 +520,11 @@ This corrects for changes in air density from movement of the temperature.
 */
 TESTABLE_INLINE_STATIC void updateIATFuelCorrection(statuses &current)
 {
+  uint8_t currIAT = temperatureAddOffset(current.IAT);
   // Performance: only update as fast as the sensor is read
-  if( BIT_CHECK(current.LOOP_TIMER, IAT_READ_TIMER_BIT) ) { 
-    current.fuelCorrections.iat = table2D_getValue(&IATDensityCorrectionTable, temperatureAddOffset(current.IAT)); //current.IAT is the actual temperature, values in IATDensityCorrectionTable.axisX are temp+offset
+  if (currIAT!=previousIAT) { 
+    current.fuelCorrections.iat = table2D_getValue(&IATDensityCorrectionTable, currIAT); //current.IAT is the actual temperature, values in IATDensityCorrectionTable.axisX are temp+offset
+    previousIAT = currIAT;
   }
 }
 
@@ -531,8 +536,9 @@ TESTABLE_INLINE_STATIC void updateIATFuelCorrection(statuses &current)
 TESTABLE_INLINE_STATIC void updateBaroFuelCorrection(statuses &current)
 {
   // No point in updating more often than the sensor is read
-  if( BIT_CHECK(current.LOOP_TIMER, BARO_READ_TIMER_BIT) ) { 
+  if( previousBaro!=current.baro ) { 
     current.fuelCorrections.baro = table2D_getValue(&baroFuelTable, current.baro);
+    previousBaro = current.baro;
   }
 }
 
@@ -581,8 +587,6 @@ bool isDFCOActive(const statuses &current, const config2 &page2, const config4 &
   bool DFCOValue = false;
   if ( page2.dfcoEnabled == 1U )
   {
-    static uint8_t dfcoDelay;
-
     if ( current.isDFCOActive ) 
     {
       DFCOValue = ( current.RPM > RPM_MEDIUM.toUser( page4.dfcoRPM) ) && ( current.TPS < page4.dfcoTPSThresh ); 
@@ -626,7 +630,6 @@ TESTABLE_INLINE_STATIC void updateFuelTempFuelCorrection(statuses &current)
 {
   current.fuelCorrections.fuelTemp = configPage2.flexEnabled==1U ? table2D_getValue(&fuelTempTable, temperatureAddOffset(current.fuelTemp)) : NO_FUEL_CORRECTION;
 }
-
 
 // ============================= Air Fuel Ratio (AFR) correction =============================
 
