@@ -306,14 +306,15 @@ static void test_corrections_ASE(void)
   RUN_TEST_P(test_corrections_ASE_taper);
 }
 
-uint8_t correctionFloodClear(void);
+extern void updateFloodClearFuelCorrection(statuses &current);
 
 static void test_corrections_floodclear_no_crank_inactive(void) {
   currentStatus.rotationStatus = EngineRotationStatus::Running;
   configPage4.floodClear = 90;
   currentStatus.TPS = configPage4.floodClear + 10;
 
-  TEST_ASSERT_EQUAL(100U, correctionFloodClear() );
+  updateFloodClearFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.floodClear );
 }
 
 static void test_corrections_floodclear_crank_below_threshold_inactive(void) {
@@ -321,7 +322,8 @@ static void test_corrections_floodclear_crank_below_threshold_inactive(void) {
   configPage4.floodClear = 90;
   currentStatus.TPS = configPage4.floodClear - 10;
 
-  TEST_ASSERT_EQUAL(100U, correctionFloodClear() );
+  updateFloodClearFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.floodClear );
 }
 
 static void test_corrections_floodclear_crank_above_threshold_active(void) {
@@ -329,7 +331,8 @@ static void test_corrections_floodclear_crank_above_threshold_active(void) {
   configPage4.floodClear = 90;
   currentStatus.TPS = configPage4.floodClear + 10;
 
-  TEST_ASSERT_EQUAL(0U, correctionFloodClear() );
+  updateFloodClearFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(0U, currentStatus.fuelCorrections.floodClear );
 }
 
 static void test_corrections_floodclear(void)
@@ -1682,7 +1685,8 @@ static void test_corrections_correctionsFuel_ae_modes(void) {
   TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.ase);
   updateCrankingFuelCorrection(currentStatus);
   TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.cranking );
-  TEST_ASSERT_EQUAL_MESSAGE(100, correctionFloodClear(), "correctionFloodClear");
+  updateFloodClearFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.floodClear );
   TEST_ASSERT_EQUAL_MESSAGE(100, correctionAFRClosedLoop(), "correctionAFRClosedLoop");
   TEST_ASSERT_EQUAL_MESSAGE(100, correctionBatVoltage(), "correctionBatVoltage");
   TEST_ASSERT_EQUAL_MESSAGE(100, correctionIATDensity(), "correctionIATDensity");
@@ -1769,7 +1773,8 @@ static void test_corrections_correctionsFuel_clip_limit(void) {
   TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.cranking );
   updateAccelFuelCorrection(currentStatus); //Run the AE calcs
   TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.acceleration);
-  TEST_ASSERT_EQUAL_MESSAGE(100, correctionFloodClear(), "correctionFloodClear");
+  updateFloodClearFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.floodClear );
   TEST_ASSERT_EQUAL_MESSAGE(100, correctionAFRClosedLoop(), "correctionAFRClosedLoop");
   TEST_ASSERT_EQUAL_MESSAGE(255, correctionBatVoltage(), "correctionBatVoltage");
   TEST_ASSERT_EQUAL_MESSAGE(255, correctionIATDensity(), "correctionIATDensity");

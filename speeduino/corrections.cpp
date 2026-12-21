@@ -491,12 +491,10 @@ static inline bool isFloodClearActive(const statuses &current, const config4 &pa
       && (current.TPS >= page4.floodClear);
 }
 
-/** Simple check to see whether we are cranking with the TPS above the flood clear threshold.
-@return 100 (not cranking and thus no need for flood-clear) or 0 (Engine cranking and TPS above @ref config4.floodClear limit).
-*/
-TESTABLE_INLINE_STATIC uint8_t correctionFloodClear(void)
+/** @brief Simple check to see whether we are cranking with the TPS above the flood clear threshold. */
+TESTABLE_INLINE_STATIC void updateFloodClearFuelCorrection(statuses &current)
 {
-  return isFloodClearActive(currentStatus, configPage4) ? 0U : NO_FUEL_CORRECTION;
+  current.fuelCorrections.floodClear = isFloodClearActive(current, configPage4) ? 0U : NO_FUEL_CORRECTION;
 }
 
 /** Battery Voltage correction.
@@ -783,7 +781,7 @@ uint16_t correctionsFuel(void)
   updateASEFuelCorrection(currentStatus);
   updateCrankingFuelCorrection(currentStatus);
   updateAccelFuelCorrection(currentStatus);
-  currentStatus.fuelCorrections.floodClear = correctionFloodClear();
+  updateFloodClearFuelCorrection(currentStatus);
   currentStatus.fuelCorrections.closedLoopAFR = correctionAFRClosedLoop();
   currentStatus.fuelCorrections.iat = correctionIATDensity();
   currentStatus.fuelCorrections.baro = correctionBaro();
