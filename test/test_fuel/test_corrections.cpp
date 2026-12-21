@@ -342,7 +342,7 @@ static void test_corrections_floodclear(void)
   RUN_TEST_P(test_corrections_floodclear_crank_above_threshold_active);
 }
 
-uint8_t correctionAFRClosedLoop(void);
+extern void updateAFRClosedLoopFuelCorrection(statuses &current);
 extern uint16_t AFRnextCycle;
 
 static void setup_valid_ego_cycle(void) {
@@ -392,78 +392,90 @@ static void test_corrections_closedloop_off_nosensor(void) {
   setup_ego_simple();
   currentStatus.O2 = currentStatus.afrTarget + 1U;
   configPage6.egoType = EGO_TYPE_OFF;
-  TEST_ASSERT_EQUAL(100U, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.closedLoopAFR);
 }
 
 static void test_corrections_closedloop_off_dfco(void) {
   setup_ego_simple();
   currentStatus.O2 = currentStatus.afrTarget + 1U;
   currentStatus.isDFCOActive =  true;
-  TEST_ASSERT_EQUAL(100U, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.closedLoopAFR);
 }
 
 static void test_corrections_closedloop_off_no_algorithm(void) {
   setup_ego_simple();
   currentStatus.O2 = currentStatus.afrTarget + 1U;
   configPage6.egoAlgorithm = EGO_ALGORITHM_NONE;
-  TEST_ASSERT_EQUAL(100U, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.closedLoopAFR);
 
   setup_ego_simple();
   currentStatus.O2 = currentStatus.afrTarget + 1U;
   configPage6.egoAlgorithm = EGO_ALGORITHM_INVALID1;
-  TEST_ASSERT_EQUAL(100U, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.closedLoopAFR);
 }
 
 static void test_corrections_closedloop_off_invalidconditions_coolant(void) {
   setup_ego_simple();
   currentStatus.O2 = currentStatus.afrTarget + 1U;
   currentStatus.coolant = temperatureRemoveOffset(configPage6.egoTemp) - 1; 
-  TEST_ASSERT_EQUAL(100U, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.closedLoopAFR);
 }
 
 static void test_corrections_closedloop_off_invalidconditions_rpm(void) {
   setup_ego_simple();
   currentStatus.O2 = currentStatus.afrTarget + 1U;
   currentStatus.setRpm( (configPage6.egoRPM*100U) - 1U);
-  TEST_ASSERT_EQUAL(100U, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.closedLoopAFR);
 }
 
 static void test_corrections_closedloop_off_invalidconditions_tps(void) {
   setup_ego_simple();
   currentStatus.O2 = currentStatus.afrTarget + 1U;
   currentStatus.TPS = configPage6.egoTPSMax + 1U;
-  TEST_ASSERT_EQUAL(100U, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.closedLoopAFR);
 }
 
 static void test_corrections_closedloop_off_invalidconditions_o2(void) {
   setup_ego_simple();
   currentStatus.O2 = configPage6.ego_min - 1U;
-  TEST_ASSERT_EQUAL(100U, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.closedLoopAFR);
 
   setup_ego_simple();
   currentStatus.O2 = configPage6.ego_max + 1U;
-  TEST_ASSERT_EQUAL(100U, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.closedLoopAFR);
 }
 
 static void test_corrections_closedloop_off_invalidconditions_map(void) {
   setup_ego_simple();
   currentStatus.O2 = currentStatus.afrTarget + 1U;
   currentStatus.MAP = (configPage9.egoMAPMin*2U) - 1U;
-  TEST_ASSERT_EQUAL(100U, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.closedLoopAFR);
 
   setup_ego_simple();
   currentStatus.O2 = currentStatus.afrTarget + 1U;
   currentStatus.MAP = (configPage9.egoMAPMax*2U) + 1U;
-  TEST_ASSERT_EQUAL(100U, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.closedLoopAFR);
 }
 
-//Test calling correctionAFRClosedLoop() before the required number of ignition cycles have taken place
+//Test calling updateAFRClosedLoopFuelCorrection() before the required number of ignition cycles have taken place
 static void test_corrections_closedloop_outsidecycle(void) {
   setup_ego_simple();
   currentStatus.O2 = currentStatus.afrTarget + 1U;
   currentStatus.fuelCorrections.closedLoopAFR = 123U;
   ignitionCount = AFRnextCycle - (configPage6.egoCount/2U); 
-  TEST_ASSERT_EQUAL(currentStatus.fuelCorrections.closedLoopAFR, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(123U, currentStatus.fuelCorrections.closedLoopAFR);
 }
 
 //Test what happens when AFRnextCycle has rolled over but ignitionCount has not. 
@@ -474,20 +486,23 @@ static void test_corrections_closedloop_cycle_countrollover(void) {
   currentStatus.fuelCorrections.closedLoopAFR = 101U;
   ignitionCount = UINT16_MAX - (configPage6.egoCount/2); 
   AFRnextCycle = ignitionCount + configPage6.egoCount; //This will overflow AFRnextCycle
-  TEST_ASSERT_EQUAL(currentStatus.fuelCorrections.closedLoopAFR, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(101U, currentStatus.fuelCorrections.closedLoopAFR);
 }
 
 static void test_corrections_closedloop_simple_nocorrection(void) {
   setup_ego_simple();
   currentStatus.fuelCorrections.closedLoopAFR = 101U;
   currentStatus.O2 = currentStatus.afrTarget;
-  TEST_ASSERT_EQUAL(currentStatus.fuelCorrections.closedLoopAFR, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(101, currentStatus.fuelCorrections.closedLoopAFR);
 }
 
 static void test_corrections_closedloop_simple_lean(void) {
   setup_ego_simple();
   currentStatus.O2 = currentStatus.afrTarget + 1U;
-  TEST_ASSERT_EQUAL(currentStatus.fuelCorrections.closedLoopAFR+1U, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(101U, currentStatus.fuelCorrections.closedLoopAFR);
 }
 
 static void test_corrections_closedloop_simple_lean_maxcorrection(void) {
@@ -498,20 +513,26 @@ static void test_corrections_closedloop_simple_lean_maxcorrection(void) {
   for (uint8_t index=0; index<configPage6.egoLimit; ++index) {
     setup_valid_ego_cycle();
     currentStatus.fuelCorrections.closedLoopAFR = 100U + index;
-    TEST_ASSERT_EQUAL(currentStatus.fuelCorrections.closedLoopAFR+1U, correctionAFRClosedLoop());
+    updateAFRClosedLoopFuelCorrection(currentStatus);
+    TEST_ASSERT_EQUAL(100 + index + 1, currentStatus.fuelCorrections.closedLoopAFR);
   }
   setup_valid_ego_cycle();
-  TEST_ASSERT_EQUAL(100U+configPage6.egoLimit, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U+configPage6.egoLimit, currentStatus.fuelCorrections.closedLoopAFR);
   setup_valid_ego_cycle();
-  TEST_ASSERT_EQUAL(100U+configPage6.egoLimit, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U+configPage6.egoLimit, currentStatus.fuelCorrections.closedLoopAFR);
   setup_valid_ego_cycle();
-  TEST_ASSERT_EQUAL(100U+configPage6.egoLimit, correctionAFRClosedLoop());  
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U+configPage6.egoLimit, currentStatus.fuelCorrections.closedLoopAFR);
 }
 
 static void test_corrections_closedloop_simple_rich(void) {
   setup_ego_simple();
   currentStatus.O2 = currentStatus.afrTarget - 1U;
-  TEST_ASSERT_EQUAL(currentStatus.fuelCorrections.closedLoopAFR-1U, correctionAFRClosedLoop());
+  auto old = currentStatus.fuelCorrections.closedLoopAFR;
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(old-1, currentStatus.fuelCorrections.closedLoopAFR);
 }
 
 static void test_rich_max_correction(void) {
@@ -521,17 +542,21 @@ static void test_rich_max_correction(void) {
   uint8_t counter = 0;
   while (correction>(100U-configPage6.egoLimit)) {
     setup_valid_ego_cycle();
-    currentStatus.fuelCorrections.closedLoopAFR = 100U - counter;
-    correction = correctionAFRClosedLoop();
+    // currentStatus.fuelCorrections.closedLoopAFR = 100U - counter;
+    updateAFRClosedLoopFuelCorrection(currentStatus);
+    correction = currentStatus.fuelCorrections.closedLoopAFR;
     TEST_ASSERT_LESS_THAN(100U, correction);
     ++counter;
   }
   setup_valid_ego_cycle();
-  TEST_ASSERT_EQUAL(100U-configPage6.egoLimit, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U-configPage6.egoLimit, currentStatus.fuelCorrections.closedLoopAFR);
   setup_valid_ego_cycle();
-  TEST_ASSERT_EQUAL(100U-configPage6.egoLimit, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U-configPage6.egoLimit, currentStatus.fuelCorrections.closedLoopAFR);
   setup_valid_ego_cycle();
-  TEST_ASSERT_EQUAL(100U-configPage6.egoLimit, correctionAFRClosedLoop());  
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U-configPage6.egoLimit, currentStatus.fuelCorrections.closedLoopAFR);
 }
 
 static void test_corrections_closedloop_simple_rich_maxcorrection(void) {
@@ -549,7 +574,7 @@ static void setup_ego_pid(void) {
   configPage6.egoKD = 10U;
 
   // Initial PID controller setup
-  correctionAFRClosedLoop();
+  updateAFRClosedLoopFuelCorrection(currentStatus);
   setup_valid_ego_cycle();
 }
 
@@ -557,14 +582,12 @@ static void setup_ego_pid(void) {
 static uint8_t run_pid(uint8_t cycles, uint8_t delayMillis) {
   for (uint8_t index=0; index<cycles-1U; ++index) {
     setup_valid_ego_cycle();
-    // Serial.print(currentStatus.O2); Serial.print(" ");
-    // Serial.print(currentStatus.afrTarget); Serial.print(" ");
-    // Serial.println(correctionAFRClosedLoop());
-    (void)correctionAFRClosedLoop();
+    updateAFRClosedLoopFuelCorrection(currentStatus);
     delay(delayMillis);
   }
   setup_valid_ego_cycle();
-  return correctionAFRClosedLoop();
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  return currentStatus.fuelCorrections.closedLoopAFR;
 }
 
 static void test_corrections_closedloop_pid_nocorrection(void) {
@@ -587,11 +610,14 @@ static void test_corrections_closedloop_pid_lean_maxcorrection(void) {
 
   TEST_ASSERT_EQUAL(100U+configPage6.egoLimit, run_pid(40, 10));
   setup_valid_ego_cycle();
-  TEST_ASSERT_EQUAL(100U+configPage6.egoLimit, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U+configPage6.egoLimit, currentStatus.fuelCorrections.closedLoopAFR);
   setup_valid_ego_cycle();
-  TEST_ASSERT_EQUAL(100U+configPage6.egoLimit, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U+configPage6.egoLimit, currentStatus.fuelCorrections.closedLoopAFR);
   setup_valid_ego_cycle();
-  TEST_ASSERT_EQUAL(100U+configPage6.egoLimit, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U+configPage6.egoLimit, currentStatus.fuelCorrections.closedLoopAFR);
 }
 
 
@@ -608,11 +634,14 @@ static void test_corrections_closedloop_pid_rich_maxcorrection(void) {
 
   TEST_ASSERT_EQUAL(100U-configPage6.egoLimit, run_pid(40, 10));
   setup_valid_ego_cycle();
-  TEST_ASSERT_EQUAL(100U-configPage6.egoLimit, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U-configPage6.egoLimit, currentStatus.fuelCorrections.closedLoopAFR);
   setup_valid_ego_cycle();
-  TEST_ASSERT_EQUAL(100U-configPage6.egoLimit, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U-configPage6.egoLimit, currentStatus.fuelCorrections.closedLoopAFR);
   setup_valid_ego_cycle();
-  TEST_ASSERT_EQUAL(100U-configPage6.egoLimit, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U-configPage6.egoLimit, currentStatus.fuelCorrections.closedLoopAFR);
 }
 
 static void test_corrections_closedloop(void)
@@ -1688,7 +1717,8 @@ static void test_corrections_correctionsFuel_ae_modes(void) {
   TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.cranking );
   updateFloodClearFuelCorrection(currentStatus);
   TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.floodClear );
-  TEST_ASSERT_EQUAL_MESSAGE(100, correctionAFRClosedLoop(), "correctionAFRClosedLoop");
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.closedLoopAFR);
   updateBatVoltageFuelCorrection(currentStatus);
   TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.battery );
   TEST_ASSERT_EQUAL_MESSAGE(100, correctionIATDensity(), "correctionIATDensity");
@@ -1777,7 +1807,8 @@ static void test_corrections_correctionsFuel_clip_limit(void) {
   TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.acceleration);
   updateFloodClearFuelCorrection(currentStatus);
   TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.floodClear );
-  TEST_ASSERT_EQUAL_MESSAGE(100, correctionAFRClosedLoop(), "correctionAFRClosedLoop");
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.closedLoopAFR);
   updateBatVoltageFuelCorrection(currentStatus);
   TEST_ASSERT_EQUAL(255U, currentStatus.fuelCorrections.battery );
   TEST_ASSERT_EQUAL_MESSAGE(255, correctionIATDensity(), "correctionIATDensity");

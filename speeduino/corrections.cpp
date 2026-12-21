@@ -748,28 +748,26 @@ This continues until either:
 PID (Best suited to wideband sensors):
 
 */
-TESTABLE_INLINE_STATIC uint8_t correctionAFRClosedLoop(void)
+TESTABLE_INLINE_STATIC void updateAFRClosedLoopFuelCorrection(statuses &current)
 {
-  uint8_t correction = NO_FUEL_CORRECTION;
-  
-  if (isAfrCorrectionEnabled(currentStatus, configPage6)) {
+  if (isAfrCorrectionEnabled(current, configPage6)) {
     if (nextAfrCycleHasStarted()) {
       setNextAfrCycle();
         
       //Check all other requirements for closed loop adjustments
-      if (isAfrClosedLoopOperational(currentStatus, configPage6, configPage9)) {
-        correction = computeAFRCorrection(currentStatus, configPage6);
+      if (isAfrClosedLoopOperational(current, configPage6, configPage9)) {
+        current.fuelCorrections.closedLoopAFR = computeAFRCorrection(current, configPage6);
       }
     } else {
       // Not within the upcoming cycle, so reuse current correction
-      correction = currentStatus.fuelCorrections.closedLoopAFR; 
     }
-  } //egoType
-
-  // Final check to ensure within authority range (This can be needed if the user has lowered the authority limit)
-  return clamp( correction, 
-                (uint8_t)(BASELINE_FUEL_CORRECTION - configPage6.egoLimit), 
-                (uint8_t)(BASELINE_FUEL_CORRECTION + configPage6.egoLimit));
+    // Final check to ensure within authority range (This can be needed if the user has lowered the authority limit)
+    current.fuelCorrections.closedLoopAFR = clamp(current.fuelCorrections.closedLoopAFR, 
+                                                  (uint8_t)(BASELINE_FUEL_CORRECTION - configPage6.egoLimit), 
+                                                  (uint8_t)(BASELINE_FUEL_CORRECTION + configPage6.egoLimit));
+  } else {//egoType
+  current.fuelCorrections.closedLoopAFR = NO_FUEL_CORRECTION;
+  }
 }
 
 /** Dispatch calculations for all fuel related corrections.
@@ -784,7 +782,7 @@ uint16_t correctionsFuel(void)
   updateCrankingFuelCorrection(currentStatus);
   updateAccelFuelCorrection(currentStatus);
   updateFloodClearFuelCorrection(currentStatus);
-  currentStatus.fuelCorrections.closedLoopAFR = correctionAFRClosedLoop();
+  updateAFRClosedLoopFuelCorrection(currentStatus);
   currentStatus.fuelCorrections.iat = correctionIATDensity();
   currentStatus.fuelCorrections.baro = correctionBaro();
   currentStatus.fuelCorrections.flex = correctionFlex();
