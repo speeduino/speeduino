@@ -695,7 +695,7 @@ static void test_corrections_flex_flex_on(void) {
   TEST_ASSERT_EQUAL(135U, currentStatus.fuelCorrections.flex );
 }
 
-uint8_t correctionFuelTemp(void);
+extern void updateFuelTempFuelCorrection(statuses &current);
 extern table2D_u8_u8_6 fuelTempTable;  ///< 6 bin flex fuel correction table for fuel adjustments (2D)
 
 static void setupFuelTempTable(void) {
@@ -710,14 +710,16 @@ static void test_corrections_fueltemp_off(void) {
   setupFuelTempTable();
   configPage2.flexEnabled = false;
   currentStatus.fuelTemp = temperatureRemoveOffset(65);
-  TEST_ASSERT_EQUAL(100U, correctionFuelTemp() );
+  updateFuelTempFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.fuelTemp );
 }
 
 static void test_corrections_fueltemp_on(void) {
   setupFuelTempTable();
   configPage2.flexEnabled = true;
   currentStatus.fuelTemp = temperatureRemoveOffset(65);
-  TEST_ASSERT_EQUAL(135U, correctionFuelTemp() );
+  updateFuelTempFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(135U, currentStatus.fuelCorrections.fuelTemp );
 }
 
 static void test_corrections_flex(void)
@@ -1727,7 +1729,8 @@ static void test_corrections_correctionsFuel_ae_modes(void) {
   TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.baro);
   updateFlexFuelCorrection(currentStatus);
   TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.flex );
-  TEST_ASSERT_EQUAL_MESSAGE(100, correctionFuelTemp(), "correctionFuelTemp");
+  updateFuelTempFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.fuelTemp );
   TEST_ASSERT_EQUAL_MESSAGE(100, correctionLaunch(), "correctionLaunch");
   // TEST_ASSERT_FALSE(isDFCOActive());
   TEST_ASSERT_EQUAL_MESSAGE(100, correctionDFCOfuel(), "correctionDFCOfuel");
@@ -1820,7 +1823,8 @@ static void test_corrections_correctionsFuel_clip_limit(void) {
   TEST_ASSERT_EQUAL(255, currentStatus.fuelCorrections.baro);
   updateFlexFuelCorrection(currentStatus);
   TEST_ASSERT_EQUAL(255U, currentStatus.fuelCorrections.flex );
-  TEST_ASSERT_EQUAL_MESSAGE(255, correctionFuelTemp(), "correctionFuelTemp");
+  updateFuelTempFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(255U, currentStatus.fuelCorrections.fuelTemp );
   TEST_ASSERT_EQUAL_MESSAGE(100, correctionLaunch(), "correctionLaunch");
   // TEST_ASSERT_FALSE(isDFCOActive());
   TEST_ASSERT_EQUAL_MESSAGE(100, correctionDFCOfuel(), "correctionDFCOfuel");
