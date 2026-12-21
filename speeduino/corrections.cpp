@@ -504,14 +504,12 @@ TESTABLE_INLINE_STATIC void updateFloodClearFuelCorrection(statuses &current)
 /** Battery Voltage correction.
 Uses a 2D enrichment table (WUETable) where the X axis is engine temp and the Y axis is the amount of extra fuel to add.
 */
-TESTABLE_INLINE_STATIC byte correctionBatVoltage(void)
+TESTABLE_INLINE_STATIC void updateBatVoltageFuelCorrection(statuses &current)
 {
   // No point in updating more often than the sensor is read
-  uint8_t correction = currentStatus.fuelCorrections.battery;
-  if( BIT_CHECK(currentStatus.LOOP_TIMER, BAT_READ_TIMER_BIT) ) { 
-    correction = table2D_getValue(&injectorVCorrectionTable, currentStatus.battery10);
+  if( BIT_CHECK(current.LOOP_TIMER, BAT_READ_TIMER_BIT) ) { 
+    current.fuelCorrections.battery = table2D_getValue(&injectorVCorrectionTable, current.battery10);
   }
-  return correction;
 }
 
 /** Simple temperature based corrections lookup based on the inlet air temperature (IAT).
@@ -794,7 +792,7 @@ uint16_t correctionsFuel(void)
   currentStatus.fuelCorrections.launch = correctionLaunch();
   currentStatus.fuelCorrections.dfco = correctionDFCOfuel();
   //Voltage correction is applied to the injector opening time
-  currentStatus.fuelCorrections.battery = correctionBatVoltage();
+  updateBatVoltageFuelCorrection(currentStatus);
 
   return currentStatus.fuelCorrections.calculatePWCorrection(configPage2, currentStatus);
 }
