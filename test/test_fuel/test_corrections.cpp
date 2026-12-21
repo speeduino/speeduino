@@ -697,7 +697,7 @@ static void test_corrections_flex(void)
   RUN_TEST_P(test_corrections_fueltemp_on);
 }
 
-uint8_t correctionBatVoltage(void);
+extern void updateBatVoltageFuelCorrection(statuses &current);
 extern table2D_u8_u8_6 injectorVCorrectionTable; ///< 6 bin injector voltage correction (2D)
 
 static void setup_battery_correction(void) {
@@ -717,7 +717,8 @@ static void test_corrections_bat_normal(void) {
   currentStatus.battery10 = 75;
   configPage2.injOpen = 10;
 
-  TEST_ASSERT_EQUAL(108U, correctionBatVoltage() );
+  updateBatVoltageFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(108U, currentStatus.fuelCorrections.battery );
 }
 
 static void test_corrections_bat(void)
@@ -1688,7 +1689,8 @@ static void test_corrections_correctionsFuel_ae_modes(void) {
   updateFloodClearFuelCorrection(currentStatus);
   TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.floodClear );
   TEST_ASSERT_EQUAL_MESSAGE(100, correctionAFRClosedLoop(), "correctionAFRClosedLoop");
-  TEST_ASSERT_EQUAL_MESSAGE(100, correctionBatVoltage(), "correctionBatVoltage");
+  updateBatVoltageFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.battery );
   TEST_ASSERT_EQUAL_MESSAGE(100, correctionIATDensity(), "correctionIATDensity");
   TEST_ASSERT_EQUAL_MESSAGE(100, correctionBaro(), "correctionBaro");
   TEST_ASSERT_EQUAL_MESSAGE(100, correctionFlex(), "correctionFlex");
@@ -1776,7 +1778,8 @@ static void test_corrections_correctionsFuel_clip_limit(void) {
   updateFloodClearFuelCorrection(currentStatus);
   TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.floodClear );
   TEST_ASSERT_EQUAL_MESSAGE(100, correctionAFRClosedLoop(), "correctionAFRClosedLoop");
-  TEST_ASSERT_EQUAL_MESSAGE(255, correctionBatVoltage(), "correctionBatVoltage");
+  updateBatVoltageFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(255U, currentStatus.fuelCorrections.battery );
   TEST_ASSERT_EQUAL_MESSAGE(255, correctionIATDensity(), "correctionIATDensity");
   TEST_ASSERT_EQUAL_MESSAGE(255, correctionBaro(), "correctionBaro");
   TEST_ASSERT_EQUAL_MESSAGE(255, correctionFlex(), "correctionFlex");
