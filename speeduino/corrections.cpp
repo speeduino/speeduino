@@ -511,13 +511,12 @@ TESTABLE_INLINE_STATIC void updateBatVoltageFuelCorrection(statuses &current)
 /** Simple temperature based corrections lookup based on the inlet air temperature (IAT).
 This corrects for changes in air density from movement of the temperature.
 */
-TESTABLE_INLINE_STATIC uint8_t correctionIATDensity(void)
+TESTABLE_INLINE_STATIC void updateIATFuelCorrection(statuses &current)
 {
   // Performance: only update as fast as the sensor is read
-  if( BIT_CHECK(currentStatus.LOOP_TIMER, IAT_READ_TIMER_BIT) ) { 
-    return table2D_getValue(&IATDensityCorrectionTable, temperatureAddOffset(currentStatus.IAT)); //currentStatus.IAT is the actual temperature, values in IATDensityCorrectionTable.axisX are temp+offset
+  if( BIT_CHECK(current.LOOP_TIMER, IAT_READ_TIMER_BIT) ) { 
+    current.fuelCorrections.iat = table2D_getValue(&IATDensityCorrectionTable, temperatureAddOffset(current.IAT)); //current.IAT is the actual temperature, values in IATDensityCorrectionTable.axisX are temp+offset
   }
-  return currentStatus.fuelCorrections.iat;
 }
 
 // ============================= Baro pressure correction =============================
@@ -779,7 +778,7 @@ uint16_t correctionsFuel(void)
   updateAccelFuelCorrection(currentStatus);
   updateFloodClearFuelCorrection(currentStatus);
   updateAFRClosedLoopFuelCorrection(currentStatus);
-  currentStatus.fuelCorrections.iat = correctionIATDensity();
+  updateIATFuelCorrection(currentStatus);
   currentStatus.fuelCorrections.baro = correctionBaro();
   currentStatus.fuelCorrections.flex = correctionFlex();
   currentStatus.fuelCorrections.fuelTemp = correctionFuelTemp();

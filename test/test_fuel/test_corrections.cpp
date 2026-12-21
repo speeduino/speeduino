@@ -1624,7 +1624,7 @@ static void test_corrections_afrtarget(void) {
   RUN_TEST_P(test_corrections_afrtarget_ego);
 }
 
-extern byte correctionIATDensity(void);
+extern void updateIATFuelCorrection(statuses &current);
 
 #if !defined(_countof)
 #define _countof(x) (sizeof(x) / sizeof (x[0]))
@@ -1721,7 +1721,8 @@ static void test_corrections_correctionsFuel_ae_modes(void) {
   TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.closedLoopAFR);
   updateBatVoltageFuelCorrection(currentStatus);
   TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.battery );
-  TEST_ASSERT_EQUAL_MESSAGE(100, correctionIATDensity(), "correctionIATDensity");
+  updateIATFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.iat);
   TEST_ASSERT_EQUAL_MESSAGE(100, correctionBaro(), "correctionBaro");
   TEST_ASSERT_EQUAL_MESSAGE(100, correctionFlex(), "correctionFlex");
   TEST_ASSERT_EQUAL_MESSAGE(100, correctionFuelTemp(), "correctionFuelTemp");
@@ -1811,7 +1812,8 @@ static void test_corrections_correctionsFuel_clip_limit(void) {
   TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.closedLoopAFR);
   updateBatVoltageFuelCorrection(currentStatus);
   TEST_ASSERT_EQUAL(255U, currentStatus.fuelCorrections.battery );
-  TEST_ASSERT_EQUAL_MESSAGE(255, correctionIATDensity(), "correctionIATDensity");
+  updateIATFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(255U, currentStatus.fuelCorrections.iat);
   TEST_ASSERT_EQUAL_MESSAGE(255, correctionBaro(), "correctionBaro");
   TEST_ASSERT_EQUAL_MESSAGE(255, correctionFlex(), "correctionFlex");
   TEST_ASSERT_EQUAL_MESSAGE(255, correctionFuelTemp(), "correctionFuelTemp");
