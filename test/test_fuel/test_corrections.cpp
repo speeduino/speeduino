@@ -1760,14 +1760,14 @@ static void test_corrections_correctionsFuel_ae_modes(void) {
   currentStatus.TPS = 50; //25% actual value
 
   reset_AE();
-  correctionsFuel(currentStatus);
+  updateFuelCorrections(currentStatus);
   TEST_ASSERT_EQUAL(232U, currentStatus.fuelCorrections.calculatePWCorrection(configPage2, currentStatus));
 
   configPage2.aeApplyMode = AE_MODE_ADDER;
   currentStatus.TPSlast = 0;
   currentStatus.TPS = 50;
   reset_AE();
-  correctionsFuel(currentStatus);
+  updateFuelCorrections(currentStatus);
   TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.calculatePWCorrection(configPage2, currentStatus));
 
   // Deceeleration
@@ -1775,7 +1775,7 @@ static void test_corrections_correctionsFuel_ae_modes(void) {
   currentStatus.TPSlast = 50;
   currentStatus.TPS = 45; 
   reset_AE();
-  correctionsFuel(currentStatus);
+  updateFuelCorrections(currentStatus);
   TEST_ASSERT_EQUAL(configPage2.decelAmount, currentStatus.fuelCorrections.calculatePWCorrection(configPage2, currentStatus));
   TEST_ASSERT_LESS_THAN(0U, currentStatus.tpsDOT); 
 
@@ -1783,7 +1783,7 @@ static void test_corrections_correctionsFuel_ae_modes(void) {
   currentStatus.TPSlast = 50;
   currentStatus.TPS = 45;
   reset_AE();
-  correctionsFuel(currentStatus);
+  updateFuelCorrections(currentStatus);
   TEST_ASSERT_EQUAL(configPage2.decelAmount, currentStatus.fuelCorrections.calculatePWCorrection(configPage2, currentStatus));
   TEST_ASSERT_LESS_THAN(0U, currentStatus.tpsDOT); 
 }
@@ -1854,7 +1854,7 @@ static void test_corrections_correctionsFuel_clip_limit(void) {
   updateDFCFuelCorrection(currentStatus);
   TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.dfco);
 
-  correctionsFuel(currentStatus);
+  updateFuelCorrections(currentStatus);
   TEST_ASSERT_EQUAL(1500U, currentStatus.fuelCorrections.calculatePWCorrection(configPage2, currentStatus));
 }
 
