@@ -1,13 +1,21 @@
 /*
 All functions in the gamma file return
-
 */
 #ifndef CORRECTIONS_H
 #define CORRECTIONS_H
 
+/// @cond
+// Forward declarations
+struct config2;
+struct config4;
+struct statuses; 
+struct table3d16RpmLoad;
+/// @endcond
+
 void initialiseCorrections(void);
 void resetCorrections(void);
-uint16_t correctionsFuel(void);
+
+void updateFuelCorrections(statuses &current);
 uint8_t calculateAfrTarget(table3d16RpmLoad &afrLookUpTable, const statuses &current, const config2 &page2, const config6 &page6);
 
 int8_t correctionsIgn(int8_t advance);

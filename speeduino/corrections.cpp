@@ -18,7 +18,7 @@ These factors include:
 Most correction functions return value 100 (like 100% == 1) for no need for correction.
 
 There are 2 top level functions that call more detailed corrections for Fuel and Ignition respectively:
-- @ref correctionsFuel() - All fuel related corrections
+- @ref updateFuelCorrections() - All fuel related corrections
 - @ref correctionsIgn() - All ignition related corrections
 */
 //************************************************************************************************************
@@ -26,7 +26,6 @@ There are 2 top level functions that call more detailed corrections for Fuel and
 #include "globals.h"
 #include "corrections.h"
 #include "elapsed_time.h"
-#include "timers.h"
 #include "maths.h"
 #include "sensors.h"
 #include "unit_testing.h"
@@ -36,6 +35,8 @@ There are 2 top level functions that call more detailed corrections for Fuel and
 #include "fuel_calcs.h"
 #include "unit_testing.h"
 #include "src/controllers/nitrous/nitrousController.h"
+#include "statuses.h"
+#include "config_pages.h"
 
 /** Instance of the PID object in case that algorithm is used (Always instantiated).
 * Needs to be global as it maintains state outside of each function call.
@@ -43,12 +44,16 @@ There are 2 top level functions that call more detailed corrections for Fuel and
 */
 TESTABLE_STATIC PID egoPID;
 
-static uint16_t aeActivatedReading; //The mapDOT/tpsDOT value seen when the MAE/TAE was activated. 
-
-TESTABLE_STATIC uint16_t AFRnextCycle;
-TESTABLE_STATIC uint32_t knockStartTime;
-TESTABLE_STATIC uint8_t knockLastRecoveryStep;
-static uint8_t dfcoTaper;
+static uint16_t aeActivatedReading = 0; //The mapDOT/tpsDOT value seen when the MAE/TAE was activated. 
+static uint8_t crankingEnrichTaper = 0U;
+static uint8_t aseTaper = 0U;
+TESTABLE_STATIC uint16_t AFRnextCycle = 0;
+TESTABLE_STATIC uint32_t knockStartTime = 0;
+TESTABLE_STATIC uint8_t knockLastRecoveryStep = 0;
+static uint8_t dfcoTaper = 0;
+static uint8_t prevBatVoltage = 0;
+static uint8_t previousIAT = 0;
+static uint8_t previousBaro = 0;
 
 TESTABLE_CONSTEXPR table2D_u8_u8_4 taeTable(&configPage4.taeBins, &configPage4.taeValues);
 TESTABLE_CONSTEXPR table2D_u8_u8_4 maeTable(&configPage4.maeBins, &configPage4.maeRates);
@@ -68,8 +73,6 @@ TESTABLE_CONSTEXPR table2D_u8_u8_6 flexAdvTable(&configPage10.flexAdvBins, &conf
 TESTABLE_CONSTEXPR table2D_u8_u8_6 fuelTempTable(&configPage10.fuelTempBins, &configPage10.fuelTempValues);
 TESTABLE_CONSTEXPR table2D_u8_u8_6 wmiAdvTable(&configPage10.wmiAdvBins, &configPage10.wmiAdvAdj);
 
-// Constant that represents "no fuel correction"
-static constexpr uint8_t NO_FUEL_CORRECTION = ONE_HUNDRED_PCT;
 // Constant that represents the baseline fuel correction to be modified
 // (yes, it's the same as NO_FUEL_CORRECTION, but captures a slightly different concept)
 static constexpr uint8_t BASELINE_FUEL_CORRECTION = ONE_HUNDRED_PCT;
@@ -89,12 +92,7 @@ void resetCorrections(void)
 
   currentStatus.flexIgnCorrection = 0;
   //Default value of no adjustment must be set to avoid randomness on first correction cycle after startup
-  currentStatus.egoCorrection = NO_FUEL_CORRECTION; 
-  currentStatus.ASEValue = NO_FUEL_CORRECTION;
-  currentStatus.wueCorrection = NO_FUEL_CORRECTION;
-  currentStatus.iatCorrection = NO_FUEL_CORRECTION;
-  currentStatus.baroCorrection = NO_FUEL_CORRECTION;
-  currentStatus.batCorrection = NO_FUEL_CORRECTION;
+  currentStatus.fuelCorrections = fuel_corrections_t();
   AFRnextCycle = 0;
   currentStatus.knockRetardActive = false;
   currentStatus.knockPulseDetected = false;
@@ -116,26 +114,21 @@ void initialiseCorrections(void)
 /** Warm Up Enrichment (WUE) corrections.
 Uses a 2D enrichment table (WUETable) where the X axis is engine temp and the Y axis is the amount of extra fuel to add
 */
-TESTABLE_INLINE_STATIC uint8_t correctionWUE(void)
+TESTABLE_INLINE_STATIC void updateWUEFuelCorrection(statuses &current)
 {
-  uint8_t WUEValue = currentStatus.wueCorrection;
-
   // Only update as fast as the sensor is read
-  if( BIT_CHECK(currentStatus.LOOP_TIMER, CLT_READ_TIMER_BIT) ) { 
-    if (currentStatus.coolant >= temperatureRemoveOffset(WUETable.axis[WUETable.size()-1U]))
+  if( BIT_CHECK(current.LOOP_TIMER, CLT_READ_TIMER_BIT) ) { 
+    current.wueIsActive = current.coolant < temperatureRemoveOffset(WUETable.axis[WUETable.size()-1U]);
+    if (current.wueIsActive)
     {
-      //This prevents us doing the 2D lookup if we're already up to temp
-      currentStatus.wueIsActive = false;
-      WUEValue = WUETable.values[WUETable.size()-1U];
+      current.fuelCorrections.wue = table2D_getValue(&WUETable, temperatureAddOffset(current.coolant));
     }
     else
     {
-      currentStatus.wueIsActive = true;
-      WUEValue = table2D_getValue(&WUETable, temperatureAddOffset(currentStatus.coolant));
+      //This prevents us doing the 2D lookup if we're already up to temp
+      current.fuelCorrections.wue = WUETable.values[WUETable.size()-1U];
     }
   }
-
-  return WUEValue;
 }
 
 // ============================= Cranking Enrichment =============================
@@ -144,46 +137,42 @@ TESTABLE_INLINE_STATIC uint8_t correctionWUE(void)
 Additional fuel % to be added when the engine is cranking
 */
 
-static inline uint16_t lookUpCrankingEnrichmentPct(void) {
+static inline uint16_t lookUpCrankingEnrichmentPct(const statuses &current) {
   return CRANKING_ENRICHMENT.toUser( 
-                        table2D_getValue(&crankingEnrichTable, temperatureAddOffset(currentStatus.coolant)));
+                        table2D_getValue(&crankingEnrichTable, temperatureAddOffset(current.coolant)));
 }
 
 //Taper start value needs to account for ASE that is now running, so total correction does not increase when taper begins
-static inline uint16_t computeCrankingTaperStartPct(uint16_t crankingPercent) {
+static inline uint16_t computeCrankingTaperStartPct(const statuses &current, uint16_t crankingPercent) {
   // Avoid 32-bit division if possible
-  if (currentStatus.aseIsActive && currentStatus.ASEValue!=NO_FUEL_CORRECTION) {
-    return fast_div32_16((uint32_t)crankingPercent * BASELINE_FUEL_CORRECTION, currentStatus.ASEValue);
+  if (current.aseIsActive && current.fuelCorrections.ase!=NO_FUEL_CORRECTION) {
+    return fast_div32_16((uint32_t)crankingPercent * BASELINE_FUEL_CORRECTION, current.fuelCorrections.ase);
   }
 
   return crankingPercent;
 }
 
-TESTABLE_INLINE_STATIC uint16_t correctionCranking(void)
+TESTABLE_INLINE_STATIC void updateCrankingFuelCorrection(statuses &current)
 {
-  static uint8_t crankingEnrichTaper = 0U;
-
-  uint16_t crankingPercent = NO_FUEL_CORRECTION;
-
   //Check if we are actually cranking
-  if ( currentStatus.rotationStatus==EngineRotationStatus::Cranking )
+  if ( current.rotationStatus==EngineRotationStatus::Cranking )
   {
-    crankingPercent = lookUpCrankingEnrichmentPct();
+    current.fuelCorrections.cranking = lookUpCrankingEnrichmentPct(current);
     crankingEnrichTaper = 0U;
   }
   //If we're not cranking, check if if cranking enrichment tapering to ASE should be done
   else if ( crankingEnrichTaper < configPage10.crankingEnrichTaper )
   {
-    crankingPercent = (uint16_t) map( crankingEnrichTaper, 
+    current.fuelCorrections.cranking = (uint16_t) map( crankingEnrichTaper, 
                                       0U, configPage10.crankingEnrichTaper, 
-                                      computeCrankingTaperStartPct(lookUpCrankingEnrichmentPct()), NO_FUEL_CORRECTION); //Taper from start value to 100%
-    if( BIT_CHECK(currentStatus.LOOP_TIMER, BIT_TIMER_10HZ) ) { ++crankingEnrichTaper; }
+                                      computeCrankingTaperStartPct(current, lookUpCrankingEnrichmentPct(current)), NO_FUEL_CORRECTION); //Taper from start value to 100%
+    if( BIT_CHECK(current.LOOP_TIMER, BIT_TIMER_10HZ) ) { ++crankingEnrichTaper; }
   } else {
     // Not cranking and taper not in effect, so no cranking enrichment needed.
-    // just need to keep MISRA checker happy.
+    current.fuelCorrections.cranking = NO_FUEL_CORRECTION;
   }
 
-  return (std::max)((uint16_t)NO_FUEL_CORRECTION, (uint16_t)crankingPercent);
+  current.fuelCorrections.cranking = std::max((uint16_t)NO_FUEL_CORRECTION, (uint16_t)current.fuelCorrections.cranking);
 }
 
 // ============================= After Start Enrichment =============================
@@ -191,26 +180,21 @@ TESTABLE_INLINE_STATIC uint16_t correctionCranking(void)
 /** After Start Enrichment calculation.
  * This is a short period (Usually <20 seconds) immediately after the engine first fires (But not when cranking)
  * where an additional amount of fuel is added (Over and above the WUE amount).
- * 
- * @return uint8_t The After Start Enrichment modifier as a %. 100% = No modification. 
  */   
-TESTABLE_INLINE_STATIC uint8_t correctionASE(void)
+TESTABLE_INLINE_STATIC void updateASEFuelCorrection(statuses &current)
 {
   // We use aseTaper both to track taper AND as a flag value
   // to tell when ASE is complete and avoid unnecessary table lookups.
   constexpr uint8_t ASE_COMPLETE = UINT8_MAX;
-  static uint8_t aseTaper = 0U;
 
-  uint8_t ASEValue = NO_FUEL_CORRECTION;
-
-  if (currentStatus.rotationStatus==EngineRotationStatus::Cranking) {
+  if (current.rotationStatus==EngineRotationStatus::Cranking) {
     // Engine is cranking - mark ASE as inactive and ready to run 
-    currentStatus.aseIsActive = false;
+    current.aseIsActive = false;
     aseTaper = 0U; 
-    ASEValue = NO_FUEL_CORRECTION;
+    current.fuelCorrections.ase = NO_FUEL_CORRECTION;
   } else if (aseTaper!=ASE_COMPLETE) {
     // ASE hasn't started or isn't complete.
-    if ( BIT_CHECK(currentStatus.LOOP_TIMER, BIT_TIMER_10HZ))
+    if ( BIT_CHECK(current.LOOP_TIMER, BIT_TIMER_10HZ))
     {
       // We only update ASE every 100ms for performance reasons - coolant
       // doesn't change temperature that quickly. 
@@ -218,61 +202,59 @@ TESTABLE_INLINE_STATIC uint8_t correctionASE(void)
       // We must use 100ms (rather than CLT_READ_TIMER_BIT) since aseTaper counts tenths of a second.
       
       if (aseTaper==0U // Avoid table lookup if taper is being applied
-       && (currentStatus.runSecs < table2D_getValue(&ASECountTable, temperatureAddOffset(currentStatus.coolant))))
+       && (current.runSecs < table2D_getValue(&ASECountTable, temperatureAddOffset(current.coolant))))
       {
-        currentStatus.aseIsActive = true;
-        ASEValue = BASELINE_FUEL_CORRECTION + table2D_getValue(&ASETable, temperatureAddOffset(currentStatus.coolant));
+        current.aseIsActive = true;
+        current.fuelCorrections.ase = BASELINE_FUEL_CORRECTION + table2D_getValue(&ASETable, temperatureAddOffset(current.coolant));
       } else if ( aseTaper < configPage2.aseTaperTime ) { //Check if we've reached the end of the taper time
-        currentStatus.aseIsActive = true;
-        ASEValue = BASELINE_FUEL_CORRECTION + (uint8_t)map(aseTaper, 
+        current.aseIsActive = true;
+        current.fuelCorrections.ase = BASELINE_FUEL_CORRECTION + (uint8_t)map(aseTaper, 
                                         0U, configPage2.aseTaperTime, 
-                                        table2D_getValue(&ASETable, temperatureAddOffset(currentStatus.coolant)), 0);
+                                        table2D_getValue(&ASETable, temperatureAddOffset(current.coolant)), 0);
         aseTaper = aseTaper + 1U;
       } else {
         // ASE has finished
-        currentStatus.aseIsActive = false;
+        current.aseIsActive = false;
         aseTaper = ASE_COMPLETE; // Flag ASE as complete
-        ASEValue = NO_FUEL_CORRECTION;
+        current.fuelCorrections.ase = NO_FUEL_CORRECTION;
       }
     } else {
       // ASE is in effect, but we're not due to update, so reuse previous value.
-      ASEValue = currentStatus.ASEValue;
     }    
   } else {
-    // ASE is finished, nothing to do but keep MISRA checker happy 
+    // ASE is finished
+    current.fuelCorrections.ase = NO_FUEL_CORRECTION;
   }
-
-  return ASEValue;
 }
 
 // ============================= Acceleration Enrichment =============================
 
-static inline void accelEnrichmentOff(void) {
-  currentStatus.isAcceleratingTPS = false;
-  currentStatus.isDeceleratingTPS = false;
-  currentStatus.AEamount = 0;
+static inline void accelEnrichmentOff(statuses &current) {
+  current.isAcceleratingTPS = false;
+  current.isDeceleratingTPS = false;
+  current.fuelCorrections.acceleration = NO_FUEL_CORRECTION;
 }
 
-static inline bool isAccelEnrichmentOn(void) {
-  return (currentStatus.isAcceleratingTPS) || (currentStatus.isDeceleratingTPS);
+static inline bool isAccelEnrichmentOn(const statuses &current) {
+  return (current.isAcceleratingTPS) || (current.isDeceleratingTPS);
 }
 
-static inline uint8_t applyAeRpmTaper(uint8_t accelCorrection) {
+static inline uint8_t applyAeRpmTaper(const statuses &current, uint8_t accelCorrection) {
   //Apply the RPM taper to the above
   //The RPM settings are stored divided by 100:
   if ((configPage2.aeTaperMax>configPage2.aeTaperMin) && (accelCorrection>0U)) {
     const uint16_t taperMinRpm = RPM_COARSE.toUser( configPage2.aeTaperMin);
     // If RPM is lower than the taper range, no correction 
-    if (currentStatus.RPM > taperMinRpm)
+    if (current.RPM > taperMinRpm)
     {
       const uint16_t taperMaxRpm = RPM_COARSE.toUser( configPage2.aeTaperMax);
-      if(currentStatus.RPM > taperMaxRpm) { 
+      if(current.RPM > taperMaxRpm) { 
         // RPM is above taper range, so accel enrich is turned off
         accelCorrection = 0U;
       } else {
         // RPM is within the taper range, compute the *reverse* percentage
         // of it's position within the RPM taper range
-        const auto taperPercent = (uint8_t)map(currentStatus.RPM,
+        const auto taperPercent = (uint8_t)map(current.RPM,
                                                   taperMinRpm, taperMaxRpm,
                                                   ONE_HUNDRED_PCT, 0U); 
         accelCorrection = (uint8_t)percentageApprox(taperPercent, accelCorrection); //Calculate the above percentage of the calculated accel amount. 
@@ -283,15 +265,15 @@ static inline uint8_t applyAeRpmTaper(uint8_t accelCorrection) {
   return accelCorrection;
 }
 
-static inline uint16_t applyAeCoolantTaper(uint16_t accelCorrection) {
+static inline uint16_t applyAeCoolantTaper(const statuses &current, uint16_t accelCorrection) {
   //Apply AE cold coolant modifier, if CLT is less than taper end temperature
   if ( (accelCorrection!=0U)
     && (configPage2.aeColdPct!=NO_FUEL_CORRECTION)
     && (configPage2.aeColdTaperMax>configPage2.aeColdTaperMin)
-    && (currentStatus.coolant < temperatureRemoveOffset(configPage2.aeColdTaperMax) ))
+    && (current.coolant < temperatureRemoveOffset(configPage2.aeColdTaperMax) ))
   {
     //If CLT is less than taper min temp, apply full modifier on top of accelCorrection
-    if ( currentStatus.coolant <= temperatureRemoveOffset(configPage2.aeColdTaperMin) )
+    if ( current.coolant <= temperatureRemoveOffset(configPage2.aeColdTaperMin) )
     {
       accelCorrection =  (uint16_t)percentageApprox(configPage2.aeColdPct, accelCorrection);
     }
@@ -300,7 +282,7 @@ static inline uint16_t applyAeCoolantTaper(uint16_t accelCorrection) {
     {
       // Tune uses 100% as no adjustment, range 100% to 255%. So subtract 100 to get the adjustment, 
       // scale the adjustment over the coolant RPM range & reapply the 100 offset 
-      const uint8_t coldPct = BASELINE_FUEL_CORRECTION + map( temperatureAddOffset(currentStatus.coolant),
+      const uint8_t coldPct = BASELINE_FUEL_CORRECTION + map( temperatureAddOffset(current.coolant),
                                                               configPage2.aeColdTaperMin, configPage2.aeColdTaperMax,
                                                               configPage2.aeColdPct-ONE_HUNDRED_PCT, 0U);       
       accelCorrection = (uint16_t)percentageApprox(coldPct, accelCorrection);
@@ -310,90 +292,88 @@ static inline uint16_t applyAeCoolantTaper(uint16_t accelCorrection) {
   return accelCorrection;
 }
 
-static inline uint16_t calcAccelEnrichment(const uint8_t accelCorrection) {
-  currentStatus.isAcceleratingTPS = true;
-  return BASELINE_FUEL_CORRECTION + applyAeCoolantTaper(applyAeRpmTaper(accelCorrection));
+static inline uint16_t calcAccelEnrichment(statuses &current, const uint8_t accelCorrection) {
+  current.isAcceleratingTPS = true;
+  return BASELINE_FUEL_CORRECTION + applyAeCoolantTaper(current, applyAeRpmTaper(current, accelCorrection));
 }
 
-static inline uint16_t calcDeccelEnrichment(void) {
-  currentStatus.isDeceleratingTPS = true;
+static inline uint16_t calcDeccelEnrichment(statuses &current) {
+  current.isDeceleratingTPS = true;
   return configPage2.decelAmount; //In decel, use the decel fuel amount as accelCorrection
 }
 
-static inline bool aeTimeoutExpired(void) {
+static inline bool aeTimeoutExpired(const statuses &current) {
   // aeTime is stored as mS / 10, so multiply it by 10000 to get it in uS
-  return hasIntervalElapsed(micros(), currentStatus.AEStartTime, TIME_TENTH_MILLIS.toUser(configPage2.aeTime));
+  return hasIntervalElapsed(micros(), current.AEStartTime, TIME_TENTH_MILLIS.toUser(configPage2.aeTime));
 }
 
 //Record when the enrichment started: it will be turned off once aeTime has elapsed.
-static inline void updateAeTimeout(void) {
-  currentStatus.AEStartTime = micros();
+static inline void updateAeTimeout(statuses &current) {
+  current.AEStartTime = micros();
 }
 
-using aeTimeoutExpiredCallback_t = void (*)(void);
-using shouldResetCurrentAeCallback_t = bool (*)(void);
-using shouldStartAeCallback_t = bool (*)(void);
-using computAeCallback_t = uint16_t (*)(void);
+using aeTimeoutExpiredCallback_t = void (*)(statuses&);
+using shouldResetCurrentAeCallback_t = bool (*)(const statuses&);
+using shouldStartAeCallback_t = bool (*)(const statuses&);
+using computAeCallback_t = uint16_t (*)(statuses&);
 
 // Implements the skeleton of the AE algorithm. Callers fill in specific steps via callbacks
 // (Template Method design pattern in C!)
-static inline uint16_t correctionAccel( const aeTimeoutExpiredCallback_t onTimeoutExpired, 
-                                        const shouldResetCurrentAeCallback_t shouldResetCurrentAe, 
-                                        const shouldStartAeCallback_t shouldStartAe, 
-                                        const computAeCallback_t computeAe) {
-  uint16_t accelCorrection = NO_FUEL_CORRECTION;
+static inline void updateAccelFuelCorrection( statuses &current,
+                                    const aeTimeoutExpiredCallback_t onTimeoutExpired, 
+                                    const shouldResetCurrentAeCallback_t shouldResetCurrentAe, 
+                                    const shouldStartAeCallback_t shouldStartAe, 
+                                    const computAeCallback_t computeAe) {
+  current.fuelCorrections.acceleration = NO_FUEL_CORRECTION;
 
   //First, check whether the accel. enrichment is already running
-  if (isAccelEnrichmentOn()) {
+  if (isAccelEnrichmentOn(current)) {
     //If it is currently running, check whether it should still be running or whether it's reached it's end time
-    if (aeTimeoutExpired()) {
-      accelEnrichmentOff();
+    if (aeTimeoutExpired(current)) {
+      accelEnrichmentOff(current);
       // Timed out, reset
-      onTimeoutExpired();
+      onTimeoutExpired(current);
     //Need to check whether the accel amount has increased from when AE was turned on
     //If the accel amount HAS increased, we clear the current enrich phase and a new one will be started below
-     } else if(shouldResetCurrentAe()) {
-        accelEnrichmentOff();
+     } else if(shouldResetCurrentAe(current)) {
+        accelEnrichmentOff(current);
     } else {
       //Enrichment still needs to keep running. 
-      //Simply return the current amount
-      accelCorrection = currentStatus.AEamount;
+      //Simply reuse the current amount
     }
   }
 
   //Need to check this again as it may have been changed in the above section (Both ACC and DCC are off if this has changed)
-  if ((!isAccelEnrichmentOn()) && (shouldStartAe())) {
-    updateAeTimeout();
-    accelCorrection = computeAe();
+  if ((!isAccelEnrichmentOn(current)) && (shouldStartAe(current))) {
+    updateAeTimeout(current);
+    current.fuelCorrections.acceleration = computeAe(current);
   } 
-
-  return accelCorrection;
 }
 
-static inline void mapOnTimeoutExpired(void) { 
-  currentStatus.mapDOT = 0; 
+static inline void mapOnTimeoutExpired(statuses &current) { 
+  current.mapDOT = 0; 
 }
 
-static inline bool mapShouldResetAe(void) {
-  return (uint16_t)abs(currentStatus.mapDOT) > aeActivatedReading; 
+static inline bool mapShouldResetAe(const statuses &current) {
+  return (uint16_t)abs(current.mapDOT) > aeActivatedReading; 
 }
 
-static inline bool mapShouldStartAe(void) { 
-  return (uint16_t)abs(currentStatus.mapDOT) > configPage2.maeThresh; 
+static inline bool mapShouldStartAe(const statuses &current) { 
+  return (uint16_t)abs(current.mapDOT) > configPage2.maeThresh; 
 };
 
-static inline uint16_t mapComputeAe(void) {
-  uint16_t aeEnrichment = 0U;
+static inline uint16_t mapComputeAe(statuses &current) {
+  uint16_t aeEnrichment = NO_FUEL_CORRECTION;
 
-  if (currentStatus.mapDOT < 0) {
-    aeEnrichment = calcDeccelEnrichment();
-  } else if (currentStatus.mapDOT > 0) {
-    aeEnrichment = calcAccelEnrichment(table2D_getValue(&maeTable, MAP_DOT.toRaw(currentStatus.mapDOT)));
+  if (current.mapDOT < 0) {
+    aeEnrichment = calcDeccelEnrichment(current);
+  } else if (current.mapDOT > 0) {
+    aeEnrichment = calcAccelEnrichment(current, table2D_getValue(&maeTable, MAP_DOT.toRaw(current.mapDOT)));
   } else {
     // Steady state - nothing to do.
   }
   
-  aeActivatedReading = (uint16_t)abs(currentStatus.mapDOT);
+  aeActivatedReading = (uint16_t)abs(current.mapDOT);
   
   return aeEnrichment;
 }
@@ -422,50 +402,46 @@ static inline int16_t computeMapDot(void) {
   return mapDOT;
 }
 
-static inline uint16_t correctionAccelModeMap(void) {
-  uint16_t aeCorrection = currentStatus.AEamount;
-
+static inline void updateAccelModeMap(statuses &current) {
   // No point in updating faster than the MAP sensor is read
-  if (BIT_CHECK(currentStatus.LOOP_TIMER, MAP_READ_TIMER_BIT)) {
-    currentStatus.mapDOT = computeMapDot();
+  if (BIT_CHECK(current.LOOP_TIMER, MAP_READ_TIMER_BIT)) {
+    current.mapDOT = computeMapDot();
 
-    aeCorrection = correctionAccel(mapOnTimeoutExpired, mapShouldResetAe, mapShouldStartAe, mapComputeAe);
+    updateAccelFuelCorrection(current, mapOnTimeoutExpired, mapShouldResetAe, mapShouldStartAe, mapComputeAe);
   }
-
-  return aeCorrection;
 }
 
-static inline void tpsOnTimeoutExpired(void) { 
-  currentStatus.tpsDOT = 0; 
+static inline void tpsOnTimeoutExpired(statuses &current) { 
+  current.tpsDOT = 0; 
 }
 
-static inline bool tpsShouldResetAe(void) { 
-  return (uint16_t)abs(currentStatus.tpsDOT) > aeActivatedReading; 
+static inline bool tpsShouldResetAe(const statuses &current) { 
+  return (uint16_t)abs(current.tpsDOT) > aeActivatedReading; 
 }
 
-static inline bool tpsShouldStartAe(void) { 
-  return (uint16_t)abs(currentStatus.tpsDOT) > configPage2.taeThresh;
+static inline bool tpsShouldStartAe(const statuses &current) { 
+  return (uint16_t)abs(current.tpsDOT) > configPage2.taeThresh;
 }
 
-static inline uint16_t tpsComputeAe(void) {
-  uint16_t aeEnrichment = 0U;
+static inline uint16_t tpsComputeAe(statuses &current) {
+  uint16_t aeEnrichment = NO_FUEL_CORRECTION;
 
   //Check if the TPS rate of change is negative or positive. Negative means deceleration.
-  if (currentStatus.tpsDOT < 0) {
-    aeEnrichment = calcDeccelEnrichment();
-  } else if (currentStatus.tpsDOT > 0) {
-    aeEnrichment = calcAccelEnrichment(table2D_getValue(&taeTable, TPS_DOT.toRaw(currentStatus.tpsDOT))); 
+  if (current.tpsDOT < 0) {
+    aeEnrichment = calcDeccelEnrichment(current);
+  } else if (current.tpsDOT > 0) {
+    aeEnrichment = calcAccelEnrichment(current, table2D_getValue(&taeTable, TPS_DOT.toRaw(current.tpsDOT))); 
   } else {
     // Steady state - nothing to do.
   }
-  aeActivatedReading = (uint16_t)abs(currentStatus.tpsDOT);
+  aeActivatedReading = (uint16_t)abs(current.tpsDOT);
 
   return aeEnrichment;
 }
 
-static inline int16_t computeTPSDOT(void) {
+static inline int16_t computeTPSDOT(const statuses &current) {
   //Get the TPS rate change
-  const int16_t tpsChange = (int16_t)currentStatus.TPS - (int16_t)currentStatus.TPSlast;
+  const int16_t tpsChange = (int16_t)current.TPS - (int16_t)current.TPSlast;
   
   int16_t tpsDOT = 0;
   // Check for only very small movement. This not only means we can skip the lookup, but helps reduce false triggering around 0-2% throttle openings
@@ -479,17 +455,13 @@ static inline int16_t computeTPSDOT(void) {
   return tpsDOT;
 }
 
-static inline uint16_t correctionAccelModeTps(void) {
-  uint16_t aeCorrection = currentStatus.AEamount;
-
+static inline void updateAccelModeTps(statuses &current) {
   // No point in updating faster than the TPS is read
-  if (BIT_CHECK(currentStatus.LOOP_TIMER, TPS_READ_TIMER_BIT)) {
-    currentStatus.tpsDOT = computeTPSDOT();
+  if (BIT_CHECK(current.LOOP_TIMER, TPS_READ_TIMER_BIT)) {
+    current.tpsDOT = computeTPSDOT(current);
 
-    aeCorrection = correctionAccel(tpsOnTimeoutExpired, tpsShouldResetAe, tpsShouldStartAe, tpsComputeAe);
+    updateAccelFuelCorrection(current, tpsOnTimeoutExpired, tpsShouldResetAe, tpsShouldStartAe, tpsComputeAe);
   }
-
-  return aeCorrection;
 }
 
 /** Acceleration enrichment correction calculation.
@@ -503,15 +475,16 @@ static inline uint16_t correctionAccelModeTps(void) {
  * As the maximum enrichment amount is +255% and maximum cold adjustment for this is 255%, the overall return value
  * from this function can be 100+(255*255/100)=750. Hence this function returns a uint16_t rather than uint8_t.
  */
-TESTABLE_INLINE_STATIC uint16_t correctionAccel(void)
+TESTABLE_INLINE_STATIC void updateAccelFuelCorrection(statuses &current)
 {
   if(AE_MODE_MAP==configPage2.aeMode) {
-    return correctionAccelModeMap();
+    updateAccelModeMap(current);
   }
-  if(AE_MODE_TPS==configPage2.aeMode) {
-    return correctionAccelModeTps();
+  else if(AE_MODE_TPS==configPage2.aeMode) {
+    updateAccelModeTps(current);
+  } else {
+    // Unknowm mode - do nothing
   }
-  return NO_FUEL_CORRECTION;
 }
 
 // ============================= Flood Clear =============================
@@ -524,34 +497,34 @@ static inline bool isFloodClearActive(const statuses &current, const config4 &pa
 /** Simple check to see whether we are cranking with the TPS above the flood clear threshold.
 @return 100 (not cranking and thus no need for flood-clear) or 0 (Engine cranking and TPS above @ref config4.floodClear limit).
 */
-TESTABLE_INLINE_STATIC uint8_t correctionFloodClear(void)
+TESTABLE_INLINE_STATIC void updateFloodClearFuelCorrection(statuses &current)
 {
-  return isFloodClearActive(currentStatus, configPage4) ? 0U : NO_FUEL_CORRECTION;
+  current.fuelCorrections.floodClear = isFloodClearActive(current, configPage4) ? 0U : NO_FUEL_CORRECTION;
 }
 
 /** Battery Voltage correction.
 Uses a 2D enrichment table (WUETable) where the X axis is engine temp and the Y axis is the amount of extra fuel to add.
 */
-TESTABLE_INLINE_STATIC byte correctionBatVoltage(void)
+TESTABLE_INLINE_STATIC void updateBatVoltageFuelCorrection(statuses &current)
 {
   // No point in updating more often than the sensor is read
-  uint8_t correction = currentStatus.batCorrection;
-  if( BIT_CHECK(currentStatus.LOOP_TIMER, BAT_READ_TIMER_BIT) ) { 
-    correction = table2D_getValue(&injectorVCorrectionTable, currentStatus.battery10);
+  if (prevBatVoltage != current.battery10) { 
+    current.fuelCorrections.battery = table2D_getValue(&injectorVCorrectionTable, current.battery10);
+    prevBatVoltage = current.battery10;
   }
-  return correction;
 }
 
 /** Simple temperature based corrections lookup based on the inlet air temperature (IAT).
 This corrects for changes in air density from movement of the temperature.
 */
-TESTABLE_INLINE_STATIC uint8_t correctionIATDensity(void)
+TESTABLE_INLINE_STATIC void updateIATFuelCorrection(statuses &current)
 {
+  uint8_t currIAT = temperatureAddOffset(current.IAT);
   // Performance: only update as fast as the sensor is read
-  if( BIT_CHECK(currentStatus.LOOP_TIMER, IAT_READ_TIMER_BIT) ) { 
-    return table2D_getValue(&IATDensityCorrectionTable, temperatureAddOffset(currentStatus.IAT)); //currentStatus.IAT is the actual temperature, values in IATDensityCorrectionTable.axisX are temp+offset
+  if (currIAT!=previousIAT) { 
+    current.fuelCorrections.iat = table2D_getValue(&IATDensityCorrectionTable, currIAT); //current.IAT is the actual temperature, values in IATDensityCorrectionTable.axisX are temp+offset
+    previousIAT = currIAT;
   }
-  return currentStatus.iatCorrection;
 }
 
 // ============================= Baro pressure correction =============================
@@ -559,13 +532,13 @@ TESTABLE_INLINE_STATIC uint8_t correctionIATDensity(void)
 /** Correction for current barometric / ambient pressure.
  * @returns A percentage value indicating the amount the fuelling should be changed based on the barometric reading. 100 = No change. 110 = 10% increase. 90 = 10% decrease
  */
-TESTABLE_INLINE_STATIC uint8_t correctionBaro(void)
+TESTABLE_INLINE_STATIC void updateBaroFuelCorrection(statuses &current)
 {
   // No point in updating more often than the sensor is read
-  if( BIT_CHECK(currentStatus.LOOP_TIMER, BARO_READ_TIMER_BIT) ) { 
-    return (uint8_t)table2D_getValue(&baroFuelTable, currentStatus.baro);
+  if( previousBaro!=current.baro ) { 
+    current.fuelCorrections.baro = table2D_getValue(&baroFuelTable, current.baro);
+    previousBaro = current.baro;
   }
-  return currentStatus.baroCorrection;
 }
 
 // ============================= Launch control correction =============================
@@ -573,73 +546,39 @@ TESTABLE_INLINE_STATIC uint8_t correctionBaro(void)
 /** Launch control has a setting to increase the fuel load to assist in bringing up boost.
 This simple check applies the extra fuel if we're currently launching
 */
-TESTABLE_INLINE_STATIC uint8_t correctionLaunch(void)
+TESTABLE_INLINE_STATIC void updateLaunchFuelCorrection(statuses &current)
 {
-  // Accumulate in int16_t: NO_FUEL_CORRECTION (100) + lnchFuelAdd (tune range
-  // -40..+80) can reach 180, which overflows int8_t. The result is always within
-  // [60, 180], so the final narrowing to uint8_t is safe.
-  int16_t correction = (int16_t)NO_FUEL_CORRECTION;
-  if (currentStatus.launchStatus.launchingHard || currentStatus.launchStatus.launchingSoft) {
-    correction = correction + configPage6.lnchFuelAdd;
+  if (current.launchStatus.launchingHard || current.launchStatus.launchingSoft) {
+    // Accumulate in int16_t: NO_FUEL_CORRECTION (100) + lnchFuelAdd (tune range
+    // -40..+80) can reach 180, which overflows int8_t. The result is always within
+    // [60, 180], so the final narrowing to uint8_t is safe.
+    current.fuelCorrections.launch = (uint8_t)((int16_t)NO_FUEL_CORRECTION + configPage6.lnchFuelAdd);
+  } else {
+    current.fuelCorrections.launch = NO_FUEL_CORRECTION;
   }
-  return (uint8_t)correction;
 }
 
 // ============================= Deceleration Fuel Cut Off (DFCO) correction =============================
 
-TESTABLE_INLINE_STATIC uint8_t correctionDFCOfuel(void)
+TESTABLE_INLINE_STATIC void updateDFCFuelCorrection(statuses &current)
 {
-  uint8_t scaleValue = NO_FUEL_CORRECTION;
-  if ( currentStatus.isDFCOActive )
+  if ( current.isDFCOActive )
   {
     if ( (configPage9.dfcoTaperEnable == 1U) && (dfcoTaper != 0U) )
     {
       //Do a check if the user reduced the duration while active to avoid overflow
       if (dfcoTaper > configPage9.dfcoTaperTime) { dfcoTaper = configPage9.dfcoTaperTime; }
-      scaleValue = (uint8_t)map(dfcoTaper, 
+      current.fuelCorrections.dfco = (uint8_t)map(dfcoTaper, 
                                 configPage9.dfcoTaperTime, 0, 
                                 NO_FUEL_CORRECTION, configPage9.dfcoTaperFuel);
-      if( BIT_CHECK(currentStatus.LOOP_TIMER, BIT_TIMER_10HZ) ) { --dfcoTaper; }
+      if( BIT_CHECK(current.LOOP_TIMER, BIT_TIMER_10HZ) ) { --dfcoTaper; }
     }
-    else { scaleValue = 0; } //Taper ended or disabled, disable fuel
+    else { current.fuelCorrections.dfco = 0; } //Taper ended or disabled, disable fuel
   }
-  else { dfcoTaper = configPage9.dfcoTaperTime; } //Keep updating the duration until DFCO is active
-
-  return scaleValue;
-}
-
-/*
- * Returns true if deceleration fuel cutoff should be on, false if its off
- */
-TESTABLE_INLINE_STATIC bool correctionDFCO(void)
-{
-  bool DFCOValue = false;
-  if ( configPage2.dfcoEnabled == 1U )
-  {
-    static uint8_t dfcoDelay;
-
-    if ( currentStatus.isDFCOActive ) 
-    {
-      DFCOValue = ( currentStatus.RPM > RPM_MEDIUM.toUser( configPage4.dfcoRPM) ) && ( currentStatus.TPS < configPage4.dfcoTPSThresh ); 
-      if ( DFCOValue == false) { dfcoDelay = 0; }
-    }
-    else 
-    {
-      if ( (currentStatus.TPS < configPage4.dfcoTPSThresh) 
-        && (currentStatus.coolant >= temperatureRemoveOffset(configPage2.dfcoMinCLT)) 
-        && (currentStatus.RPM > (RPM_MEDIUM.toUser(configPage4.dfcoRPM) + RPM_FINE.toUser(configPage4.dfcoHyster)))
-        && (currentStatus.aseIsActive == false) )
-      {
-        if( dfcoDelay < configPage2.dfcoDelay )
-        {
-          if( BIT_CHECK(currentStatus.LOOP_TIMER, BIT_TIMER_10HZ) ) { ++dfcoDelay; }
-        }
-        else { DFCOValue = true; }
-      }
-      else { dfcoDelay = 0; } //Prevent future activation right away if previous time wasn't activated
-    } // DFCO active check
-  } // DFCO enabled check
-  return DFCOValue;
+  else { 
+    dfcoTaper = configPage9.dfcoTaperTime; //Keep updating the duration until DFCO is active
+    current.fuelCorrections.dfco = NO_FUEL_CORRECTION;
+  }
 }
 
 // ============================= Flex fuel correction =============================
@@ -647,9 +586,9 @@ TESTABLE_INLINE_STATIC bool correctionDFCO(void)
 /** Flex fuel adjustment to vary fuel based on ethanol content.
  * The amount of extra fuel required is a linear relationship based on the % of ethanol.
 */
-TESTABLE_INLINE_STATIC uint8_t correctionFlex(void)
+TESTABLE_INLINE_STATIC void updateFlexFuelCorrection(statuses &current)
 {
-  return configPage2.flexEnabled==1U ? table2D_getValue(&flexFuelTable, currentStatus.ethanolPct) : NO_FUEL_CORRECTION;
+  current.fuelCorrections.flex = configPage2.flexEnabled==1U ? table2D_getValue(&flexFuelTable, current.ethanolPct) : NO_FUEL_CORRECTION;
 }
 
 // ============================= Fuel temperature correction =============================
@@ -657,11 +596,10 @@ TESTABLE_INLINE_STATIC uint8_t correctionFlex(void)
 /*
  * Fuel temperature adjustment to vary fuel based on fuel temperature reading
 */
-TESTABLE_INLINE_STATIC uint8_t correctionFuelTemp(void)
+TESTABLE_INLINE_STATIC void updateFuelTempFuelCorrection(statuses &current)
 {
-  return configPage2.flexEnabled==1U ? table2D_getValue(&fuelTempTable, temperatureAddOffset(currentStatus.fuelTemp)) : NO_FUEL_CORRECTION;
+  current.fuelCorrections.fuelTemp = configPage2.flexEnabled==1U ? table2D_getValue(&fuelTempTable, temperatureAddOffset(current.fuelTemp)) : NO_FUEL_CORRECTION;
 }
-
 
 // ============================= Air Fuel Ratio (AFR) correction =============================
 
@@ -683,19 +621,19 @@ uint8_t calculateAfrTarget(table3d16RpmLoad &afrLookUpTable, const statuses &cur
 }
 
 static inline uint8_t computeSimpleLeanCorrection(const statuses &current, const config6 &page6) {
-  if(current.egoCorrection < (BASELINE_FUEL_CORRECTION + page6.egoLimit) ) //Fuelling adjustment must be at most the egoLimit amount (up or down)
+  if(current.fuelCorrections.closedLoopAFR < (BASELINE_FUEL_CORRECTION + page6.egoLimit) ) //Fuelling adjustment must be at most the egoLimit amount (up or down)
   {
-    return current.egoCorrection+1U; //Increase the fuelling by 1%
+    return current.fuelCorrections.closedLoopAFR+1U; //Increase the fuelling by 1%
   }
-  return current.egoCorrection; //Means we're at the maximum adjustment amount, so simply return that again
+  return current.fuelCorrections.closedLoopAFR; //Means we're at the maximum adjustment amount, so simply return that again
 }
 
 static inline uint8_t computeSimpleRichCorrection(const statuses &current, const config6 &page6) {
-  if(current.egoCorrection > (BASELINE_FUEL_CORRECTION - page6.egoLimit) ) //Fuelling adjustment must be at most the egoLimit amount (up or down)
+  if(current.fuelCorrections.closedLoopAFR > (BASELINE_FUEL_CORRECTION - page6.egoLimit) ) //Fuelling adjustment must be at most the egoLimit amount (up or down)
   {
-    return (current.egoCorrection - 1U); //Decrease the fuelling by 1%
+    return (current.fuelCorrections.closedLoopAFR - 1U); //Decrease the fuelling by 1%
   }
-  return current.egoCorrection; //Means we're at the maximum adjustment amount, so simply return that again  
+  return current.fuelCorrections.closedLoopAFR; //Means we're at the maximum adjustment amount, so simply return that again  
 }
 
 static inline uint8_t computeSimpleCorrection(const statuses &current, const config6 &page6) {
@@ -705,7 +643,7 @@ static inline uint8_t computeSimpleCorrection(const statuses &current, const con
   if(current.O2 < current.afrTarget) {
     return computeSimpleRichCorrection(current, page6);
   }
-  return current.egoCorrection; //Means we're already right on target
+  return current.fuelCorrections.closedLoopAFR; //Means we're already right on target
 }
 
 static inline uint8_t computePIDCorrection(const statuses &current, const config6 &page6) {
@@ -781,87 +719,49 @@ This continues until either:
 PID (Best suited to wideband sensors):
 
 */
-TESTABLE_INLINE_STATIC uint8_t correctionAFRClosedLoop(void)
+TESTABLE_INLINE_STATIC void updateAFRClosedLoopFuelCorrection(statuses &current)
 {
-  uint8_t correction = NO_FUEL_CORRECTION;
-  
-  if (isAfrCorrectionEnabled(currentStatus, configPage6)) {
+  if (isAfrCorrectionEnabled(current, configPage6)) {
     if (nextAfrCycleHasStarted()) {
       setNextAfrCycle();
         
       //Check all other requirements for closed loop adjustments
-      if (isAfrClosedLoopOperational(currentStatus, configPage6, configPage9)) {
-        correction = computeAFRCorrection(currentStatus, configPage6);
+      if (isAfrClosedLoopOperational(current, configPage6, configPage9)) {
+        current.fuelCorrections.closedLoopAFR = computeAFRCorrection(current, configPage6);
       }
     } else {
       // Not within the upcoming cycle, so reuse current correction
-      correction = currentStatus.egoCorrection; 
     }
-  } //egoType
-
-  // Final check to ensure within authority range (This can be needed if the user has lowered the authority limit)
-  return clamp( correction, 
-                (uint8_t)(BASELINE_FUEL_CORRECTION - configPage6.egoLimit), 
-                (uint8_t)(BASELINE_FUEL_CORRECTION + configPage6.egoLimit));
-}
-
-
-static inline uint32_t combineCorrections(uint32_t sumCorrections, uint16_t correction) {
-  if (correction == NO_FUEL_CORRECTION) {
-    return sumCorrections;
+    // Final check to ensure within authority range (This can be needed if the user has lowered the authority limit)
+    current.fuelCorrections.closedLoopAFR = clamp(current.fuelCorrections.closedLoopAFR, 
+                                                  (uint8_t)(BASELINE_FUEL_CORRECTION - configPage6.egoLimit), 
+                                                  (uint8_t)(BASELINE_FUEL_CORRECTION + configPage6.egoLimit));
+  } else {//egoType
+  current.fuelCorrections.closedLoopAFR = NO_FUEL_CORRECTION;
   }
-  return percentageApprox(correction, sumCorrections);
 }
 
 /** Dispatch calculations for all fuel related corrections.
 Calls all the other corrections functions and combines their results.
 This is the only function that should be called from anywhere outside the file
 */
-uint16_t correctionsFuel(void)
+void updateFuelCorrections(statuses &current)
 {
   //The values returned by each of the correction functions are multiplied together and then divided back to give a single 0-255 value.
-  currentStatus.wueCorrection = correctionWUE();
-  uint32_t sumCorrections = currentStatus.wueCorrection;
-
-  currentStatus.ASEValue = correctionASE();
-  sumCorrections = combineCorrections(sumCorrections, currentStatus.ASEValue);
-
-  sumCorrections = combineCorrections(sumCorrections, correctionCranking());
-
-  currentStatus.AEamount = correctionAccel();
-  if ( (configPage2.aeApplyMode == AE_MODE_MULTIPLIER) || (currentStatus.isDeceleratingTPS) ) // multiply by the AE amount in case of multiplier AE mode or Decel
-  {
-    sumCorrections = combineCorrections(sumCorrections, currentStatus.AEamount);
-  }
-
-  sumCorrections = combineCorrections(sumCorrections, correctionFloodClear());
-
-  currentStatus.egoCorrection = correctionAFRClosedLoop();
-  sumCorrections = combineCorrections(sumCorrections, currentStatus.egoCorrection);
-
+  updateWUEFuelCorrection(current);
+  updateASEFuelCorrection(current);
+  updateCrankingFuelCorrection(current);
+  updateAccelFuelCorrection(current);
+  updateFloodClearFuelCorrection(current);
+  updateAFRClosedLoopFuelCorrection(current);
+  updateIATFuelCorrection(current);
+  updateBaroFuelCorrection(current);
+  updateFlexFuelCorrection(current);
+  updateFuelTempFuelCorrection(current);
+  updateLaunchFuelCorrection(current);
+  updateDFCFuelCorrection(current);
   //Voltage correction is applied to the injector opening time
-  currentStatus.batCorrection = correctionBatVoltage();
-  
-  currentStatus.iatCorrection = correctionIATDensity();
-  sumCorrections = combineCorrections(sumCorrections, currentStatus.iatCorrection);
-
-  currentStatus.baroCorrection = correctionBaro();
-  sumCorrections = combineCorrections(sumCorrections, currentStatus.baroCorrection);
-
-  currentStatus.flexCorrection = correctionFlex();
-  sumCorrections = combineCorrections(sumCorrections, currentStatus.flexCorrection);
-
-  currentStatus.fuelTempCorrection = correctionFuelTemp();
-  sumCorrections = combineCorrections(sumCorrections, currentStatus.fuelTempCorrection);
-
-  currentStatus.launchCorrection = correctionLaunch();
-  sumCorrections = combineCorrections(sumCorrections, currentStatus.launchCorrection);
-
-  currentStatus.isDFCOActive = correctionDFCO();
-  sumCorrections = combineCorrections(sumCorrections, correctionDFCOfuel());
-
-  //This is the maximum allowable increase
-  return (std::min)((uint16_t)1500U, (uint16_t)sumCorrections);
+  updateBatVoltageFuelCorrection(current);
 }
 
 //******************************** IGNITION ADVANCE CORRECTIONS ********************************

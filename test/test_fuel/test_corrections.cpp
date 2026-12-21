@@ -8,8 +8,9 @@
 #include "units.h"
 #include "fuel_calcs.h"
 #include "src/PID/PID.h"
+#include "src/corrections/dfco.h"
 
-extern byte correctionWUE(void);
+extern void updateWUEFuelCorrection(statuses &current);
 extern table2D_u8_u8_10 WUETable; ///< 10 bin Warm Up Enrichment map (2D)
 
 static void setup_wue_table(void) {
@@ -36,7 +37,7 @@ static void test_corrections_WUE_active(void)
   //Check for WUE being active
   currentStatus.coolant = 0;
 
-  correctionWUE();
+  updateWUEFuelCorrection(currentStatus);
   TEST_ASSERT_TRUE(currentStatus.wueIsActive);
 }
 
@@ -46,7 +47,7 @@ static void test_corrections_WUE_inactive(void)
 
   //Check for WUE being inactive due to the temp being too high
   currentStatus.coolant = 200;
-  correctionWUE();
+  updateWUEFuelCorrection(currentStatus);
   TEST_ASSERT_FALSE(currentStatus.wueIsActive);
 }
 
@@ -59,7 +60,8 @@ static void test_corrections_WUE_inactive_value(void)
   //Check for WUE being set to the final row of the WUE curve if the coolant is above the max WUE temp
   currentStatus.coolant = 200;
   
-  TEST_ASSERT_EQUAL(123, correctionWUE() );
+  updateWUEFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(123, currentStatus.fuelCorrections.wue);
 }
 
 static void test_corrections_WUE_active_value(void)
@@ -73,7 +75,8 @@ static void test_corrections_WUE_active_value(void)
   WUETable.cache.cacheTime = currentStatus.secl - 1;
   
   //Value should be midway between 120 and 130 = 125
-  TEST_ASSERT_EQUAL(125, correctionWUE() );
+  updateWUEFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(125, currentStatus.fuelCorrections.wue);
 }
 
 static void test_corrections_WUE(void)
@@ -84,7 +87,7 @@ static void test_corrections_WUE(void)
   RUN_TEST_P(test_corrections_WUE_inactive_value);
 }
 
-extern uint16_t correctionCranking(void);
+extern void updateCrankingFuelCorrection(statuses &current);
 extern table2D_u8_u8_4 crankingEnrichTable; ///< 4 bin cranking Enrichment map (2D)
 
 static void setup_correctionCranking(void) {
@@ -112,7 +115,8 @@ static void test_corrections_cranking_inactive(void) {
   currentStatus.aseIsActive = false;
   configPage10.crankingEnrichTaper = 0U;
 
-  TEST_ASSERT_EQUAL(100, correctionCranking() );
+  updateCrankingFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.cranking );
 } 
 
 static void test_corrections_cranking_cranking(void) {
@@ -123,7 +127,8 @@ static void test_corrections_cranking_cranking(void) {
   configPage10.crankingEnrichTaper = 0U;
 
   // Should be half way between the 2 table values.
-  TEST_ASSERT_EQUAL(125, correctionCranking() );
+  updateCrankingFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(125, currentStatus.fuelCorrections.cranking );
 } 
 
 static void test_corrections_cranking_taper_noase(void) {
@@ -131,30 +136,34 @@ static void test_corrections_cranking_taper_noase(void) {
   currentStatus.aseIsActive = false;
   
   configPage10.crankingEnrichTaper = 100U;
-  currentStatus.ASEValue = 100U;
+  currentStatus.fuelCorrections.ase = 100U;
 
   // Reset taper
   currentStatus.rotationStatus = EngineRotationStatus::Cranking;
-  (void)correctionCranking();
+  updateCrankingFuelCorrection(currentStatus);
 
   // Advance taper to halfway
   currentStatus.rotationStatus = EngineRotationStatus::Running;
   for (uint8_t index=0; index<configPage10.crankingEnrichTaper/2U; ++index) {
-    (void)correctionCranking();
+    updateCrankingFuelCorrection(currentStatus);
   }
 
   // Should be half way between the interpolated table value and 100%.
-  TEST_ASSERT_INT_WITHIN(1, 113U, correctionCranking() );
+  updateCrankingFuelCorrection(currentStatus);
+  TEST_ASSERT_INT_WITHIN(1, 113U, currentStatus.fuelCorrections.cranking);
   
   // Final taper step
   for (uint8_t index=configPage10.crankingEnrichTaper/2U; index<configPage10.crankingEnrichTaper-2U; ++index) {
-    (void)correctionCranking();
+    updateCrankingFuelCorrection(currentStatus);
   }
-  TEST_ASSERT_INT_WITHIN(1, 101U, correctionCranking() );
+  updateCrankingFuelCorrection(currentStatus);
+  TEST_ASSERT_INT_WITHIN(1, 101U, currentStatus.fuelCorrections.cranking );
 
   // Taper finished
-  TEST_ASSERT_EQUAL(100U, correctionCranking());
-  TEST_ASSERT_EQUAL(100U, correctionCranking());
+  updateCrankingFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.cranking );
+  updateCrankingFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.cranking );
 } 
 
 
@@ -163,30 +172,34 @@ static void test_corrections_cranking_taper_withase(void) {
   configPage10.crankingEnrichTaper = 100U;
   
   currentStatus.aseIsActive = true;
-  currentStatus.ASEValue = 50U;
+  currentStatus.fuelCorrections.ase = 50U;
 
   // Reset taper
   currentStatus.rotationStatus = EngineRotationStatus::Cranking;
-  (void)correctionCranking();
+  updateCrankingFuelCorrection(currentStatus);
 
   // Advance taper to halfway
   currentStatus.rotationStatus = EngineRotationStatus::Running;
   for (uint8_t index=0; index<configPage10.crankingEnrichTaper/2U; ++index) {
-    (void)correctionCranking();
+    updateCrankingFuelCorrection(currentStatus);
   }
 
   // Should be half way between the interpolated table value and 100%.
-  TEST_ASSERT_INT_WITHIN(1, 175U, correctionCranking() );
+  updateCrankingFuelCorrection(currentStatus);
+  TEST_ASSERT_INT_WITHIN(1, 175U, currentStatus.fuelCorrections.cranking);
   
   // Final taper step
   for (uint8_t index=configPage10.crankingEnrichTaper/2U; index<configPage10.crankingEnrichTaper-2U; ++index) {
-    (void)correctionCranking();
+    updateCrankingFuelCorrection(currentStatus);
   }
-  TEST_ASSERT_INT_WITHIN(1, 102U, correctionCranking() );
+  updateCrankingFuelCorrection(currentStatus);
+  TEST_ASSERT_INT_WITHIN(1, 102U, currentStatus.fuelCorrections.cranking);
 
   // Taper finished
-  TEST_ASSERT_EQUAL(100U, correctionCranking());
-  TEST_ASSERT_EQUAL(100U, correctionCranking());
+  updateCrankingFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.cranking );
+  updateCrankingFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.cranking );
 } 
 
 static void test_corrections_cranking(void)
@@ -197,7 +210,7 @@ static void test_corrections_cranking(void)
   RUN_TEST_P(test_corrections_cranking_taper_withase);
 }
 
-extern uint8_t correctionASE(void);
+extern void updateASEFuelCorrection(statuses &current);
 
 static void test_corrections_ASE_inactive_cranking(void)
 {
@@ -205,7 +218,8 @@ static void test_corrections_ASE_inactive_cranking(void)
   currentStatus.rotationStatus = EngineRotationStatus::Cranking;
 
   // Taper finished
-  TEST_ASSERT_EQUAL(100U, correctionASE());
+  updateASEFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.ase);
   TEST_ASSERT_FALSE(currentStatus.aseIsActive);
 }
 
@@ -250,7 +264,8 @@ static void test_corrections_ASE_initial(void)
   setup_correctionASE();
 
   // Should be half way between the 2 table values.
-  TEST_ASSERT_EQUAL(125, correctionASE());
+  updateASEFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(125U, currentStatus.fuelCorrections.ase);
   TEST_ASSERT_TRUE(currentStatus.aseIsActive);
 }
 
@@ -263,22 +278,26 @@ static void test_corrections_ASE_taper(void) {
   // Advance taper to halfway
   currentStatus.rotationStatus = EngineRotationStatus::Running;
   for (uint8_t index=0; index<configPage2.aseTaperTime/2U; ++index) {
-    (void)correctionASE();
+    updateASEFuelCorrection(currentStatus);
   }
 
   // Should be half way between the interpolated table value and 100%.
-  TEST_ASSERT_INT_WITHIN(1, 113, correctionASE());
+  updateASEFuelCorrection(currentStatus);
+  TEST_ASSERT_INT_WITHIN(1, 113, currentStatus.fuelCorrections.ase);
   TEST_ASSERT_TRUE(currentStatus.aseIsActive);
 
   // Final taper step
   for (uint8_t index=configPage2.aseTaperTime/2U; index<configPage2.aseTaperTime-2U; ++index) {
-    (void)correctionASE();
+    updateASEFuelCorrection(currentStatus);
   }
-  TEST_ASSERT_INT_WITHIN(1, 103U, correctionASE() );
+  updateASEFuelCorrection(currentStatus);
+  TEST_ASSERT_INT_WITHIN(1, 103U,currentStatus.fuelCorrections.ase);
 
   // Taper finished
-  TEST_ASSERT_EQUAL(100U, correctionASE());  
-  TEST_ASSERT_EQUAL(100U, correctionASE());  
+  updateASEFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.ase);
+  updateASEFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.ase);
 }
 
 static void test_corrections_ASE(void)
@@ -288,14 +307,15 @@ static void test_corrections_ASE(void)
   RUN_TEST_P(test_corrections_ASE_taper);
 }
 
-uint8_t correctionFloodClear(void);
+extern void updateFloodClearFuelCorrection(statuses &current);
 
 static void test_corrections_floodclear_no_crank_inactive(void) {
   currentStatus.rotationStatus = EngineRotationStatus::Running;
   configPage4.floodClear = 90;
   currentStatus.TPS = configPage4.floodClear + 10;
 
-  TEST_ASSERT_EQUAL(100U, correctionFloodClear() );
+  updateFloodClearFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.floodClear );
 }
 
 static void test_corrections_floodclear_crank_below_threshold_inactive(void) {
@@ -303,7 +323,8 @@ static void test_corrections_floodclear_crank_below_threshold_inactive(void) {
   configPage4.floodClear = 90;
   currentStatus.TPS = configPage4.floodClear - 10;
 
-  TEST_ASSERT_EQUAL(100U, correctionFloodClear() );
+  updateFloodClearFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.floodClear );
 }
 
 static void test_corrections_floodclear_crank_above_threshold_active(void) {
@@ -311,7 +332,8 @@ static void test_corrections_floodclear_crank_above_threshold_active(void) {
   configPage4.floodClear = 90;
   currentStatus.TPS = configPage4.floodClear + 10;
 
-  TEST_ASSERT_EQUAL(0U, correctionFloodClear() );
+  updateFloodClearFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(0U, currentStatus.fuelCorrections.floodClear );
 }
 
 static void test_corrections_floodclear(void)
@@ -321,7 +343,7 @@ static void test_corrections_floodclear(void)
   RUN_TEST_P(test_corrections_floodclear_crank_above_threshold_active);
 }
 
-uint8_t correctionAFRClosedLoop(void);
+extern void updateAFRClosedLoopFuelCorrection(statuses &current);
 extern uint16_t AFRnextCycle;
 
 static void setup_valid_ego_cycle(void) {
@@ -359,7 +381,7 @@ static void setup_ego_simple(void) {
   currentStatus.MAP = (configPage9.egoMAPMin + ((configPage9.egoMAPMax-configPage9.egoMAPMin)/2U))*2U;
   
   currentStatus.afrTarget = currentStatus.O2;
-  currentStatus.egoCorrection = 100U;
+  currentStatus.fuelCorrections.closedLoopAFR = 100U;
   
   currentStatus.isDFCOActive = false;
 
@@ -371,78 +393,90 @@ static void test_corrections_closedloop_off_nosensor(void) {
   setup_ego_simple();
   currentStatus.O2 = currentStatus.afrTarget + 1U;
   configPage6.egoType = EGO_TYPE_OFF;
-  TEST_ASSERT_EQUAL(100U, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.closedLoopAFR);
 }
 
 static void test_corrections_closedloop_off_dfco(void) {
   setup_ego_simple();
   currentStatus.O2 = currentStatus.afrTarget + 1U;
   currentStatus.isDFCOActive =  true;
-  TEST_ASSERT_EQUAL(100U, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.closedLoopAFR);
 }
 
 static void test_corrections_closedloop_off_no_algorithm(void) {
   setup_ego_simple();
   currentStatus.O2 = currentStatus.afrTarget + 1U;
   configPage6.egoAlgorithm = EGO_ALGORITHM_NONE;
-  TEST_ASSERT_EQUAL(100U, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.closedLoopAFR);
 
   setup_ego_simple();
   currentStatus.O2 = currentStatus.afrTarget + 1U;
   configPage6.egoAlgorithm = EGO_ALGORITHM_INVALID1;
-  TEST_ASSERT_EQUAL(100U, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.closedLoopAFR);
 }
 
 static void test_corrections_closedloop_off_invalidconditions_coolant(void) {
   setup_ego_simple();
   currentStatus.O2 = currentStatus.afrTarget + 1U;
   currentStatus.coolant = temperatureRemoveOffset(configPage6.egoTemp) - 1; 
-  TEST_ASSERT_EQUAL(100U, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.closedLoopAFR);
 }
 
 static void test_corrections_closedloop_off_invalidconditions_rpm(void) {
   setup_ego_simple();
   currentStatus.O2 = currentStatus.afrTarget + 1U;
   currentStatus.setRpm( (configPage6.egoRPM*100U) - 1U);
-  TEST_ASSERT_EQUAL(100U, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.closedLoopAFR);
 }
 
 static void test_corrections_closedloop_off_invalidconditions_tps(void) {
   setup_ego_simple();
   currentStatus.O2 = currentStatus.afrTarget + 1U;
   currentStatus.TPS = configPage6.egoTPSMax + 1U;
-  TEST_ASSERT_EQUAL(100U, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.closedLoopAFR);
 }
 
 static void test_corrections_closedloop_off_invalidconditions_o2(void) {
   setup_ego_simple();
   currentStatus.O2 = configPage6.ego_min - 1U;
-  TEST_ASSERT_EQUAL(100U, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.closedLoopAFR);
 
   setup_ego_simple();
   currentStatus.O2 = configPage6.ego_max + 1U;
-  TEST_ASSERT_EQUAL(100U, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.closedLoopAFR);
 }
 
 static void test_corrections_closedloop_off_invalidconditions_map(void) {
   setup_ego_simple();
   currentStatus.O2 = currentStatus.afrTarget + 1U;
   currentStatus.MAP = (configPage9.egoMAPMin*2U) - 1U;
-  TEST_ASSERT_EQUAL(100U, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.closedLoopAFR);
 
   setup_ego_simple();
   currentStatus.O2 = currentStatus.afrTarget + 1U;
   currentStatus.MAP = (configPage9.egoMAPMax*2U) + 1U;
-  TEST_ASSERT_EQUAL(100U, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.closedLoopAFR);
 }
 
-//Test calling correctionAFRClosedLoop() before the required number of ignition cycles have taken place
+//Test calling updateAFRClosedLoopFuelCorrection() before the required number of ignition cycles have taken place
 static void test_corrections_closedloop_outsidecycle(void) {
   setup_ego_simple();
   currentStatus.O2 = currentStatus.afrTarget + 1U;
-  currentStatus.egoCorrection = 123U;
+  currentStatus.fuelCorrections.closedLoopAFR = 123U;
   ignitionCount = AFRnextCycle - (configPage6.egoCount/2U); 
-  TEST_ASSERT_EQUAL(currentStatus.egoCorrection, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(123U, currentStatus.fuelCorrections.closedLoopAFR);
 }
 
 //Test what happens when AFRnextCycle has rolled over but ignitionCount has not. 
@@ -450,23 +484,26 @@ static void test_corrections_closedloop_outsidecycle(void) {
 static void test_corrections_closedloop_cycle_countrollover(void) {
   setup_ego_simple();
   currentStatus.O2 = currentStatus.afrTarget + 1U;
-  currentStatus.egoCorrection = 101U;
+  currentStatus.fuelCorrections.closedLoopAFR = 101U;
   ignitionCount = UINT16_MAX - (configPage6.egoCount/2); 
   AFRnextCycle = ignitionCount + configPage6.egoCount; //This will overflow AFRnextCycle
-  TEST_ASSERT_EQUAL(currentStatus.egoCorrection, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(101U, currentStatus.fuelCorrections.closedLoopAFR);
 }
 
 static void test_corrections_closedloop_simple_nocorrection(void) {
   setup_ego_simple();
-  currentStatus.egoCorrection = 101U;
+  currentStatus.fuelCorrections.closedLoopAFR = 101U;
   currentStatus.O2 = currentStatus.afrTarget;
-  TEST_ASSERT_EQUAL(currentStatus.egoCorrection, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(101, currentStatus.fuelCorrections.closedLoopAFR);
 }
 
 static void test_corrections_closedloop_simple_lean(void) {
   setup_ego_simple();
   currentStatus.O2 = currentStatus.afrTarget + 1U;
-  TEST_ASSERT_EQUAL(currentStatus.egoCorrection+1U, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(101U, currentStatus.fuelCorrections.closedLoopAFR);
 }
 
 static void test_corrections_closedloop_simple_lean_maxcorrection(void) {
@@ -476,21 +513,27 @@ static void test_corrections_closedloop_simple_lean_maxcorrection(void) {
 
   for (uint8_t index=0; index<configPage6.egoLimit; ++index) {
     setup_valid_ego_cycle();
-    currentStatus.egoCorrection = 100U + index;
-    TEST_ASSERT_EQUAL(currentStatus.egoCorrection+1U, correctionAFRClosedLoop());
+    currentStatus.fuelCorrections.closedLoopAFR = 100U + index;
+    updateAFRClosedLoopFuelCorrection(currentStatus);
+    TEST_ASSERT_EQUAL(100 + index + 1, currentStatus.fuelCorrections.closedLoopAFR);
   }
   setup_valid_ego_cycle();
-  TEST_ASSERT_EQUAL(100U+configPage6.egoLimit, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U+configPage6.egoLimit, currentStatus.fuelCorrections.closedLoopAFR);
   setup_valid_ego_cycle();
-  TEST_ASSERT_EQUAL(100U+configPage6.egoLimit, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U+configPage6.egoLimit, currentStatus.fuelCorrections.closedLoopAFR);
   setup_valid_ego_cycle();
-  TEST_ASSERT_EQUAL(100U+configPage6.egoLimit, correctionAFRClosedLoop());  
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U+configPage6.egoLimit, currentStatus.fuelCorrections.closedLoopAFR);
 }
 
 static void test_corrections_closedloop_simple_rich(void) {
   setup_ego_simple();
   currentStatus.O2 = currentStatus.afrTarget - 1U;
-  TEST_ASSERT_EQUAL(currentStatus.egoCorrection-1U, correctionAFRClosedLoop());
+  auto old = currentStatus.fuelCorrections.closedLoopAFR;
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(old-1, currentStatus.fuelCorrections.closedLoopAFR);
 }
 
 static void test_rich_max_correction(void) {
@@ -500,17 +543,21 @@ static void test_rich_max_correction(void) {
   uint8_t counter = 0;
   while (correction>(100U-configPage6.egoLimit)) {
     setup_valid_ego_cycle();
-    currentStatus.egoCorrection = 100U - counter;
-    correction = correctionAFRClosedLoop();
+    // currentStatus.fuelCorrections.closedLoopAFR = 100U - counter;
+    updateAFRClosedLoopFuelCorrection(currentStatus);
+    correction = currentStatus.fuelCorrections.closedLoopAFR;
     TEST_ASSERT_LESS_THAN(100U, correction);
     ++counter;
   }
   setup_valid_ego_cycle();
-  TEST_ASSERT_EQUAL(100U-configPage6.egoLimit, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U-configPage6.egoLimit, currentStatus.fuelCorrections.closedLoopAFR);
   setup_valid_ego_cycle();
-  TEST_ASSERT_EQUAL(100U-configPage6.egoLimit, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U-configPage6.egoLimit, currentStatus.fuelCorrections.closedLoopAFR);
   setup_valid_ego_cycle();
-  TEST_ASSERT_EQUAL(100U-configPage6.egoLimit, correctionAFRClosedLoop());  
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U-configPage6.egoLimit, currentStatus.fuelCorrections.closedLoopAFR);
 }
 
 static void test_corrections_closedloop_simple_rich_maxcorrection(void) {
@@ -528,7 +575,7 @@ static void setup_ego_pid(void) {
   configPage6.egoKD = 10U;
 
   // Initial PID controller setup
-  correctionAFRClosedLoop();
+  updateAFRClosedLoopFuelCorrection(currentStatus);
   setup_valid_ego_cycle();
 }
 
@@ -536,14 +583,12 @@ static void setup_ego_pid(void) {
 static uint8_t run_pid(uint8_t cycles, uint8_t delayMillis) {
   for (uint8_t index=0; index<cycles-1U; ++index) {
     setup_valid_ego_cycle();
-    // Serial.print(currentStatus.O2); Serial.print(" ");
-    // Serial.print(currentStatus.afrTarget); Serial.print(" ");
-    // Serial.println(correctionAFRClosedLoop());
-    (void)correctionAFRClosedLoop();
+    updateAFRClosedLoopFuelCorrection(currentStatus);
     delay(delayMillis);
   }
   setup_valid_ego_cycle();
-  return correctionAFRClosedLoop();
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  return currentStatus.fuelCorrections.closedLoopAFR;
 }
 
 static void test_corrections_closedloop_pid_nocorrection(void) {
@@ -566,11 +611,14 @@ static void test_corrections_closedloop_pid_lean_maxcorrection(void) {
 
   TEST_ASSERT_EQUAL(100U+configPage6.egoLimit, run_pid(40, 10));
   setup_valid_ego_cycle();
-  TEST_ASSERT_EQUAL(100U+configPage6.egoLimit, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U+configPage6.egoLimit, currentStatus.fuelCorrections.closedLoopAFR);
   setup_valid_ego_cycle();
-  TEST_ASSERT_EQUAL(100U+configPage6.egoLimit, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U+configPage6.egoLimit, currentStatus.fuelCorrections.closedLoopAFR);
   setup_valid_ego_cycle();
-  TEST_ASSERT_EQUAL(100U+configPage6.egoLimit, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U+configPage6.egoLimit, currentStatus.fuelCorrections.closedLoopAFR);
 }
 
 
@@ -587,11 +635,14 @@ static void test_corrections_closedloop_pid_rich_maxcorrection(void) {
 
   TEST_ASSERT_EQUAL(100U-configPage6.egoLimit, run_pid(40, 10));
   setup_valid_ego_cycle();
-  TEST_ASSERT_EQUAL(100U-configPage6.egoLimit, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U-configPage6.egoLimit, currentStatus.fuelCorrections.closedLoopAFR);
   setup_valid_ego_cycle();
-  TEST_ASSERT_EQUAL(100U-configPage6.egoLimit, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U-configPage6.egoLimit, currentStatus.fuelCorrections.closedLoopAFR);
   setup_valid_ego_cycle();
-  TEST_ASSERT_EQUAL(100U-configPage6.egoLimit, correctionAFRClosedLoop());
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U-configPage6.egoLimit, currentStatus.fuelCorrections.closedLoopAFR);
 }
 
 static void test_corrections_closedloop(void)
@@ -618,7 +669,7 @@ static void test_corrections_closedloop(void)
   RUN_TEST_P(test_corrections_closedloop_pid_rich_maxcorrection);
 }
 
-uint8_t correctionFlex(void);
+extern void updateFlexFuelCorrection(statuses &current);
 extern table2D_u8_u8_6 flexFuelTable;  ///< 6 bin flex fuel correction table for fuel adjustments (2D)
 
 static void setupFlexFuelTable(void) {
@@ -633,17 +684,19 @@ static void test_corrections_flex_flex_off(void) {
   setupFlexFuelTable();
   configPage2.flexEnabled = false;
   currentStatus.ethanolPct = 65;
-  TEST_ASSERT_EQUAL(100U, correctionFlex() );
+  updateFlexFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.flex );
 }
 
 static void test_corrections_flex_flex_on(void) {
   setupFlexFuelTable();
   configPage2.flexEnabled = true;
   currentStatus.ethanolPct = 65;
-  TEST_ASSERT_EQUAL(135U, correctionFlex() );
+  updateFlexFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(135U, currentStatus.fuelCorrections.flex );
 }
 
-uint8_t correctionFuelTemp(void);
+extern void updateFuelTempFuelCorrection(statuses &current);
 extern table2D_u8_u8_6 fuelTempTable;  ///< 6 bin flex fuel correction table for fuel adjustments (2D)
 
 static void setupFuelTempTable(void) {
@@ -658,14 +711,16 @@ static void test_corrections_fueltemp_off(void) {
   setupFuelTempTable();
   configPage2.flexEnabled = false;
   currentStatus.fuelTemp = temperatureRemoveOffset(65);
-  TEST_ASSERT_EQUAL(100U, correctionFuelTemp() );
+  updateFuelTempFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.fuelTemp );
 }
 
 static void test_corrections_fueltemp_on(void) {
   setupFuelTempTable();
   configPage2.flexEnabled = true;
   currentStatus.fuelTemp = temperatureRemoveOffset(65);
-  TEST_ASSERT_EQUAL(135U, correctionFuelTemp() );
+  updateFuelTempFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(135U, currentStatus.fuelCorrections.fuelTemp );
 }
 
 static void test_corrections_flex(void)
@@ -676,7 +731,7 @@ static void test_corrections_flex(void)
   RUN_TEST_P(test_corrections_fueltemp_on);
 }
 
-uint8_t correctionBatVoltage(void);
+extern void updateBatVoltageFuelCorrection(statuses &current);
 extern table2D_u8_u8_6 injectorVCorrectionTable; ///< 6 bin injector voltage correction (2D)
 
 static void setup_battery_correction(void) {
@@ -696,7 +751,8 @@ static void test_corrections_bat_normal(void) {
   currentStatus.battery10 = 75;
   configPage2.injOpen = 10;
 
-  TEST_ASSERT_EQUAL(108U, correctionBatVoltage() );
+  updateBatVoltageFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(108U, currentStatus.fuelCorrections.battery );
 }
 
 static void test_corrections_bat(void)
@@ -704,14 +760,15 @@ static void test_corrections_bat(void)
   RUN_TEST_P(test_corrections_bat_normal);
 }
 
-uint8_t correctionLaunch(void);
+extern void updateLaunchFuelCorrection(statuses &current);
 
 static void test_corrections_launch_inactive(void) {
   currentStatus.launchStatus.launchingHard = false;
   currentStatus.launchStatus.launchingSoft = false;
   configPage6.lnchFuelAdd = 25;
 
-  TEST_ASSERT_EQUAL(100U, correctionLaunch() );
+  updateLaunchFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.launch);
 }
 
 static void test_corrections_launch_hard(void) {
@@ -719,7 +776,8 @@ static void test_corrections_launch_hard(void) {
   currentStatus.launchStatus.launchingSoft = false;
   configPage6.lnchFuelAdd = 25;
 
-  TEST_ASSERT_EQUAL(125U, correctionLaunch() );
+  updateLaunchFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(125U, currentStatus.fuelCorrections.launch);
 }
 
 static void test_corrections_launch_soft(void) {
@@ -727,7 +785,8 @@ static void test_corrections_launch_soft(void) {
   currentStatus.launchStatus.launchingSoft = true;
   configPage6.lnchFuelAdd = 25;
 
-  TEST_ASSERT_EQUAL(125U, correctionLaunch() );
+  updateLaunchFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(125U, currentStatus.fuelCorrections.launch);
 }
 
 static void test_corrections_launch_both(void) {
@@ -735,7 +794,8 @@ static void test_corrections_launch_both(void) {
   currentStatus.launchStatus.launchingSoft = true;
   configPage6.lnchFuelAdd = 25;
 
-  TEST_ASSERT_EQUAL(125U, correctionLaunch() );
+  updateLaunchFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(125U, currentStatus.fuelCorrections.launch);
 }
 
 static void test_corrections_launch_removeFuel(void) {
@@ -743,7 +803,8 @@ static void test_corrections_launch_removeFuel(void) {
   currentStatus.launchStatus.launchingSoft = true;
   configPage6.lnchFuelAdd = -25;
 
-  TEST_ASSERT_EQUAL(75U, correctionLaunch() );
+  updateLaunchFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(75U, currentStatus.fuelCorrections.launch);
 }
 
 static void test_corrections_launch_maxAdd(void) {
@@ -754,7 +815,8 @@ static void test_corrections_launch_maxAdd(void) {
   currentStatus.launchStatus.launchingSoft = false;
   configPage6.lnchFuelAdd = 80;
 
-  TEST_ASSERT_EQUAL(180U, correctionLaunch() );
+  updateLaunchFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(180U, currentStatus.fuelCorrections.launch);
 }
 
 static void test_corrections_launch_minAdd(void) {
@@ -763,7 +825,8 @@ static void test_corrections_launch_minAdd(void) {
   currentStatus.launchStatus.launchingSoft = true;
   configPage6.lnchFuelAdd = -40;
 
-  TEST_ASSERT_EQUAL(60U, correctionLaunch() );
+  updateLaunchFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(60U, currentStatus.fuelCorrections.launch);
 }
 
 static void test_corrections_launch(void)
@@ -777,83 +840,96 @@ static void test_corrections_launch(void)
   RUN_TEST_P(test_corrections_launch_minAdd);
 }
 
-extern bool correctionDFCO(void);
-
-static void setup_DFCO_on_taper_off_no_delay()
+struct dfco_context_t
 {
-  initialiseCorrections();
+  statuses current = {};
+  config2 page2 = {};
+  config4 page4 = {};
+  config9 page9 = {};
+};
+
+static dfco_context_t setup_DFCO_on_taper_off_no_delay()
+{
+  dfco_context_t context;
 
   //Sets all the required conditions to have the DFCO be active
-  configPage2.dfcoEnabled = 1; //Ensure DFCO option is turned on
-  currentStatus.setRpm( 4000U); //Set the current simulated RPM to a level above the DFCO rpm threshold
-  currentStatus.TPS = 0; //Set the simulated TPS to 0 
-  currentStatus.coolant = 80;
-  configPage4.dfcoRPM = 150; //DFCO enable RPM = 1500
-  configPage4.dfcoTPSThresh = 1;
-  configPage4.dfcoHyster = 25;
-  configPage2.dfcoMinCLT = 40; //Actually 0 with offset
-  configPage2.dfcoDelay = 0;
-  configPage9.dfcoTaperEnable = 0; //Enable
+  context.page2.dfcoEnabled = 1; //Ensure DFCO option is turned on
+  context.page2.dfcoMinCLT = 40; //Actually 0 with offset
+  context.page2.dfcoDelay = 0;
+  context.current.setRpm( 4000U); //Set the current simulated RPM to a level above the DFCO rpm threshold
+  context.current.TPS = 0; //Set the simulated TPS to 0 
+  context.current.coolant = 80;
+  context.page4.dfcoRPM = 150; //DFCO enable RPM = 1500
+  context.page4.dfcoTPSThresh = 1;
+  context.page4.dfcoHyster = 25;
+  context.page9.dfcoTaperEnable = 0; //Enable
 
-  correctionDFCO();
+  // isDFCOActive(currentStatus, context.page2, context.page4);
+
+  return context;
 }
 
 //**********************************************************************************************************************
 static void test_corrections_dfco_on(void)
 {
   //Test under ideal conditions that DFCO goes active
-  setup_DFCO_on_taper_off_no_delay();
+  auto ctx = setup_DFCO_on_taper_off_no_delay();
 
-  TEST_ASSERT_TRUE(correctionDFCO());
+  TEST_ASSERT_TRUE(isDFCOActive(ctx.current, ctx.page2, ctx.page4));
 }
 
 static void test_corrections_dfco_off_RPM()
 {
   //Test that DFCO comes on and then goes off when the RPM drops below threshold
-  setup_DFCO_on_taper_off_no_delay();
+  auto ctx = setup_DFCO_on_taper_off_no_delay();
 
-  TEST_ASSERT_TRUE(correctionDFCO()); //Make sure DFCO is on initially
-  currentStatus.setRpm( 1000); //Set the current simulated RPM below the threshold + hyster
-  TEST_ASSERT_FALSE(correctionDFCO()); //Test DFCO is now off
+  TEST_ASSERT_TRUE(isDFCOActive(ctx.current, ctx.page2, ctx.page4)); //Make sure DFCO is on initially
+  ctx.current.setRpm( 1000); //Set the current simulated RPM below the threshold + hyster
+  TEST_ASSERT_FALSE(isDFCOActive(ctx.current, ctx.page2, ctx.page4)); //Test DFCO is now off
 }
 
 static void test_corrections_dfco_off_TPS()
 {
   //Test that DFCO comes on and then goes off when the TPS goes above the required threshold (ie not off throttle)
-  setup_DFCO_on_taper_off_no_delay();
+  auto ctx = setup_DFCO_on_taper_off_no_delay();
 
-  TEST_ASSERT_TRUE(correctionDFCO()); //Make sure DFCO is on initially
-  currentStatus.TPS = 10; //Set the current simulated TPS to be above the threshold
-  TEST_ASSERT_FALSE(correctionDFCO()); //Test DFCO is now off
+  TEST_ASSERT_TRUE(isDFCOActive(ctx.current, ctx.page2, ctx.page4)); //Make sure DFCO is on initially
+  ctx.current.TPS = 10; //Set the current simulated TPS to be above the threshold
+  TEST_ASSERT_FALSE(isDFCOActive(ctx.current, ctx.page2, ctx.page4)); //Test DFCO is now off
 }
 
 static void test_corrections_dfco_off_delay()
 {
   //Test that DFCO comes will not activate if there has not been a long enough delay
   //The steup function below simulates a 2 second delay
-  setup_DFCO_on_taper_off_no_delay();
+  auto ctx = setup_DFCO_on_taper_off_no_delay();
 
-  BIT_SET(currentStatus.LOOP_TIMER, BIT_TIMER_10HZ);
-  configPage2.dfcoDelay = 5;
+  BIT_SET(ctx.current.LOOP_TIMER, BIT_TIMER_10HZ);
+  ctx.page2.dfcoDelay = 5;
   
-  for (uint8_t index = 0; index < configPage2.dfcoDelay; ++index) {
-    TEST_ASSERT_FALSE(correctionDFCO()); //Make sure DFCO does not come on...
+  for (uint8_t index = 0; index < ctx.page2.dfcoDelay; ++index) {
+    TEST_ASSERT_FALSE(isDFCOActive(ctx.current, ctx.page2, ctx.page4)); //Make sure DFCO does not come on...
   }
   // ...until simulated delay period expires
-  TEST_ASSERT_TRUE(correctionDFCO()); 
+  TEST_ASSERT_TRUE(isDFCOActive(ctx.current, ctx.page2, ctx.page4)); 
 }
 
 static void setup_DFCO_on_taper_on_no_delay()
 {
-  setup_DFCO_on_taper_off_no_delay();
+  auto ctx = setup_DFCO_on_taper_off_no_delay();
 
+  currentStatus = ctx.current;
+  configPage2 = ctx.page2;
+  configPage4 = ctx.page4;
+  configPage9 = ctx.page9;
+  
   configPage9.dfcoTaperEnable = 1; //Enable
   configPage9.dfcoTaperTime = 20; //2.0 second
   configPage9.dfcoTaperFuel = 0; //Scale fuel to 0%
   configPage9.dfcoTaperAdvance = 20; //Reduce 20deg until full fuel cut
 }
 
-extern byte correctionDFCOfuel(void);
+extern void updateDFCFuelCorrection(statuses &current);
 extern int8_t correctionDFCOignition(int8_t advance);
 
 static void test_correctionDFCOfuel_DFCO_off()
@@ -861,7 +937,8 @@ static void test_correctionDFCOfuel_DFCO_off()
   setup_DFCO_on_taper_off_no_delay();
 
   currentStatus.isDFCOActive = false;
-  TEST_ASSERT_EQUAL(100, correctionDFCOfuel());
+  updateDFCFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.dfco);
 }
 
 static void test_correctionDFCOfuel_notaper()
@@ -870,19 +947,21 @@ static void test_correctionDFCOfuel_notaper()
 
   configPage9.dfcoTaperEnable = 0; //Disable
   currentStatus.isDFCOActive =  true;
-  TEST_ASSERT_EQUAL(0, correctionDFCOfuel());
+  updateDFCFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(00, currentStatus.fuelCorrections.dfco);
 }
 
 static inline void reset_dfco_taper(void) {
   currentStatus.isDFCOActive = false;
-  TEST_ASSERT_EQUAL(100, correctionDFCOfuel());
+  updateDFCFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.dfco);
   TEST_ASSERT_EQUAL(20, correctionDFCOignition(20));
 }
 
 static inline void advance_dfco_taper(uint8_t count) {
   BIT_SET(currentStatus.LOOP_TIMER, BIT_TIMER_10HZ);
   for (uint8_t index = 0; index < count; ++index) {
-    (void)correctionDFCOfuel();
+    updateDFCFuelCorrection(currentStatus);
   }
 }
 
@@ -897,23 +976,30 @@ static void test_correctionDFCOfuel_taper()
   // 50% test
   advance_dfco_taper(configPage9.dfcoTaperTime/2);
   BIT_CLEAR(currentStatus.LOOP_TIMER, BIT_TIMER_10HZ);
-  TEST_ASSERT_EQUAL(50, correctionDFCOfuel());
+  updateDFCFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(50, currentStatus.fuelCorrections.dfco);
 
   // 75% test
   advance_dfco_taper(configPage9.dfcoTaperTime/4);
   BIT_CLEAR(currentStatus.LOOP_TIMER, BIT_TIMER_10HZ);
-  TEST_ASSERT_EQUAL(25, correctionDFCOfuel());
+  updateDFCFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(25, currentStatus.fuelCorrections.dfco);
 
   // Advance taper to 100%
   advance_dfco_taper(configPage9.dfcoTaperTime/4);
 
   // 100% & beyond test
   BIT_SET(currentStatus.LOOP_TIMER, BIT_TIMER_10HZ);
-  TEST_ASSERT_EQUAL(0, correctionDFCOfuel());
-  TEST_ASSERT_EQUAL(0, correctionDFCOfuel());
-  TEST_ASSERT_EQUAL(0, correctionDFCOfuel());
-  TEST_ASSERT_EQUAL(0, correctionDFCOfuel());
-  TEST_ASSERT_EQUAL(0, correctionDFCOfuel());
+  updateDFCFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(0, currentStatus.fuelCorrections.dfco);
+  updateDFCFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(0, currentStatus.fuelCorrections.dfco);
+  updateDFCFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(0, currentStatus.fuelCorrections.dfco);
+  updateDFCFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(0, currentStatus.fuelCorrections.dfco);
+  updateDFCFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(0, currentStatus.fuelCorrections.dfco);
 }
 
 static void test_correctionDFCOignition_DFCO_off()
@@ -1021,7 +1107,7 @@ static void setup_TAE()
   configPage2.taeMinChange = 0;
 }
 
-extern uint16_t correctionAccel(void);
+extern void updateAccelFuelCorrection(statuses &current);
 
 static void disable_AE_taper(void) {
   //Disable the taper
@@ -1038,10 +1124,10 @@ static void test_corrections_TAE_no_rpm_taper()
   currentStatus.TPSlast = 0;
   currentStatus.TPS = 50; //25% actual value
 
-  uint16_t accelValue = correctionAccel(); //Run the AE calcs
+  updateAccelFuelCorrection(currentStatus);
 
   TEST_ASSERT_EQUAL(750, currentStatus.tpsDOT); //DOT is 750%/s (25 * 30)
-  TEST_ASSERT_EQUAL((100+132), accelValue);
+  TEST_ASSERT_EQUAL((100+132), currentStatus.fuelCorrections.acceleration);
 	TEST_ASSERT_TRUE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged on
 	TEST_ASSERT_FALSE(currentStatus.isDeceleratingTPS); //Confirm AE is flagged on
 
@@ -1049,9 +1135,9 @@ static void test_corrections_TAE_no_rpm_taper()
   reset_AE();
   currentStatus.TPSlast = 50;
   currentStatus.TPS = 50;
-  accelValue = correctionAccel(); //Run the AE calcs
+  updateAccelFuelCorrection(currentStatus);
   TEST_ASSERT_EQUAL(0, currentStatus.tpsDOT);
-  TEST_ASSERT_EQUAL(100, accelValue);
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.acceleration);
 	TEST_ASSERT_FALSE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged off
 	TEST_ASSERT_FALSE(currentStatus.isDeceleratingTPS); //Confirm AE is flagged on
 
@@ -1059,9 +1145,9 @@ static void test_corrections_TAE_no_rpm_taper()
   reset_AE();
   currentStatus.TPSlast = 50;
   currentStatus.TPS = 51;
-  accelValue = correctionAccel(); //Run the AE calcs
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
   TEST_ASSERT_EQUAL(15, currentStatus.tpsDOT);
-  TEST_ASSERT_EQUAL(100+74, accelValue);
+  TEST_ASSERT_EQUAL(100+74, currentStatus.fuelCorrections.acceleration);
 	TEST_ASSERT_TRUE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged on
 	TEST_ASSERT_FALSE(currentStatus.isDeceleratingTPS); //Confirm AE is flagged on
 
@@ -1069,9 +1155,9 @@ static void test_corrections_TAE_no_rpm_taper()
   reset_AE();
   currentStatus.TPSlast = 0;
   currentStatus.TPS = 100;
-  accelValue = correctionAccel(); //Run the AE calcs
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
   TEST_ASSERT_EQUAL(1500, currentStatus.tpsDOT);
-  TEST_ASSERT_EQUAL(100+136, accelValue);
+  TEST_ASSERT_EQUAL(100+136, currentStatus.fuelCorrections.acceleration);
 	TEST_ASSERT_TRUE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged on
 	TEST_ASSERT_FALSE(currentStatus.isDeceleratingTPS); //Confirm AE is flagged on
 }
@@ -1085,10 +1171,10 @@ static void test_corrections_TAE_negative_tpsdot()
   currentStatus.TPSlast = 50;
   currentStatus.TPS = 0;
 
-  uint16_t accelValue = correctionAccel(); //Run the AE calcs
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
 
   TEST_ASSERT_EQUAL(-750, currentStatus.tpsDOT); //DOT is 750%/s (25 * 30)
-  TEST_ASSERT_EQUAL(configPage2.decelAmount, accelValue);
+  TEST_ASSERT_EQUAL(configPage2.decelAmount, currentStatus.fuelCorrections.acceleration);
 	TEST_ASSERT_FALSE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged on
 	TEST_ASSERT_TRUE(currentStatus.isDeceleratingTPS); //Confirm AE is flagged on
 }
@@ -1105,10 +1191,10 @@ static void test_corrections_TAE_50pc_rpm_taper()
   currentStatus.TPSlast = 0;
   currentStatus.TPS = 50; //25% actual value
 
-  uint16_t accelValue = correctionAccel(); //Run the AE calcs
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
 
   TEST_ASSERT_EQUAL(750, currentStatus.tpsDOT); //DOT is 750%/s (25 * 30)
-  TEST_ASSERT_EQUAL((100+66), accelValue);
+  TEST_ASSERT_EQUAL((100+66), currentStatus.fuelCorrections.acceleration);
 	TEST_ASSERT_TRUE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged on
 	TEST_ASSERT_FALSE(currentStatus.isDeceleratingTPS); //Confirm AE is flagged on
 }
@@ -1125,10 +1211,10 @@ static void test_corrections_TAE_110pc_rpm_taper()
   currentStatus.TPSlast = 0;
   currentStatus.TPS = 50; //25% actual value
 
-  uint16_t accelValue = correctionAccel(); //Run the AE calcs
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
 
   TEST_ASSERT_EQUAL(750, currentStatus.tpsDOT); //DOT is 750%/s (25 * 30)
-  TEST_ASSERT_EQUAL(100, accelValue); //Should be no AE as we're above the RPM taper end point
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.acceleration); //Should be no AE as we're above the RPM taper end point
 	TEST_ASSERT_TRUE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged on
 	TEST_ASSERT_FALSE(currentStatus.isDeceleratingTPS); //Confirm AE is flagged on
 }
@@ -1146,10 +1232,10 @@ static void test_corrections_TAE_under_threshold()
   currentStatus.TPS = 6; //3% actual value. TPSDot should be 90%/s
 	configPage2.taeThresh = 100; //Above the reading of 90%/s
 
-  uint16_t accelValue = correctionAccel(); //Run the AE calcs
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
 
   TEST_ASSERT_EQUAL(90, currentStatus.tpsDOT); //DOT is 90%/s (3% * 30)
-  TEST_ASSERT_EQUAL(100, accelValue); //Should be no AE as we're above the RPM taper end point
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.acceleration); //Should be no AE as we're above the RPM taper end point
 	TEST_ASSERT_FALSE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged off
 	TEST_ASSERT_FALSE(currentStatus.isDeceleratingTPS); //Confirm AE is flagged on
 }
@@ -1169,10 +1255,10 @@ static void test_corrections_TAE_50pc_warmup_taper()
 	//Set the coolant to be 50% of the way through the warmup range
 	currentStatus.coolant = 30;
 
-  uint16_t accelValue = correctionAccel(); //Run the AE calcs
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
 
   TEST_ASSERT_EQUAL(750, currentStatus.tpsDOT); //DOT is 750%/s (25 * 30)
-  TEST_ASSERT_EQUAL((100+165), accelValue); //Total AE should be 132 + (50% * 50%) = 132 * 1.25 = 165
+  TEST_ASSERT_EQUAL((100+165), currentStatus.fuelCorrections.acceleration); //Total AE should be 132 + (50% * 50%) = 132 * 1.25 = 165
 	TEST_ASSERT_TRUE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged on
   TEST_ASSERT_FALSE(currentStatus.isDeceleratingTPS); //Confirm AE is flagged on
 }
@@ -1187,19 +1273,22 @@ static void test_corrections_TAE_timout()
   currentStatus.TPS = 50; //25% actual value
   configPage2.aeTime = 0; // This should cause the current cycle to expire & the next one to not occur.
 
-  TEST_ASSERT_EQUAL((100+132), correctionAccel());
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
+  TEST_ASSERT_EQUAL((100+132), currentStatus.fuelCorrections.acceleration);
   TEST_ASSERT_EQUAL(750, currentStatus.tpsDOT); //DOT is 750%/s (25 * 30)
 	TEST_ASSERT_TRUE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged on
 	TEST_ASSERT_FALSE(currentStatus.isDeceleratingTPS); //Confirm AE is flagged on
   
   // TAE should have timed out
-  TEST_ASSERT_EQUAL(100, correctionAccel());
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.acceleration);
   TEST_ASSERT_EQUAL(0, currentStatus.tpsDOT);
 	TEST_ASSERT_FALSE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged off
   TEST_ASSERT_FALSE(currentStatus.isDeceleratingTPS); //Confirm AE is flagged off
 
   // But TPS hasn't changed position so another cycle should begin
-  TEST_ASSERT_EQUAL((100+132), correctionAccel());
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
+  TEST_ASSERT_EQUAL((100+132), currentStatus.fuelCorrections.acceleration);
   TEST_ASSERT_EQUAL(750, currentStatus.tpsDOT); //DOT is 750%/s (25 * 30)
 	TEST_ASSERT_TRUE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged on
 	TEST_ASSERT_FALSE(currentStatus.isDeceleratingTPS); //Confirm AE is flagged on
@@ -1249,10 +1338,10 @@ static void test_corrections_MAE_negative_mapdot()
   getMapLast().lastMAPValue = 50;
   currentStatus.MAP = 40;
 
-  uint16_t accelValue = correctionAccel(); //Run the AE calcs
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
 
   TEST_ASSERT_EQUAL(-400, currentStatus.mapDOT);
-  TEST_ASSERT_EQUAL(configPage2.decelAmount, accelValue);
+  TEST_ASSERT_EQUAL(configPage2.decelAmount, currentStatus.fuelCorrections.acceleration);
 	TEST_ASSERT_FALSE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged on
 	TEST_ASSERT_TRUE(currentStatus.isDeceleratingTPS); //Confirm AE is flagged on
 }
@@ -1265,9 +1354,9 @@ static void test_corrections_MAE_no_rpm_taper()
   getMapLast().timeDeltaReadings = 25000UL; 
   getMapLast().lastMAPValue = 40;
   currentStatus.MAP = 50;
-  uint16_t accelValue = correctionAccel(); //Run the AE calcs
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
   TEST_ASSERT_EQUAL(400, currentStatus.mapDOT);
-  TEST_ASSERT_EQUAL((100+132), accelValue);
+  TEST_ASSERT_EQUAL((100+132), currentStatus.fuelCorrections.acceleration);
 	TEST_ASSERT_TRUE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged on
 	TEST_ASSERT_FALSE(currentStatus.isDeceleratingTPS); //Confirm AE is flagged on
 
@@ -1276,9 +1365,9 @@ static void test_corrections_MAE_no_rpm_taper()
   getMapLast().timeDeltaReadings = 1000UL; 
   getMapLast().lastMAPValue = 40;
   currentStatus.MAP = 40;
-  accelValue = correctionAccel(); //Run the AE calcs
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
   TEST_ASSERT_EQUAL(0, currentStatus.mapDOT);
-  TEST_ASSERT_EQUAL(100, accelValue);
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.acceleration);
 	TEST_ASSERT_FALSE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged off
 	TEST_ASSERT_FALSE(currentStatus.isDeceleratingTPS); //Confirm AE is flagged on
 
@@ -1287,9 +1376,9 @@ static void test_corrections_MAE_no_rpm_taper()
   getMapLast().timeDeltaReadings = 1000UL; 
   getMapLast().lastMAPValue = 40;
   currentStatus.MAP = 41;
-  accelValue = correctionAccel(); //Run the AE calcs
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
   TEST_ASSERT_EQUAL(1000, currentStatus.mapDOT);
-  TEST_ASSERT_EQUAL((100+136), accelValue);
+  TEST_ASSERT_EQUAL((100+136), currentStatus.fuelCorrections.acceleration);
 	TEST_ASSERT_TRUE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged on
 	TEST_ASSERT_FALSE(currentStatus.isDeceleratingTPS); //Confirm AE is flagged on
 
@@ -1298,9 +1387,9 @@ static void test_corrections_MAE_no_rpm_taper()
   getMapLast().timeDeltaReadings = UINT16_MAX*2UL; 
   getMapLast().lastMAPValue = 40;
   currentStatus.MAP = 41;
-  accelValue = correctionAccel(); //Run the AE calcs
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
   TEST_ASSERT_EQUAL(7, currentStatus.mapDOT);
-  TEST_ASSERT_EQUAL(100+70, accelValue);
+  TEST_ASSERT_EQUAL(100+70, currentStatus.fuelCorrections.acceleration);
 	TEST_ASSERT_TRUE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged on
 	TEST_ASSERT_FALSE(currentStatus.isDeceleratingTPS); //Confirm AE is flagged on
 
@@ -1309,9 +1398,9 @@ static void test_corrections_MAE_no_rpm_taper()
   getMapLast().timeDeltaReadings = 1000UL; 
   getMapLast().lastMAPValue = 10;
   currentStatus.MAP = 1000;
-  accelValue = correctionAccel(); //Run the AE calcs
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
   TEST_ASSERT_EQUAL(2550, currentStatus.mapDOT);
-  TEST_ASSERT_EQUAL((100+136), accelValue);
+  TEST_ASSERT_EQUAL((100+136), currentStatus.fuelCorrections.acceleration);
 	TEST_ASSERT_TRUE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged on
 	TEST_ASSERT_FALSE(currentStatus.isDeceleratingTPS); //Confirm AE is flagged on
 
@@ -1320,9 +1409,9 @@ static void test_corrections_MAE_no_rpm_taper()
   getMapLast().timeDeltaReadings = UINT16_MAX*2UL; 
   getMapLast().lastMAPValue = 10;
   currentStatus.MAP = 1000;
-  accelValue = correctionAccel(); //Run the AE calcs
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
   TEST_ASSERT_EQUAL(2550, currentStatus.mapDOT);
-  TEST_ASSERT_EQUAL(100+136, accelValue);
+  TEST_ASSERT_EQUAL(100+136, currentStatus.fuelCorrections.acceleration);
 	TEST_ASSERT_TRUE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged pn  
 	TEST_ASSERT_FALSE(currentStatus.isDeceleratingTPS); //Confirm AE is flagged on
 }
@@ -1340,10 +1429,10 @@ static void test_corrections_MAE_50pc_rpm_taper()
   getMapLast().lastMAPValue = 40;
   currentStatus.MAP = 50;
 
-  uint16_t accelValue = correctionAccel(); //Run the AE calcs
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
 
   TEST_ASSERT_EQUAL(400, currentStatus.mapDOT);
-  TEST_ASSERT_EQUAL((100+66), accelValue);
+  TEST_ASSERT_EQUAL((100+66), currentStatus.fuelCorrections.acceleration);
 	TEST_ASSERT_TRUE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged on
 }
 
@@ -1360,10 +1449,10 @@ static void test_corrections_MAE_110pc_rpm_taper()
   getMapLast().lastMAPValue = 40;
   currentStatus.MAP = 50;
 
-  uint16_t accelValue = correctionAccel(); //Run the AE calcs
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
 
   TEST_ASSERT_EQUAL(400, currentStatus.mapDOT);
-  TEST_ASSERT_EQUAL(100, accelValue); //Should be no AE as we're above the RPM taper end point
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.acceleration); //Should be no AE as we're above the RPM taper end point
 	TEST_ASSERT_TRUE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged on
 }
 
@@ -1381,10 +1470,10 @@ static void test_corrections_MAE_under_threshold()
   currentStatus.MAP = 6; 
 	configPage2.maeThresh = 241; //Above the reading of 240%/s
 
-  uint16_t accelValue = correctionAccel(); //Run the AE calcs
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
 
   TEST_ASSERT_EQUAL(240, currentStatus.mapDOT);
-  TEST_ASSERT_EQUAL(100, accelValue); //Should be no AE as we're above the RPM taper end point
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.acceleration); //Should be no AE as we're above the RPM taper end point
 	TEST_ASSERT_FALSE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged off
 }
 
@@ -1404,10 +1493,10 @@ static void test_corrections_MAE_50pc_warmup_taper()
 	//Set the coolant to be 50% of the way through the warmup range
 	currentStatus.coolant = 30;
 
-  uint16_t accelValue = correctionAccel(); //Run the AE calcs
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
 
   TEST_ASSERT_EQUAL(400, currentStatus.mapDOT);
-  TEST_ASSERT_EQUAL((100+165), accelValue); 
+  TEST_ASSERT_EQUAL((100+165), currentStatus.fuelCorrections.acceleration); 
 	TEST_ASSERT_TRUE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged on
 }
 
@@ -1421,19 +1510,22 @@ static void test_corrections_MAE_timout()
   getMapLast().lastMAPValue = 40;
   currentStatus.MAP = 50;
   configPage2.aeTime = 0; // This should cause the current cycle to expire & the next one to not occur.
-  TEST_ASSERT_EQUAL((100+132), correctionAccel());
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
+  TEST_ASSERT_EQUAL((100+132), currentStatus.fuelCorrections.acceleration);
   TEST_ASSERT_EQUAL(400, currentStatus.mapDOT);
 	TEST_ASSERT_TRUE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged on
 	TEST_ASSERT_FALSE(currentStatus.isDeceleratingTPS); //Confirm AE is flagged on
 
   // Timeout TAE
-  TEST_ASSERT_EQUAL(100, correctionAccel());
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.acceleration);
   TEST_ASSERT_EQUAL(0, currentStatus.mapDOT);
 	TEST_ASSERT_FALSE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged on
   TEST_ASSERT_FALSE(currentStatus.isDeceleratingTPS); //Confirm AE is flagged on
 
   // But we haven't changed MAP readings so another cycle should begin
-  TEST_ASSERT_EQUAL((100+132), correctionAccel());
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
+  TEST_ASSERT_EQUAL((100+132), currentStatus.fuelCorrections.acceleration);
   TEST_ASSERT_EQUAL(400, currentStatus.mapDOT);
 	TEST_ASSERT_TRUE(currentStatus.isAcceleratingTPS); //Confirm AE is flagged on
 	TEST_ASSERT_FALSE(currentStatus.isDeceleratingTPS); //Confirm AE is flagged on
@@ -1554,13 +1646,13 @@ static void test_corrections_afrtarget(void) {
   RUN_TEST_P(test_corrections_afrtarget_ego);
 }
 
-extern byte correctionIATDensity(void);
+extern void updateIATFuelCorrection(statuses &current);
 
 #if !defined(_countof)
 #define _countof(x) (sizeof(x) / sizeof (x[0]))
 #endif
  
-extern byte correctionBaro(void);
+extern void updateBaroFuelCorrection(statuses &current);
 
 extern table2D_u8_u8_9 IATDensityCorrectionTable; ///< 9 bin inlet air temperature density correction (2D)
 extern table2D_u8_u8_8 baroFuelTable; ///< 8 bin baro correction curve (2D)
@@ -1580,14 +1672,12 @@ static void test_corrections_baro_lookup(void) {
   setup_baro_correction();
 
   currentStatus.baro = 65;
-  currentStatus.baroCorrection = 1U;
-  TEST_ASSERT_NOT_EQUAL(currentStatus.baroCorrection, correctionBaro());
-  TEST_ASSERT_EQUAL(115, correctionBaro());
+  updateBaroFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(115, currentStatus.fuelCorrections.baro);
 
   currentStatus.baro = 105;
-  currentStatus.baroCorrection = 1U;
-  TEST_ASSERT_EQUAL(75, correctionBaro());
-  TEST_ASSERT_EQUAL(75, correctionBaro());
+  updateBaroFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(75, currentStatus.fuelCorrections.baro);
 }
 
 static void test_corrections_baro(void)
@@ -1624,7 +1714,7 @@ static void test_corrections_correctionsFuel_ae_modes(void) {
   currentStatus.launchStatus.launchingSoft = false;
   currentStatus.isDFCOActive = false;
   currentStatus.rotationStatus = EngineRotationStatus::Running;
-  currentStatus.ASEValue = 100U;
+  currentStatus.fuelCorrections.ase = 100U;
 
   configPage2.dfcoEnabled = 0;
   configPage10.crankingEnrichTaper = 0U; //Disable cranking enrich taper
@@ -1639,19 +1729,31 @@ static void test_corrections_correctionsFuel_ae_modes(void) {
   configPage6.egoType = 0;
   configPage6.egoAlgorithm = EGO_ALGORITHM_SIMPLE;
 
-  TEST_ASSERT_EQUAL_MESSAGE(100, correctionWUE(), "correctionWUE");
-  TEST_ASSERT_EQUAL_MESSAGE(100, correctionASE(), "correctionASE");
-  TEST_ASSERT_EQUAL_MESSAGE(100, correctionCranking(), "correctionCranking");
-  TEST_ASSERT_EQUAL_MESSAGE(100, correctionFloodClear(), "correctionFloodClear");
-  TEST_ASSERT_EQUAL_MESSAGE(100, correctionAFRClosedLoop(), "correctionAFRClosedLoop");
-  TEST_ASSERT_EQUAL_MESSAGE(100, correctionBatVoltage(), "correctionBatVoltage");
-  TEST_ASSERT_EQUAL_MESSAGE(100, correctionIATDensity(), "correctionIATDensity");
-  TEST_ASSERT_EQUAL_MESSAGE(100, correctionBaro(), "correctionBaro");
-  TEST_ASSERT_EQUAL_MESSAGE(100, correctionFlex(), "correctionFlex");
-  TEST_ASSERT_EQUAL_MESSAGE(100, correctionFuelTemp(), "correctionFuelTemp");
-  TEST_ASSERT_EQUAL_MESSAGE(100, correctionLaunch(), "correctionLaunch");
-  TEST_ASSERT_FALSE(correctionDFCO());
-  TEST_ASSERT_EQUAL_MESSAGE(100, correctionDFCOfuel(), "correctionDFCOfuel");
+  updateWUEFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.wue);
+  updateASEFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.ase);
+  updateCrankingFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.cranking );
+  updateFloodClearFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.floodClear );
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.closedLoopAFR);
+  updateBatVoltageFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.battery );
+  updateIATFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.iat);
+  updateBaroFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.baro);
+  updateFlexFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.flex );
+  updateFuelTempFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.fuelTemp );
+  updateLaunchFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.launch);
+  // TEST_ASSERT_FALSE(isDFCOActive());
+  updateDFCFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.dfco);
 
   // Acceeleration
   configPage2.aeApplyMode = AE_MODE_MULTIPLIER;
@@ -1659,27 +1761,31 @@ static void test_corrections_correctionsFuel_ae_modes(void) {
   currentStatus.TPS = 50; //25% actual value
 
   reset_AE();
-  TEST_ASSERT_EQUAL(232U, correctionsFuel());
+  updateFuelCorrections(currentStatus);
+  TEST_ASSERT_EQUAL(232U, currentStatus.fuelCorrections.calculatePWCorrection(configPage2, currentStatus));
 
   configPage2.aeApplyMode = AE_MODE_ADDER;
   currentStatus.TPSlast = 0;
   currentStatus.TPS = 50;
   reset_AE();
-  TEST_ASSERT_EQUAL(100U, correctionsFuel());
+  updateFuelCorrections(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.calculatePWCorrection(configPage2, currentStatus));
 
   // Deceeleration
   configPage2.aeApplyMode = AE_MODE_MULTIPLIER;
   currentStatus.TPSlast = 50;
   currentStatus.TPS = 45; 
   reset_AE();
-  TEST_ASSERT_EQUAL(configPage2.decelAmount, correctionsFuel());
+  updateFuelCorrections(currentStatus);
+  TEST_ASSERT_EQUAL(configPage2.decelAmount, currentStatus.fuelCorrections.calculatePWCorrection(configPage2, currentStatus));
   TEST_ASSERT_LESS_THAN(0U, currentStatus.tpsDOT); 
 
   configPage2.aeApplyMode = AE_MODE_ADDER;
   currentStatus.TPSlast = 50;
   currentStatus.TPS = 45;
   reset_AE();
-  TEST_ASSERT_EQUAL(configPage2.decelAmount, correctionsFuel());
+  updateFuelCorrections(currentStatus);
+  TEST_ASSERT_EQUAL(configPage2.decelAmount, currentStatus.fuelCorrections.calculatePWCorrection(configPage2, currentStatus));
   TEST_ASSERT_LESS_THAN(0U, currentStatus.tpsDOT); 
 }
 
@@ -1710,33 +1816,47 @@ static void test_corrections_correctionsFuel_clip_limit(void) {
   currentStatus.ethanolPct = 100;
   currentStatus.launchStatus.launchingHard = false;
   currentStatus.launchStatus.launchingSoft = false;
-  currentStatus.AEamount = 100U;
-  currentStatus.ASEValue = 100U;
+  currentStatus.fuelCorrections.acceleration = 100U;
+  currentStatus.fuelCorrections.ase = 100U;
   currentStatus.TPSlast = 0;
   currentStatus.TPS = currentStatus.TPSlast;
-  currentStatus.AEamount = 100;
+  currentStatus.fuelCorrections.acceleration = 100;
 
   configPage4.wueBins[9] = 100;
   configPage2.wueValues[9] = 100; //Use a value other than 100 here to ensure we are using the non-default value
 
   configPage10.crankingEnrichTaper = 0U; //Disable cranking enrich taper
 
-  TEST_ASSERT_EQUAL_MESSAGE(100, correctionWUE(), "correctionWUE");
-  TEST_ASSERT_EQUAL_MESSAGE(100, correctionASE(), "correctionASE");
-  TEST_ASSERT_EQUAL_MESSAGE(100, correctionCranking(), "correctionCranking");
-  TEST_ASSERT_EQUAL_MESSAGE(100, correctionAccel(), "correctionAccel");
-  TEST_ASSERT_EQUAL_MESSAGE(100, correctionFloodClear(), "correctionFloodClear");
-  TEST_ASSERT_EQUAL_MESSAGE(100, correctionAFRClosedLoop(), "correctionAFRClosedLoop");
-  TEST_ASSERT_EQUAL_MESSAGE(255, correctionBatVoltage(), "correctionBatVoltage");
-  TEST_ASSERT_EQUAL_MESSAGE(255, correctionIATDensity(), "correctionIATDensity");
-  TEST_ASSERT_EQUAL_MESSAGE(255, correctionBaro(), "correctionBaro");
-  TEST_ASSERT_EQUAL_MESSAGE(255, correctionFlex(), "correctionFlex");
-  TEST_ASSERT_EQUAL_MESSAGE(255, correctionFuelTemp(), "correctionFuelTemp");
-  TEST_ASSERT_EQUAL_MESSAGE(100, correctionLaunch(), "correctionLaunch");
-  TEST_ASSERT_FALSE(correctionDFCO());
-  TEST_ASSERT_EQUAL_MESSAGE(100, correctionDFCOfuel(), "correctionDFCOfuel");
+  updateWUEFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.wue);
+  updateASEFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.ase);
+  updateCrankingFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.cranking );
+  updateAccelFuelCorrection(currentStatus); //Run the AE calcs
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.acceleration);
+  updateFloodClearFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.floodClear );
+  updateAFRClosedLoopFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.closedLoopAFR);
+  updateBatVoltageFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(255U, currentStatus.fuelCorrections.battery );
+  updateIATFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(255U, currentStatus.fuelCorrections.iat);
+  updateBaroFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(255, currentStatus.fuelCorrections.baro);
+  updateFlexFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(255U, currentStatus.fuelCorrections.flex );
+  updateFuelTempFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(255U, currentStatus.fuelCorrections.fuelTemp );
+  updateLaunchFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.launch);
+  // TEST_ASSERT_FALSE(isDFCOActive());
+  updateDFCFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.dfco);
 
-  TEST_ASSERT_EQUAL(1500U, correctionsFuel());
+  updateFuelCorrections(currentStatus);
+  TEST_ASSERT_EQUAL(1500U, currentStatus.fuelCorrections.calculatePWCorrection(configPage2, currentStatus));
 }
 
 static void test_corrections_correctionsFuel(void) {

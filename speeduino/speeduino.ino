@@ -63,6 +63,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "src/controllers/nitrous/nitrousController.h"
 #include "src/controllers/auxChannels/auxChannelController.h"
 #include "src/controllers/ignBypass/ignBypassControl.h"
+#include "src/corrections/dfco.h"
 
 #define CRANK_RUN_HYSTER    15
 
@@ -407,7 +408,9 @@ BEGIN_LTO_ALWAYS_INLINE(void) loop(void)
       //Check that the duty cycle of the chosen pulsewidth isn't too high.
       //Calculate an injector pulsewidth from the VE
       currentStatus.afrTarget = calculateAfrTarget(afrTable, currentStatus, configPage2, configPage6);
-      currentStatus.corrections = correctionsFuel();
+      currentStatus.isDFCOActive = isDFCOActive(currentStatus, configPage2, configPage4);
+      updateFuelCorrections(currentStatus);
+      currentStatus.totalFuelCorrectionPct = currentStatus.fuelCorrections.calculatePWCorrection(configPage2, currentStatus);
 
       pulseWidths pulse_widths = computePulseWidths(
                                     configPage2,
