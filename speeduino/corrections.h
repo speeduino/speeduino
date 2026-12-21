@@ -4,8 +4,6 @@ All functions in the gamma file return
 #ifndef CORRECTIONS_H
 #define CORRECTIONS_H
 
-#include "src/corrections/fuel_corrections_t.h"
-
 /// @cond
 // Forward declarations
 struct config2;
@@ -16,9 +14,6 @@ struct table3d16RpmLoad;
 
 void initialiseCorrections(void);
 void resetCorrections(void);
-
-/** @brief Returns true if deceleration fuel cutoff should be on, false if its off */
-bool isDFCOActive(const statuses &current, const config2 &page2, const config4 &page4);
 
 void updateFuelCorrections(statuses &current);
 uint8_t calculateAfrTarget(table3d16RpmLoad &afrLookUpTable, const statuses &current, const config2 &page2, const config6 &page6);

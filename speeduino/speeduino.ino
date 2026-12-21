@@ -63,6 +63,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "src/controllers/nitrous/nitrousController.h"
 #include "src/controllers/auxChannels/auxChannelController.h"
 #include "src/controllers/ignBypass/ignBypassControl.h"
+#include "src/corrections/dfco.h"
 
 #define CRANK_RUN_HYSTER    15
 
