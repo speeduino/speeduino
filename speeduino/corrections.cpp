@@ -555,25 +555,25 @@ TESTABLE_INLINE_STATIC void updateLaunchFuelCorrection(statuses &current)
 
 // ============================= Deceleration Fuel Cut Off (DFCO) correction =============================
 
-TESTABLE_INLINE_STATIC uint8_t correctionDFCOfuel(void)
+TESTABLE_INLINE_STATIC void updateDFCFuelCorrection(statuses &current)
 {
-  uint8_t scaleValue = NO_FUEL_CORRECTION;
-  if ( currentStatus.isDFCOActive )
+  if ( current.isDFCOActive )
   {
     if ( (configPage9.dfcoTaperEnable == 1U) && (dfcoTaper != 0U) )
     {
       //Do a check if the user reduced the duration while active to avoid overflow
       if (dfcoTaper > configPage9.dfcoTaperTime) { dfcoTaper = configPage9.dfcoTaperTime; }
-      scaleValue = (uint8_t)map(dfcoTaper, 
+      current.fuelCorrections.dfco = (uint8_t)map(dfcoTaper, 
                                 configPage9.dfcoTaperTime, 0, 
                                 NO_FUEL_CORRECTION, configPage9.dfcoTaperFuel);
-      if( BIT_CHECK(currentStatus.LOOP_TIMER, BIT_TIMER_10HZ) ) { --dfcoTaper; }
+      if( BIT_CHECK(current.LOOP_TIMER, BIT_TIMER_10HZ) ) { --dfcoTaper; }
     }
-    else { scaleValue = 0; } //Taper ended or disabled, disable fuel
+    else { current.fuelCorrections.dfco = 0; } //Taper ended or disabled, disable fuel
   }
-  else { dfcoTaper = configPage9.dfcoTaperTime; } //Keep updating the duration until DFCO is active
-
-  return scaleValue;
+  else { 
+    dfcoTaper = configPage9.dfcoTaperTime; //Keep updating the duration until DFCO is active
+    current.fuelCorrections.dfco = NO_FUEL_CORRECTION;
+  }
 }
 
 bool isDFCOActive(const statuses &current, const config2 &page2, const config4 &page4)
@@ -786,7 +786,7 @@ uint16_t correctionsFuel(void)
   updateFlexFuelCorrection(currentStatus);
   updateFuelTempFuelCorrection(currentStatus);
   updateLaunchFuelCorrection(currentStatus);
-  currentStatus.fuelCorrections.dfco = correctionDFCOfuel();
+  updateDFCFuelCorrection(currentStatus);
   //Voltage correction is applied to the injector opening time
   updateBatVoltageFuelCorrection(currentStatus);
 

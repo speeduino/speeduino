@@ -928,7 +928,7 @@ static void setup_DFCO_on_taper_on_no_delay()
   configPage9.dfcoTaperAdvance = 20; //Reduce 20deg until full fuel cut
 }
 
-extern byte correctionDFCOfuel(void);
+extern void updateDFCFuelCorrection(statuses &current);
 extern int8_t correctionDFCOignition(int8_t advance);
 
 static void test_correctionDFCOfuel_DFCO_off()
@@ -936,7 +936,8 @@ static void test_correctionDFCOfuel_DFCO_off()
   setup_DFCO_on_taper_off_no_delay();
 
   currentStatus.isDFCOActive = false;
-  TEST_ASSERT_EQUAL(100, correctionDFCOfuel());
+  updateDFCFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.dfco);
 }
 
 static void test_correctionDFCOfuel_notaper()
@@ -945,19 +946,21 @@ static void test_correctionDFCOfuel_notaper()
 
   configPage9.dfcoTaperEnable = 0; //Disable
   currentStatus.isDFCOActive =  true;
-  TEST_ASSERT_EQUAL(0, correctionDFCOfuel());
+  updateDFCFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(00, currentStatus.fuelCorrections.dfco);
 }
 
 static inline void reset_dfco_taper(void) {
   currentStatus.isDFCOActive = false;
-  TEST_ASSERT_EQUAL(100, correctionDFCOfuel());
+  updateDFCFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.dfco);
   TEST_ASSERT_EQUAL(20, correctionDFCOignition(20));
 }
 
 static inline void advance_dfco_taper(uint8_t count) {
   BIT_SET(currentStatus.LOOP_TIMER, BIT_TIMER_10HZ);
   for (uint8_t index = 0; index < count; ++index) {
-    (void)correctionDFCOfuel();
+    updateDFCFuelCorrection(currentStatus);
   }
 }
 
@@ -972,23 +975,30 @@ static void test_correctionDFCOfuel_taper()
   // 50% test
   advance_dfco_taper(configPage9.dfcoTaperTime/2);
   BIT_CLEAR(currentStatus.LOOP_TIMER, BIT_TIMER_10HZ);
-  TEST_ASSERT_EQUAL(50, correctionDFCOfuel());
+  updateDFCFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(50, currentStatus.fuelCorrections.dfco);
 
   // 75% test
   advance_dfco_taper(configPage9.dfcoTaperTime/4);
   BIT_CLEAR(currentStatus.LOOP_TIMER, BIT_TIMER_10HZ);
-  TEST_ASSERT_EQUAL(25, correctionDFCOfuel());
+  updateDFCFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(25, currentStatus.fuelCorrections.dfco);
 
   // Advance taper to 100%
   advance_dfco_taper(configPage9.dfcoTaperTime/4);
 
   // 100% & beyond test
   BIT_SET(currentStatus.LOOP_TIMER, BIT_TIMER_10HZ);
-  TEST_ASSERT_EQUAL(0, correctionDFCOfuel());
-  TEST_ASSERT_EQUAL(0, correctionDFCOfuel());
-  TEST_ASSERT_EQUAL(0, correctionDFCOfuel());
-  TEST_ASSERT_EQUAL(0, correctionDFCOfuel());
-  TEST_ASSERT_EQUAL(0, correctionDFCOfuel());
+  updateDFCFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(0, currentStatus.fuelCorrections.dfco);
+  updateDFCFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(0, currentStatus.fuelCorrections.dfco);
+  updateDFCFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(0, currentStatus.fuelCorrections.dfco);
+  updateDFCFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(0, currentStatus.fuelCorrections.dfco);
+  updateDFCFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(0, currentStatus.fuelCorrections.dfco);
 }
 
 static void test_correctionDFCOignition_DFCO_off()
@@ -1741,7 +1751,8 @@ static void test_corrections_correctionsFuel_ae_modes(void) {
   updateLaunchFuelCorrection(currentStatus);
   TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.launch);
   // TEST_ASSERT_FALSE(isDFCOActive());
-  TEST_ASSERT_EQUAL_MESSAGE(100, correctionDFCOfuel(), "correctionDFCOfuel");
+  updateDFCFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.dfco);
 
   // Acceeleration
   configPage2.aeApplyMode = AE_MODE_MULTIPLIER;
@@ -1836,7 +1847,8 @@ static void test_corrections_correctionsFuel_clip_limit(void) {
   updateLaunchFuelCorrection(currentStatus);
   TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.launch);
   // TEST_ASSERT_FALSE(isDFCOActive());
-  TEST_ASSERT_EQUAL_MESSAGE(100, correctionDFCOfuel(), "correctionDFCOfuel");
+  updateDFCFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.dfco);
 
   TEST_ASSERT_EQUAL(1500U, correctionsFuel());
 }
