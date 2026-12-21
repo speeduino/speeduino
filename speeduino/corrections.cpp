@@ -772,7 +772,7 @@ TESTABLE_INLINE_STATIC void updateAFRClosedLoopFuelCorrection(statuses &current)
 Calls all the other corrections functions and combines their results.
 This is the only function that should be called from anywhere outside the file
 */
-uint16_t correctionsFuel(statuses &current)
+void correctionsFuel(statuses &current)
 {
   //The values returned by each of the correction functions are multiplied together and then divided back to give a single 0-255 value.
   updateWUEFuelCorrection(current);
@@ -789,8 +789,6 @@ uint16_t correctionsFuel(statuses &current)
   updateDFCFuelCorrection(current);
   //Voltage correction is applied to the injector opening time
   updateBatVoltageFuelCorrection(current);
-
-  return current.fuelCorrections.calculatePWCorrection(configPage2, current);
 }
 
 //******************************** IGNITION ADVANCE CORRECTIONS ********************************
