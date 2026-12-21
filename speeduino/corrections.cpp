@@ -541,16 +541,16 @@ TESTABLE_INLINE_STATIC void updateBaroFuelCorrection(statuses &current)
 /** Launch control has a setting to increase the fuel load to assist in bringing up boost.
 This simple check applies the extra fuel if we're currently launching
 */
-TESTABLE_INLINE_STATIC uint8_t correctionLaunch(void)
+TESTABLE_INLINE_STATIC void updateLaunchFuelCorrection(statuses &current)
 {
-  // Accumulate in int16_t: NO_FUEL_CORRECTION (100) + lnchFuelAdd (tune range
-  // -40..+80) can reach 180, which overflows int8_t. The result is always within
-  // [60, 180], so the final narrowing to uint8_t is safe.
-  int16_t correction = (int16_t)NO_FUEL_CORRECTION;
-  if (currentStatus.launchStatus.launchingHard || currentStatus.launchStatus.launchingSoft) {
-    correction = correction + configPage6.lnchFuelAdd;
+  if (current.launchStatus.launchingHard || current.launchStatus.launchingSoft) {
+    // Accumulate in int16_t: NO_FUEL_CORRECTION (100) + lnchFuelAdd (tune range
+    // -40..+80) can reach 180, which overflows int8_t. The result is always within
+    // [60, 180], so the final narrowing to uint8_t is safe.
+    current.fuelCorrections.launch = (uint8_t)((int16_t)NO_FUEL_CORRECTION + configPage6.lnchFuelAdd);
+  } else {
+    current.fuelCorrections.launch = NO_FUEL_CORRECTION;
   }
-  return (uint8_t)correction;
 }
 
 // ============================= Deceleration Fuel Cut Off (DFCO) correction =============================
@@ -785,7 +785,7 @@ uint16_t correctionsFuel(void)
   updateBaroFuelCorrection(currentStatus);
   updateFlexFuelCorrection(currentStatus);
   updateFuelTempFuelCorrection(currentStatus);
-  currentStatus.fuelCorrections.launch = correctionLaunch();
+  updateLaunchFuelCorrection(currentStatus);
   currentStatus.fuelCorrections.dfco = correctionDFCOfuel();
   //Voltage correction is applied to the injector opening time
   updateBatVoltageFuelCorrection(currentStatus);

@@ -759,14 +759,15 @@ static void test_corrections_bat(void)
   RUN_TEST_P(test_corrections_bat_normal);
 }
 
-uint8_t correctionLaunch(void);
+extern void updateLaunchFuelCorrection(statuses &current);
 
 static void test_corrections_launch_inactive(void) {
   currentStatus.launchStatus.launchingHard = false;
   currentStatus.launchStatus.launchingSoft = false;
   configPage6.lnchFuelAdd = 25;
 
-  TEST_ASSERT_EQUAL(100U, correctionLaunch() );
+  updateLaunchFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.launch);
 }
 
 static void test_corrections_launch_hard(void) {
@@ -774,7 +775,8 @@ static void test_corrections_launch_hard(void) {
   currentStatus.launchStatus.launchingSoft = false;
   configPage6.lnchFuelAdd = 25;
 
-  TEST_ASSERT_EQUAL(125U, correctionLaunch() );
+  updateLaunchFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(125U, currentStatus.fuelCorrections.launch);
 }
 
 static void test_corrections_launch_soft(void) {
@@ -782,7 +784,8 @@ static void test_corrections_launch_soft(void) {
   currentStatus.launchStatus.launchingSoft = true;
   configPage6.lnchFuelAdd = 25;
 
-  TEST_ASSERT_EQUAL(125U, correctionLaunch() );
+  updateLaunchFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(125U, currentStatus.fuelCorrections.launch);
 }
 
 static void test_corrections_launch_both(void) {
@@ -790,7 +793,8 @@ static void test_corrections_launch_both(void) {
   currentStatus.launchStatus.launchingSoft = true;
   configPage6.lnchFuelAdd = 25;
 
-  TEST_ASSERT_EQUAL(125U, correctionLaunch() );
+  updateLaunchFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(125U, currentStatus.fuelCorrections.launch);
 }
 
 static void test_corrections_launch_removeFuel(void) {
@@ -798,7 +802,8 @@ static void test_corrections_launch_removeFuel(void) {
   currentStatus.launchStatus.launchingSoft = true;
   configPage6.lnchFuelAdd = -25;
 
-  TEST_ASSERT_EQUAL(75U, correctionLaunch() );
+  updateLaunchFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(75U, currentStatus.fuelCorrections.launch);
 }
 
 static void test_corrections_launch_maxAdd(void) {
@@ -809,7 +814,8 @@ static void test_corrections_launch_maxAdd(void) {
   currentStatus.launchStatus.launchingSoft = false;
   configPage6.lnchFuelAdd = 80;
 
-  TEST_ASSERT_EQUAL(180U, correctionLaunch() );
+  updateLaunchFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(180U, currentStatus.fuelCorrections.launch);
 }
 
 static void test_corrections_launch_minAdd(void) {
@@ -818,7 +824,8 @@ static void test_corrections_launch_minAdd(void) {
   currentStatus.launchStatus.launchingSoft = true;
   configPage6.lnchFuelAdd = -40;
 
-  TEST_ASSERT_EQUAL(60U, correctionLaunch() );
+  updateLaunchFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(60U, currentStatus.fuelCorrections.launch);
 }
 
 static void test_corrections_launch(void)
@@ -1731,7 +1738,8 @@ static void test_corrections_correctionsFuel_ae_modes(void) {
   TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.flex );
   updateFuelTempFuelCorrection(currentStatus);
   TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.fuelTemp );
-  TEST_ASSERT_EQUAL_MESSAGE(100, correctionLaunch(), "correctionLaunch");
+  updateLaunchFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.launch);
   // TEST_ASSERT_FALSE(isDFCOActive());
   TEST_ASSERT_EQUAL_MESSAGE(100, correctionDFCOfuel(), "correctionDFCOfuel");
 
@@ -1825,7 +1833,8 @@ static void test_corrections_correctionsFuel_clip_limit(void) {
   TEST_ASSERT_EQUAL(255U, currentStatus.fuelCorrections.flex );
   updateFuelTempFuelCorrection(currentStatus);
   TEST_ASSERT_EQUAL(255U, currentStatus.fuelCorrections.fuelTemp );
-  TEST_ASSERT_EQUAL_MESSAGE(100, correctionLaunch(), "correctionLaunch");
+  updateLaunchFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.launch);
   // TEST_ASSERT_FALSE(isDFCOActive());
   TEST_ASSERT_EQUAL_MESSAGE(100, correctionDFCOfuel(), "correctionDFCOfuel");
 
