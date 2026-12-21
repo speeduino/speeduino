@@ -616,9 +616,9 @@ TESTABLE_INLINE_STATIC void updateFlexFuelCorrection(statuses &current)
 /*
  * Fuel temperature adjustment to vary fuel based on fuel temperature reading
 */
-TESTABLE_INLINE_STATIC uint8_t correctionFuelTemp(void)
+TESTABLE_INLINE_STATIC void updateFuelTempFuelCorrection(statuses &current)
 {
-  return configPage2.flexEnabled==1U ? table2D_getValue(&fuelTempTable, temperatureAddOffset(currentStatus.fuelTemp)) : NO_FUEL_CORRECTION;
+  current.fuelCorrections.fuelTemp = configPage2.flexEnabled==1U ? table2D_getValue(&fuelTempTable, temperatureAddOffset(current.fuelTemp)) : NO_FUEL_CORRECTION;
 }
 
 
@@ -778,7 +778,7 @@ uint16_t correctionsFuel(void)
   updateIATFuelCorrection(currentStatus);
   updateBaroFuelCorrection(currentStatus);
   updateFlexFuelCorrection(currentStatus);
-  currentStatus.fuelCorrections.fuelTemp = correctionFuelTemp();
+  updateFuelTempFuelCorrection(currentStatus);
   currentStatus.fuelCorrections.launch = correctionLaunch();
   currentStatus.fuelCorrections.dfco = correctionDFCOfuel();
   //Voltage correction is applied to the injector opening time
