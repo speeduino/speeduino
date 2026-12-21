@@ -51,7 +51,6 @@ TESTABLE_STATIC uint16_t AFRnextCycle = 0;
 TESTABLE_STATIC uint32_t knockStartTime = 0;
 TESTABLE_STATIC uint8_t knockLastRecoveryStep = 0;
 static uint8_t dfcoTaper = 0;
-static uint8_t dfcoDelay = 0;
 static uint8_t prevBatVoltage = 0;
 static uint8_t previousIAT = 0;
 static uint8_t previousBaro = 0;
@@ -580,35 +579,6 @@ TESTABLE_INLINE_STATIC void updateDFCFuelCorrection(statuses &current)
     dfcoTaper = configPage9.dfcoTaperTime; //Keep updating the duration until DFCO is active
     current.fuelCorrections.dfco = NO_FUEL_CORRECTION;
   }
-}
-
-bool isDFCOActive(const statuses &current, const config2 &page2, const config4 &page4)
-{
-  bool DFCOValue = false;
-  if ( page2.dfcoEnabled == 1U )
-  {
-    if ( current.isDFCOActive ) 
-    {
-      DFCOValue = ( current.RPM > RPM_MEDIUM.toUser( page4.dfcoRPM) ) && ( current.TPS < page4.dfcoTPSThresh ); 
-      if ( DFCOValue == false) { dfcoDelay = 0; }
-    }
-    else 
-    {
-      if ( (current.TPS < page4.dfcoTPSThresh) 
-        && (current.coolant >= temperatureRemoveOffset(page2.dfcoMinCLT)) 
-        && (current.RPM > (RPM_MEDIUM.toUser(page4.dfcoRPM) + RPM_FINE.toUser(page4.dfcoHyster)))
-        && (current.aseIsActive == false) )
-      {
-        if( dfcoDelay < page2.dfcoDelay )
-        {
-          if( BIT_CHECK(current.LOOP_TIMER, BIT_TIMER_10HZ) ) { ++dfcoDelay; }
-        }
-        else { DFCOValue = true; }
-      }
-      else { dfcoDelay = 0; } //Prevent future activation right away if previous time wasn't activated
-    } // DFCO active check
-  } // DFCO enabled check
-  return DFCOValue;
 }
 
 // ============================= Flex fuel correction =============================

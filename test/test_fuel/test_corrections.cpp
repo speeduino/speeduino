@@ -8,6 +8,7 @@
 #include "units.h"
 #include "fuel_calcs.h"
 #include "src/PID/PID.h"
+#include "src/corrections/dfco.h"
 
 extern void updateWUEFuelCorrection(statuses &current);
 extern table2D_u8_u8_10 WUETable; ///< 10 bin Warm Up Enrichment map (2D)
