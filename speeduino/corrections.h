@@ -20,7 +20,7 @@ void resetCorrections(void);
 /** @brief Returns true if deceleration fuel cutoff should be on, false if its off */
 bool isDFCOActive(const statuses &current, const config2 &page2, const config4 &page4);
 
-void correctionsFuel(statuses &current);
+void updateFuelCorrections(statuses &current);
 uint8_t calculateAfrTarget(table3d16RpmLoad &afrLookUpTable, const statuses &current, const config2 &page2, const config6 &page6);
 
 int8_t correctionsIgn(int8_t advance);

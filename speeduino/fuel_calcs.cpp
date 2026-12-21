@@ -38,7 +38,7 @@ static inline uint16_t calcNitrousStagePulseWidth(uint8_t minRPMDiv100, uint8_t 
   return adderMax + percentageApprox(calcNitrousStagePercent(minRPMDiv100, maxRPMDiv100, current), adderRange); //Calculate the above percentage of the calculated ms value.
 }
 
-//Manual adder for nitrous. These are not in correctionsFuel() because they are direct adders to the ms value, not % based
+//Manual adder for nitrous. These are not in updateFuelCorrections() because they are direct adders to the ms value, not % based
 TESTABLE_INLINE_STATIC uint16_t pwApplyNitrous(uint16_t pw, const config10 &page10, const statuses &current)
 {
   if (current.nitrousStatus!=NITROUS_OFF && pw!=0U)

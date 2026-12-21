@@ -18,7 +18,7 @@ These factors include:
 Most correction functions return value 100 (like 100% == 1) for no need for correction.
 
 There are 2 top level functions that call more detailed corrections for Fuel and Ignition respectively:
-- @ref correctionsFuel() - All fuel related corrections
+- @ref updateFuelCorrections() - All fuel related corrections
 - @ref correctionsIgn() - All ignition related corrections
 */
 //************************************************************************************************************
@@ -772,7 +772,7 @@ TESTABLE_INLINE_STATIC void updateAFRClosedLoopFuelCorrection(statuses &current)
 Calls all the other corrections functions and combines their results.
 This is the only function that should be called from anywhere outside the file
 */
-void correctionsFuel(statuses &current)
+void updateFuelCorrections(statuses &current)
 {
   //The values returned by each of the correction functions are multiplied together and then divided back to give a single 0-255 value.
   updateWUEFuelCorrection(current);
