@@ -528,13 +528,12 @@ TESTABLE_INLINE_STATIC void updateIATFuelCorrection(statuses &current)
 /** Correction for current barometric / ambient pressure.
  * @returns A percentage value indicating the amount the fuelling should be changed based on the barometric reading. 100 = No change. 110 = 10% increase. 90 = 10% decrease
  */
-TESTABLE_INLINE_STATIC uint8_t correctionBaro(void)
+TESTABLE_INLINE_STATIC void updateBaroFuelCorrection(statuses &current)
 {
   // No point in updating more often than the sensor is read
-  if( BIT_CHECK(currentStatus.LOOP_TIMER, BARO_READ_TIMER_BIT) ) { 
-    return (uint8_t)table2D_getValue(&baroFuelTable, currentStatus.baro);
+  if( BIT_CHECK(current.LOOP_TIMER, BARO_READ_TIMER_BIT) ) { 
+    current.fuelCorrections.baro = table2D_getValue(&baroFuelTable, current.baro);
   }
-  return currentStatus.fuelCorrections.baro;
 }
 
 // ============================= Launch control correction =============================
@@ -783,7 +782,7 @@ uint16_t correctionsFuel(void)
   updateFloodClearFuelCorrection(currentStatus);
   updateAFRClosedLoopFuelCorrection(currentStatus);
   updateIATFuelCorrection(currentStatus);
-  currentStatus.fuelCorrections.baro = correctionBaro();
+  updateBaroFuelCorrection(currentStatus);
   currentStatus.fuelCorrections.flex = correctionFlex();
   currentStatus.fuelCorrections.fuelTemp = correctionFuelTemp();
   currentStatus.fuelCorrections.launch = correctionLaunch();

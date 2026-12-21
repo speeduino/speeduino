@@ -1630,7 +1630,7 @@ extern void updateIATFuelCorrection(statuses &current);
 #define _countof(x) (sizeof(x) / sizeof (x[0]))
 #endif
  
-extern byte correctionBaro(void);
+extern void updateBaroFuelCorrection(statuses &current);
 
 extern table2D_u8_u8_9 IATDensityCorrectionTable; ///< 9 bin inlet air temperature density correction (2D)
 extern table2D_u8_u8_8 baroFuelTable; ///< 8 bin baro correction curve (2D)
@@ -1650,14 +1650,12 @@ static void test_corrections_baro_lookup(void) {
   setup_baro_correction();
 
   currentStatus.baro = 65;
-  currentStatus.fuelCorrections.baro = 1U;
-  TEST_ASSERT_NOT_EQUAL(currentStatus.fuelCorrections.baro, correctionBaro());
-  TEST_ASSERT_EQUAL(115, correctionBaro());
+  updateBaroFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(115, currentStatus.fuelCorrections.baro);
 
   currentStatus.baro = 105;
-  currentStatus.fuelCorrections.baro = 1U;
-  TEST_ASSERT_EQUAL(75, correctionBaro());
-  TEST_ASSERT_EQUAL(75, correctionBaro());
+  updateBaroFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(75, currentStatus.fuelCorrections.baro);
 }
 
 static void test_corrections_baro(void)
@@ -1723,7 +1721,8 @@ static void test_corrections_correctionsFuel_ae_modes(void) {
   TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.battery );
   updateIATFuelCorrection(currentStatus);
   TEST_ASSERT_EQUAL(100U, currentStatus.fuelCorrections.iat);
-  TEST_ASSERT_EQUAL_MESSAGE(100, correctionBaro(), "correctionBaro");
+  updateBaroFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(100, currentStatus.fuelCorrections.baro);
   TEST_ASSERT_EQUAL_MESSAGE(100, correctionFlex(), "correctionFlex");
   TEST_ASSERT_EQUAL_MESSAGE(100, correctionFuelTemp(), "correctionFuelTemp");
   TEST_ASSERT_EQUAL_MESSAGE(100, correctionLaunch(), "correctionLaunch");
@@ -1814,7 +1813,8 @@ static void test_corrections_correctionsFuel_clip_limit(void) {
   TEST_ASSERT_EQUAL(255U, currentStatus.fuelCorrections.battery );
   updateIATFuelCorrection(currentStatus);
   TEST_ASSERT_EQUAL(255U, currentStatus.fuelCorrections.iat);
-  TEST_ASSERT_EQUAL_MESSAGE(255, correctionBaro(), "correctionBaro");
+  updateBaroFuelCorrection(currentStatus);
+  TEST_ASSERT_EQUAL(255, currentStatus.fuelCorrections.baro);
   TEST_ASSERT_EQUAL_MESSAGE(255, correctionFlex(), "correctionFlex");
   TEST_ASSERT_EQUAL_MESSAGE(255, correctionFuelTemp(), "correctionFuelTemp");
   TEST_ASSERT_EQUAL_MESSAGE(100, correctionLaunch(), "correctionLaunch");
