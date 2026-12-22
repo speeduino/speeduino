@@ -9,7 +9,6 @@
 #include "../../../unit_testing.h"
 #include "../../../globals.h"
 #include "../../../preprocessor.h"
-#include "src/comms/tsOutputChannels.h"
 
 using namespace programmableIOControl_details;
 
@@ -93,13 +92,13 @@ void programmableIOControl(const config13& page13)
 // LCOV_EXCL_STOP
 
 /** @brief Get single I/O data var (from current) for comparison. */
-TESTABLE_INLINE_STATIC int16_t programmableIOGetData(uint16_t index, pLogFunction_t pGetLogEntry)
+TESTABLE_INLINE_STATIC int16_t programmableIOGetData(uint16_t index, byte (*pGetLogEntry)(uint16_t byteNum))
 {
   int16_t result;
-  if ( index < TS_PRIMARY_OUTPUT_CHANNELS )
+  if ( index < LOG_ENTRY_SIZE )
   {
-    if(is2ByteEntry(index)) { result = word(pGetLogEntry(currentStatus, index+1), pGetLogEntry(currentStatus, index)); }
-    else { result = pGetLogEntry(currentStatus, index); }
+    if(is2ByteEntry(index)) { result = word(pGetLogEntry(index+1), pGetLogEntry(index)); }
+    else { result = pGetLogEntry(index); }
     
     //Special cases for temperatures
     if( (index == 6) || (index == 7) ) { result = temperatureRemoveOffset(result); }
@@ -112,7 +111,7 @@ TESTABLE_INLINE_STATIC int16_t programmableIOGetData(uint16_t index, pLogFunctio
 // LCOV_EXCL_START
 int16_t programmableIOGetData(uint16_t index)
 {
-  return programmableIOGetData(index, getPrimaryTSLogEntry);
+  return programmableIOGetData(index, getTSLogEntry);
 }
 
 uint8_t getProgrammableIOOutputStatus(void)

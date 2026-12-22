@@ -26,7 +26,6 @@ sendcancommand is called when a command is to be sent either to serial3
 #include "page_crc.h"
 #include "src/hal/board_definition.h"
 #include "unit_testing.h"
-#include "src/comms/tsOutputChannels.h"
 
 uint8_t currentSecondaryCommand;
 SECONDARY_SERIAL_T* pSecondarySerial;
@@ -95,7 +94,7 @@ void secondserial_Command(void)
   {
     case 'A': 
       // sends a fixed 75 bytes of data. Used by Real Dash (Among others)
-      if(configPage9.secondarySerialProtocol == SECONDARY_SERIAL_PROTO_GENERIC_FIXED) { sendValues(0, CAN_PACKET_SIZE, 0x31, secondarySerial, serialSecondaryStatusFlag, &getSecondaryTSLogEntry); } // Send values using the legacy fixed byte order
+      if(configPage9.secondarySerialProtocol == SECONDARY_SERIAL_PROTO_GENERIC_FIXED) { sendValues(0, CAN_PACKET_SIZE, 0x31, secondarySerial, serialSecondaryStatusFlag, &getLegacySecondarySerialLogEntry); } // Send values using the legacy fixed byte order
       else { sendValues(0, CAN_PACKET_SIZE, 0x31, secondarySerial, serialSecondaryStatusFlag); } //send values to serial3 using the order in the ini file
       break;
 
@@ -130,7 +129,7 @@ void secondserial_Command(void)
       
     case 'n': // sends the bytes of realtime values from the NEW CAN list
       //sendValues(0, NEW_CAN_PACKET_SIZE, 0x32, secondarySerial, serialSecondaryStatusFlag); //send values to serial3
-      if(configPage9.secondarySerialProtocol == SECONDARY_SERIAL_PROTO_GENERIC_FIXED) { sendValues(0, NEW_CAN_PACKET_SIZE, 0x32, secondarySerial, serialSecondaryStatusFlag, &getSecondaryTSLogEntry); } // Send values using the legacy fixed byte order
+      if(configPage9.secondarySerialProtocol == SECONDARY_SERIAL_PROTO_GENERIC_FIXED) { sendValues(0, NEW_CAN_PACKET_SIZE, 0x32, secondarySerial, serialSecondaryStatusFlag, &getLegacySecondarySerialLogEntry); } // Send values using the legacy fixed byte order
       else { sendValues(0, NEW_CAN_PACKET_SIZE, 0x32, secondarySerial, serialSecondaryStatusFlag); } //send values to serial3 using the order in the ini file
       break;
 

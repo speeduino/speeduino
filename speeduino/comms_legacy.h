@@ -10,8 +10,6 @@
 #ifndef COMMS_LEGACY_H
 #define COMMS_LEGACY_H
 
-#include "src/comms/tsOutputChannels.h"
-
 /** \enum SerialStatus
  * @brief The current state of serial communication
  * */
@@ -78,7 +76,7 @@ extern byte inProgressLength;
 void legacySerialCommand(void);//This is the heart of the Command Line Interpreter.  All that needed to be done was to make it human readable.
 void legacySerialHandler(byte cmd, Stream &targetPort, SerialStatus &targetStatusFlag);
 void sendValues(uint16_t offset, uint16_t packetLength, byte cmd, Stream &targetPort, SerialStatus &targetStatusFlag);
-void sendValues(uint16_t offset, uint16_t packetLength, byte cmd, Stream &targetPort, SerialStatus &targetStatusFlag, pLogFunction_t pLogFunction);
+void sendValues(uint16_t offset, uint16_t packetLength, byte cmd, Stream &targetPort, SerialStatus &targetStatusFlag, uint8_t (*logFunction)(uint16_t));
 void sendValuesLegacy(void);
 void sendPageASCII(void);
 void testComm(void);
