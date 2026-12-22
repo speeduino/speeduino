@@ -79,7 +79,6 @@ void sendValues(uint16_t offset, uint16_t packetLength, byte cmd, Stream &target
 void sendValues(uint16_t offset, uint16_t packetLength, byte cmd, Stream &targetPort, SerialStatus &targetStatusFlag, uint8_t (*logFunction)(uint16_t));
 void sendValuesLegacy(void);
 void sendPageASCII(void);
-void testComm(void);
 void sendToothLog_legacy(byte startOffset);
 void sendCompositeLog_legacy(byte startOffset);
 
