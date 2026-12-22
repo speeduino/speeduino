@@ -1,8 +1,14 @@
+#include <unity.h>
+#include "logger.h"
 #include "../test_utils.h"
+#include "globals.h"
 #include "scheduler_fuel_controller.h"
-#include "src/comms/tsOutputChannels.h"
+#include "decoder_builder.h"
 
-extern int16_t getMultiByteTSLogEntry(const statuses &current, uint8_t logIndex);
+extern byte getTSLogEntry(const statuses &current, uint16_t byteNum);
+extern int16_t getReadableLogEntry(const statuses &current, uint16_t logIndex);
+extern float getReadableFloatLogEntry(const statuses &current, uint16_t logIndex);
+extern uint8_t getLegacySecondarySerialLogEntry(const statuses &current, uint16_t byteNum);
 
 // Mirror of the static fsIntIndex[] table inside is2ByteEntry().
 // MUST be kept in sync with logger.cpp.
@@ -79,13 +85,13 @@ static T16 nextFill(T16 &fill)
   return fill;
 }
 
-// ============================ getPrimaryTSLogEntry sweep ===========================
+// ============================ getTSLogEntry sweep ===========================
 //
-// The TS log has one byte per index in [0, TS_PRIMARY_OUTPUT_CHANNELS). Asserting every
+// The TS log has one byte per index in [0, LOG_ENTRY_SIZE). Asserting every
 // returned value would mean re-encoding the whole struct mapping, which is
 // the implementation we're trying to test. So the sweep just checks every
 // byte can be retrieved without crashing — that fires every case branch in
-// the giant getPrimaryTSLogEntry switch and pulls a lot of related helpers in too.
+// the giant getTSLogEntry switch and pulls a lot of related helpers in too.
 
 static statuses initialiseLogEntries(void)
 {
@@ -284,14 +290,14 @@ static statuses initialiseLogEntries(void)
 //   }
 // }
 
-static void test_getPrimaryTSLogEntry_sweep_all_indices(void)
+static void test_getTSLogEntry_sweep_all_indices(void)
 {
   auto current = initialiseLogEntries();
 
-  uint8_t actual[TS_PRIMARY_OUTPUT_CHANNELS] = {};
+  uint8_t actual[LOG_ENTRY_SIZE] = {};
   for (uint16_t i = 0U; i < _countof(actual); ++i)
   {
-    actual[i] = getPrimaryTSLogEntry(current, i);
+    actual[i] = getTSLogEntry(current, i);
     char msg[64];
     sprintf(msg, "%" PRIu16, i);
     if ((i!=75) && (i!=115) && (i!=139)
@@ -339,52 +345,52 @@ static void test_getPrimaryTSLogEntry_sweep_all_indices(void)
   TEST_ASSERT_EQUAL_MEMORY(expected, actual, sizeof(actual));
 }
 
-static void test_getPrimaryTSLogEntry_secl_byte0(void)
+static void test_getTSLogEntry_secl_byte0(void)
 {
-  statuses current = {};
-  current.secl = 42U;
-  TEST_ASSERT_EQUAL_UINT8(42U, getPrimaryTSLogEntry(current, 0));
+  currentStatus = {};
+  currentStatus.secl = 42U;
+  TEST_ASSERT_EQUAL_UINT8(42U, getTSLogEntry(0));
 }
 
-static void test_getPrimaryTSLogEntry_rpm_split_into_low_and_high(void)
+static void test_getTSLogEntry_rpm_split_into_low_and_high(void)
 {
-  statuses current = {};
-  current.RPM = 0x1234U;
-  TEST_ASSERT_EQUAL_UINT8(0x34U, getPrimaryTSLogEntry(current, 14));
-  TEST_ASSERT_EQUAL_UINT8(0x12U, getPrimaryTSLogEntry(current, 15));
+  currentStatus = {};
+  currentStatus.RPM = 0x1234U;
+  TEST_ASSERT_EQUAL_UINT8(0x34U, getTSLogEntry(14));
+  TEST_ASSERT_EQUAL_UINT8(0x12U, getTSLogEntry(15));
 }
 
-static void test_getPrimaryTSLogEntry_engine_status_byte2_running(void)
+static void test_getTSLogEntry_engine_status_byte2_running(void)
 {
-  statuses current = {};
-  current.rotationStatus  = EngineRotationStatus::Running;
-  TEST_ASSERT_EQUAL_UINT8(0x01U, getPrimaryTSLogEntry(current, 2));
+  currentStatus = {};
+  currentStatus.rotationStatus  = EngineRotationStatus::Running;
+  TEST_ASSERT_EQUAL_UINT8(0x01U, getTSLogEntry(2));
 }
 
-// ============================ getMultiByteTSLogEntry sweep =====================
+// ============================ getReadableLogEntry sweep =====================
 
-static void test_getMultiByteTSLogEntry_sweep_all_indices(void)
+static void test_getReadableLogEntry_sweep_all_indices(void)
 {
   auto current = initialiseLogEntries();
 
-  int16_t actual[100] = {};
+  int16_t actual[READABLE_LOG_ENTRY_SIZE+1] = {};
   for (uint16_t i = 0U; i < _countof(actual); ++i)
   {
-    actual[i] = getMultiByteTSLogEntry(current, i);
+    actual[i] = getReadableLogEntry(current, i);
     char msg[64];
     sprintf(msg, "%" PRIu16, i);
-    if ((i!=32) && (i!=59) && (i!=52) && (i!=80)
+    if ((i!=32) && (i!=59) && (i!=52) && (i!=81)
 #if INJ_CHANNELS < 5
-      && (i!=93)
-#endif
-#if INJ_CHANNELS < 6
       && (i!=94)
 #endif
-#if INJ_CHANNELS < 7
+#if INJ_CHANNELS < 6
       && (i!=95)
 #endif
-#if INJ_CHANNELS < 8
+#if INJ_CHANNELS < 7
       && (i!=96)
+#endif
+#if INJ_CHANNELS < 8
+      && (i!=97)
 #endif
     )
     {
@@ -397,10 +403,10 @@ static void test_getMultiByteTSLogEntry_sweep_all_indices(void)
   actual[54] = 0;
   actual[55] = 0;
   actual[56] = 0;
-  actual[93] = 0;
   actual[94] = 0;
   actual[95] = 0;
   actual[96] = 0;
+  actual[97] = 0;
   
   const uint8_t expected[sizeof(actual)] = {
     0x1a, 0x00, 0x50, 0x00, 0x3c, 0x00, 0x1e, 0x00, 0x03, 0x01, 0x05, 0x01, 0x04, 0x01, 0x10, 0x00, 
@@ -410,63 +416,63 @@ static void test_getMultiByteTSLogEntry_sweep_all_indices(void)
     0x02, 0x00, 0x0b, 0x00, 0x03, 0x00, 0x10, 0x01, 0x11, 0x01, 0x12, 0x01, 0x13, 0x01, 0x14, 0x01, 
     0x15, 0x01, 0x16, 0x01, 0x17, 0x01, 0x18, 0x01, 0x19, 0x01, 0x1a, 0x01, 0x1b, 0x01, 0x1c, 0x01, 
     0x1d, 0x01, 0x1e, 0x01, 0x1f, 0x01, 0x05, 0x00, 0x00, 0x00, 0xff, 0xff, 0x00, 0x00, 0x00, 0x00, 
-    0x00, 0x00, 0xae, 0x00, 0x9f, 0x00, 0x21, 0x01, 0x22, 0x01, 0x09, 0x01, 0x17, 0x00, 
+    0x00, 0x00, 0xae, 0x00, 0x9f, 0x00, 0x00, 0x00, 0x21, 0x01, 0x22, 0x01, 0x09, 0x01, 0x17, 0x00, 
     0x02, 0x01, 0x07, 0x01, 0x2c, 0x00, 0x2b, 0x00, 0x06, 0x01, 0x12, 0x00, 0x07, 0x00, 0x22, 0x00, 
     0x24, 0x01, 0x23, 0x00, 0x24, 0x00, 0x25, 0x00, 0x27, 0x00, 0xf9, 0x00, 0x08, 0x01, 0x2e, 0x00, 
     0x2d, 0x00, 0x00, 0x00, 0x05, 0x00, 0x15, 0x00, 0x02, 0x00, 0x03, 0x00, 0x9f, 0x00, 0x04, 0x01, 
     0x26, 0x00, 0x7f, 0x00, 0x0a, 0x01, 0x1c, 0x00, 0x20, 0x00, 0x1f, 0x00, 0x00, 0x00, 0x00, 0x00, 
-    0x00, 0x00, 0x00, 0x00, 0x28, 0x00, 0x13, 0x00, 0x23, 0x01,
+    0x00, 0x00, 0x00, 0x00, 0x28, 0x00, 
   };
   TEST_ASSERT_EQUAL_MEMORY(expected, actual, sizeof(actual));
 }
 
-static void test_getMultiByteTSLogEntry_rpm_returns_full_value(void)
+static void test_getReadableLogEntry_rpm_returns_full_value(void)
 {
-  statuses current = {};
-  current.RPM = 4321U;
-  TEST_ASSERT_EQUAL_INT16(4321, getMultiByteTSLogEntry(current, 13));
+  currentStatus = {};
+  currentStatus.RPM = 4321U;
+  TEST_ASSERT_EQUAL_INT16(4321, getReadableLogEntry(13));
 }
 
 // ============================ Float log sweep ===============================
 
 #if defined(FPU_MAX_SIZE) && FPU_MAX_SIZE >= 32
-static void test_getReadableFloatTSLogEntry_sweep(void)
+static void test_getReadableFloatLogEntry_sweep(void)
 {
-  statuses current = {};
-  for (uint16_t i = 0U; i < TS_PRIMARY_OUTPUT_CHANNELS; ++i)
+  currentStatus = {};
+  for (uint16_t i = 0U; i < LOG_ENTRY_SIZE; ++i)
   {
-    (void)getReadableFloatTSLogEntry(current, i);
+    (void)getReadableFloatLogEntry(i);
   }
   TEST_PASS();
 }
 
-static void test_getReadableFloatTSLogEntry_battery_voltage(void)
+static void test_getReadableFloatLogEntry_battery_voltage(void)
 {
-  statuses current = {};
-  current.battery10 = 138U;   // 13.8V
-  TEST_ASSERT_FLOAT_WITHIN(0.01f, 13.8f, getReadableFloatTSLogEntry(current, 8));
+  currentStatus = {};
+  currentStatus.battery10 = 138U;   // 13.8V
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 13.8f, getReadableFloatLogEntry(8));
 }
 
-static void test_getReadableFloatTSLogEntry_falls_back_to_int(void)
+static void test_getReadableFloatLogEntry_falls_back_to_int(void)
 {
   // logIndex 13 (RPM) is not a float field so it should pass through to
-  // getMultiByteTSLogEntry().
-  statuses current = {};
-  current.RPM = 4321U;
-  TEST_ASSERT_FLOAT_WITHIN(0.01f, 4321.0f, getReadableFloatTSLogEntry(current, 13));
+  // getReadableLogEntry().
+  currentStatus = {};
+  currentStatus.RPM = 4321U;
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 4321.0f, getReadableFloatLogEntry(13));
 }
 #endif
 
 // ============================ Legacy secondary log sweep ====================
 
-static void test_getSecondaryTSLogEntry_sweep(void)
+static void test_getLegacySecondarySerialLogEntry_sweep(void)
 {
   auto current = initialiseLogEntries();
 
-  uint8_t actual[TS_SECONDARY_LOG_COUNT] = {};
+  uint8_t actual[SECONDARY_LOG_ENTRY_SIZE+1] = {};
   for (uint16_t i = 0U; i < _countof(actual); ++i)
   {
-    actual[i] = getSecondaryTSLogEntry(current, i);
+    actual[i] = getLegacySecondarySerialLogEntry(current, i);
     char msg[64];
     sprintf(msg, "%" PRIu16, i);
     if ((i!=74) && (i!=110) && (i!=38))
@@ -480,7 +486,7 @@ static void test_getSecondaryTSLogEntry_sweep(void)
   
   const uint8_t expected[_countof(actual)] = {
     0x1A, 0x50, 0x3C, 0x03, 0x03, 0x01, 0x2D, 0x2C, 0x10, 0x0D, 0x0A, 0x0E, 0x11, 0x0F, 0x01, 0x01, 
-    0x0C, 0x0B, 0x07, 0x16, 0xFF, 0xFF, 0x19, 0x01, 0x04, 0x0D, 0x01, 0x00, 0x00, 0x87, 0x03, 0x48, 
+    0x0C, 0x0B, 0x07, 0x16, 0xFF, 0xFF, 0x19, 0x01, 0x04, 0x0D, 0x01, 0x00, 0x00, 0x87, 0x02, 0x48, 
     0x03, 0x01, 0x18, 0x14, 0x04, 0x1B, 0x02, 0x0B, 0x03, 0x10, 0x01, 0x11, 0x01, 0x12, 0x01, 0x13,
     0x01, 0x14, 0x01, 0x15, 0x01, 0x16, 0x01, 0x17, 0x01, 0x18, 0x01, 0x19, 0x01, 0x1A, 0x01, 0x1B, 
     0x01, 0x1C, 0x01, 0x1D, 0x01, 0x1E, 0x01, 0x1F, 0x01, 0x05, 0x00, 0x13, 0xFF, 0xFF, 0xFF, 0xFF, 
@@ -491,14 +497,14 @@ static void test_getSecondaryTSLogEntry_sweep(void)
   TEST_ASSERT_EQUAL_MEMORY(expected, actual, sizeof(actual));
 }
 
-static void test_getSecondaryTSLogEntry_secl_byte0(void)
+static void test_getLegacySecondarySerialLogEntry_secl_byte0(void)
 {
-  statuses current = {};
-  current.secl = 99U;
-  TEST_ASSERT_EQUAL_UINT8(99U, getSecondaryTSLogEntry(current, 0));
+  currentStatus = {};
+  currentStatus.secl = 99U;
+  TEST_ASSERT_EQUAL_UINT8(99U, getLegacySecondarySerialLogEntry(0));
 }
 
-void testTSOutputChannels(void)
+void testGetEntry(void)
 {
   SET_UNITY_FILENAME()
   {
@@ -506,21 +512,21 @@ void testTSOutputChannels(void)
     RUN_TEST_P(test_is2ByteEntry_exhaustive_complement);
     RUN_TEST_P(test_is2ByteEntry_edges);
 
-    RUN_TEST_P(test_getPrimaryTSLogEntry_sweep_all_indices);
-    RUN_TEST_P(test_getPrimaryTSLogEntry_secl_byte0);
-    RUN_TEST_P(test_getPrimaryTSLogEntry_rpm_split_into_low_and_high);
-    RUN_TEST_P(test_getPrimaryTSLogEntry_engine_status_byte2_running);
+    RUN_TEST_P(test_getTSLogEntry_sweep_all_indices);
+    RUN_TEST_P(test_getTSLogEntry_secl_byte0);
+    RUN_TEST_P(test_getTSLogEntry_rpm_split_into_low_and_high);
+    RUN_TEST_P(test_getTSLogEntry_engine_status_byte2_running);
 
-    RUN_TEST_P(test_getMultiByteTSLogEntry_sweep_all_indices);
-    RUN_TEST_P(test_getMultiByteTSLogEntry_rpm_returns_full_value);
+    RUN_TEST_P(test_getReadableLogEntry_sweep_all_indices);
+    RUN_TEST_P(test_getReadableLogEntry_rpm_returns_full_value);
 
 #if defined(FPU_MAX_SIZE) && FPU_MAX_SIZE >= 32
-    RUN_TEST_P(test_getReadableFloatTSLogEntry_sweep);
-    RUN_TEST_P(test_getReadableFloatTSLogEntry_battery_voltage);
-    RUN_TEST_P(test_getReadableFloatTSLogEntry_falls_back_to_int);
+    RUN_TEST_P(test_getReadableFloatLogEntry_sweep);
+    RUN_TEST_P(test_getReadableFloatLogEntry_battery_voltage);
+    RUN_TEST_P(test_getReadableFloatLogEntry_falls_back_to_int);
 #endif
 
-    RUN_TEST_P(test_getSecondaryTSLogEntry_sweep);
-    RUN_TEST_P(test_getSecondaryTSLogEntry_secl_byte0);
+    RUN_TEST_P(test_getLegacySecondarySerialLogEntry_sweep);
+    RUN_TEST_P(test_getLegacySecondarySerialLogEntry_secl_byte0);
   }
 }
