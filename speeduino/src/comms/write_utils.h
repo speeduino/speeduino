@@ -58,3 +58,14 @@ static inline int16_t writeBigEndian(Stream &serial, int16_t value)
 
 /** @brief Write count copies of a fill byte to the stream */
 void fill(Stream &serial, uint16_t count, char fill);
+
+
+/** @brief Send as much data as possible without blocking the caller
+ * @return Number of bytes sent
+ */
+uint16_t writeNonBlocking(Stream &serial, const byte *buffer, size_t length);
+
+/** @brief Write a uint32_t to Serial without blocking the caller
+ * @return Number of bytes sent
+ */
+size_t writeNonBlocking(Stream &serial, size_t start, uint32_t value);

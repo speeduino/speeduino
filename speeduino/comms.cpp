@@ -122,40 +122,6 @@ static void setStorageWriteTimeout(uint32_t delay_uS) {
 
 // ====================================== Non-blocking IO Support =============================
 
-/** @brief Send as much data as possible without blocking the caller
- * @return Number of bytes sent
- */
-static uint16_t writeNonBlocking(const byte *buffer, size_t length)
-{
-  uint16_t bytesTransmitted = 0;
-
-  while (bytesTransmitted<length 
-        && primarySerial.availableForWrite() != 0 
-        // Just in case
-        && primarySerial.write(buffer[bytesTransmitted]) == 1)
-  {
-    bytesTransmitted++;
-  }
-
-  return bytesTransmitted;
-
-  // This doesn't work on Teensy.
-  // See https://github.com/PaulStoffregen/cores/issues/10#issuecomment-61514955
-  // size_t capacity = min((size_t)Serial.availableForWrite(), length);
-  // return Serial.write(buffer, capacity);
-}
-
-/** @brief Write a uint32_t to Serial without blocking the caller
- * @return Number of bytes sent
- */
-static size_t writeNonBlocking(size_t start, uint32_t value)
-{
-  value = reverse_bytes(value);
-  const byte *pBuffer = (const byte*)&value;
-  return writeNonBlocking(pBuffer+start, sizeof(value)-start); //cppcheck-suppress misra-c2012-17.2
-}
-
-
 /** @brief Send the buffer, followed by it's CRC
  * 
  * This is supposed to be called multiple times for the same buffer until
@@ -170,12 +136,12 @@ static uint16_t sendBufferAndCrcNonBlocking(const byte *buffer, size_t start, si
 {
   if (start<length)
   {
-    start = start + writeNonBlocking(buffer+start, length-start);
+    start = start + writeNonBlocking(primarySerial, buffer+start, length-start);
   }
   
   if (start>=length && start<length+sizeof(crc_t))
   {
-    start = start + writeNonBlocking(start-length, CRC32_serial.crc32(buffer, length));
+    start = start + writeNonBlocking(primarySerial, start-length, CRC32_serial.crc32(buffer, length));
   }
 
   return start;
