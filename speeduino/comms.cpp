@@ -156,13 +156,13 @@ static uint16_t sendBufferAndCrcNonBlocking(Stream &serial, const byte *buffer, 
  * 
  * @param payloadLength How many bytes to send [0, sizeof(serialPayload))
 */
-static void sendSerialPayloadNonBlocking(uint16_t payloadLength)
+static void sendSerialPayloadNonBlocking(Stream &serial, uint16_t payloadLength)
 {
   //Start new transmission session
   serialStatusFlag = SERIAL_TRANSMIT_INPROGRESS;
-  (void)writeBigEndian(primarySerial, payloadLength);
+  (void)writeBigEndian(serial, payloadLength);
   serialPayloadLength = payloadLength;
-  serialBytesRxTx = sendBufferAndCrcNonBlocking(primarySerial, serialPayload, 0, payloadLength);
+  serialBytesRxTx = sendBufferAndCrcNonBlocking(serial, serialPayload, 0, payloadLength);
   serialStatusFlag = serialBytesRxTx==payloadLength+sizeof(crc_t) ? SERIAL_INACTIVE : SERIAL_TRANSMIT_INPROGRESS;
 }
 
@@ -560,7 +560,7 @@ void processSerialCommand(void)
 
     case 'C': // test communications. This is used by Tunerstudio to see whether there is an ECU on a given serial port
       (void)memcpy_P(serialPayload, testCommsResponse, sizeof(testCommsResponse) );
-      sendSerialPayloadNonBlocking(sizeof(testCommsResponse));
+      sendSerialPayloadNonBlocking(primarySerial, sizeof(testCommsResponse));
       break;
 
     case 'd': // Send a CRC32 hash of a given page
@@ -569,7 +569,7 @@ void processSerialCommand(void)
 
       serialPayload[0] = SERIAL_RC_OK;
       (void)memcpy(&serialPayload[1], (byte*)&CRC32_val, sizeof(CRC32_val));
-      sendSerialPayloadNonBlocking(5);      
+      sendSerialPayloadNonBlocking(primarySerial, 5);      
       break;
     }
 
@@ -586,12 +586,12 @@ void processSerialCommand(void)
       serialPayload[4] = highByte(TABLE_BLOCKING_FACTOR);
       serialPayload[5] = lowByte(TABLE_BLOCKING_FACTOR);
       
-      sendSerialPayloadNonBlocking(6);
+      sendSerialPayloadNonBlocking(primarySerial, 6);
       break;
 
     case 'F': // send serial protocol version
       (void)memcpy_P(serialPayload, serialVersion, sizeof(serialVersion) );
-      sendSerialPayloadNonBlocking(sizeof(serialVersion));
+      sendSerialPayloadNonBlocking(primarySerial, sizeof(serialVersion));
       break;
 
     case 'H': //Start the tooth logger
@@ -606,7 +606,7 @@ void processSerialCommand(void)
 
     case 'I': // send CAN ID
       (void)memcpy_P(serialPayload, canId, sizeof(canId) );
-      sendSerialPayloadNonBlocking(sizeof(serialVersion));
+      sendSerialPayloadNonBlocking(primarySerial, sizeof(serialVersion));
       break;
 
     case 'J': //Start the composite logger
@@ -625,7 +625,7 @@ void processSerialCommand(void)
 
       serialPayload[0] = SERIAL_RC_OK;
       (void)memcpy(&serialPayload[1], (byte*)&CRC32_val, sizeof(CRC32_val));
-      sendSerialPayloadNonBlocking(5);
+      sendSerialPayloadNonBlocking(primarySerial, 5);
       break;
     }
 
@@ -687,7 +687,7 @@ void processSerialCommand(void)
         //Setup the transmit buffer
         serialPayload[0] = SERIAL_RC_OK;
         loadPageValuesToBuffer(serialPayload[2], word(serialPayload[4], serialPayload[3]), &serialPayload[1], length);
-        sendSerialPayloadNonBlocking(length + 1U);
+        sendSerialPayloadNonBlocking(primarySerial, length + 1U);
       }
       else
       {
@@ -698,7 +698,7 @@ void processSerialCommand(void)
 
     case 'Q': // send code version
       (void)memcpy_P(serialPayload, codeVersion, sizeof(codeVersion) );
-      sendSerialPayloadNonBlocking(sizeof(codeVersion));
+      sendSerialPayloadNonBlocking(primarySerial, sizeof(codeVersion));
       break;
 
     case 'r': //New format for the optimised OutputChannels
@@ -716,7 +716,7 @@ void processSerialCommand(void)
         if (length < _countof(serialPayload))
         {
           generateLiveValues(offset, length);
-          sendSerialPayloadNonBlocking(length + 1U);
+          sendSerialPayloadNonBlocking(primarySerial, length + 1U);
         }
         else
         {
@@ -727,7 +727,7 @@ void processSerialCommand(void)
       {
         //Request for signature
         (void)memcpy_P(serialPayload, codeVersion, sizeof(codeVersion) );
-        sendSerialPayloadNonBlocking(sizeof(codeVersion));
+        sendSerialPayloadNonBlocking(primarySerial, sizeof(codeVersion));
       }
 #ifdef COMMS_SD
       else if(cmd == SD_RTC_PAGE) //Request to read SD card RTC
@@ -741,7 +741,7 @@ void processSerialCommand(void)
         serialPayload[6] = rtc_getMonth(); //Month
         serialPayload[7] = highByte(rtc_getYear()); //Year
         serialPayload[8] = lowByte(rtc_getYear()); //Year
-        sendSerialPayloadNonBlocking(9);
+        sendSerialPayloadNonBlocking(primarySerial, 9);
       }
       else if(cmd == SD_READWRITE_PAGE) //Request SD card extended parameters
       {
@@ -781,7 +781,7 @@ void processSerialCommand(void)
           serialPayload[15] = 0;
           serialPayload[16] = 0;
 
-          sendSerialPayloadNonBlocking(17);
+          sendSerialPayloadNonBlocking(primarySerial, 17);
 
         }
         else if((SD_arg1 == SD_READ_DIR_ARG1) && (SD_arg2 == SD_READ_DIR_ARG2))
@@ -801,7 +801,7 @@ void processSerialCommand(void)
           serialPayload[payloadIndex] = lowByte(SDcurrentDirChunk);
           serialPayload[payloadIndex + 1] = highByte(SDcurrentDirChunk);
 
-          sendSerialPayloadNonBlocking(payloadIndex + 2);
+          sendSerialPayloadNonBlocking(primarySerial, payloadIndex + 2);
         }
       }
       else if(cmd == SD_READFILE_PAGE)
@@ -831,7 +831,7 @@ void processSerialCommand(void)
           else
           {
             readSDSectors(&serialPayload[3], currentSector, numSectorsToSend); 
-            sendSerialPayloadNonBlocking(numSectorsToSend * SD_SECTOR_SIZE + 3);
+            sendSerialPayloadNonBlocking(primarySerial, numSectorsToSend * SD_SECTOR_SIZE + 3);
           }
         }
       }
@@ -845,7 +845,7 @@ void processSerialCommand(void)
 
     case 'S': // send code version
       (void)memcpy_P(serialPayload, productString, sizeof(productString) );
-      sendSerialPayloadNonBlocking(sizeof(productString));
+      sendSerialPayloadNonBlocking(primarySerial, sizeof(productString));
       currentStatus.secl = 0; //This is required in TS3 due to its stricter timings
       break;
 
