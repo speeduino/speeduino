@@ -11,6 +11,7 @@
 #include <FastCRC.h>
 
 extern uint32_t serialReceiveStartTime;
+extern void serialReceive(Stream &serial);
 
 class packet_stream_t : public StreamFake<TS_SERIAL_BUFFER_SIZE + 7U, 16>
 {
@@ -49,10 +50,12 @@ public:
 
     void pump(void)
     {
+        // currentStatus.allowLegacyComms = false;
+        // serialReceive(*this);
         pPrimarySerial = this;
         currentStatus.allowLegacyComms = false;
         serialReceive();
-        pPrimarySerial = &Serial;
+        pPrimarySerial = &Serial;        
     }
     void expect(uint8_t code)
     {

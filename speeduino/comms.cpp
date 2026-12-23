@@ -132,16 +132,16 @@ static void setStorageWriteTimeout(uint32_t delay_uS) {
  * @param length Total size of the buffer
  * @return Cumulative total number of bytes written . I.e. the next start value
  */
-static uint16_t sendBufferAndCrcNonBlocking(const byte *buffer, size_t start, size_t length)
+static uint16_t sendBufferAndCrcNonBlocking(Stream &serial, const byte *buffer, size_t start, size_t length)
 {
   if (start<length)
   {
-    start = start + writeNonBlocking(primarySerial, buffer+start, length-start);
+    start = start + writeNonBlocking(serial, buffer+start, length-start);
   }
   
   if (start>=length && start<length+sizeof(crc_t))
   {
-    start = start + writeNonBlocking(primarySerial, start-length, CRC32_serial.crc32(buffer, length));
+    start = start + writeNonBlocking(serial, start-length, CRC32_serial.crc32(buffer, length));
   }
 
   return start;
@@ -162,7 +162,7 @@ static void sendSerialPayloadNonBlocking(uint16_t payloadLength)
   serialStatusFlag = SERIAL_TRANSMIT_INPROGRESS;
   (void)writeBigEndian(primarySerial, payloadLength);
   serialPayloadLength = payloadLength;
-  serialBytesRxTx = sendBufferAndCrcNonBlocking(serialPayload, 0, payloadLength);
+  serialBytesRxTx = sendBufferAndCrcNonBlocking(primarySerial, serialPayload, 0, payloadLength);
   serialStatusFlag = serialBytesRxTx==payloadLength+sizeof(crc_t) ? SERIAL_INACTIVE : SERIAL_TRANSMIT_INPROGRESS;
 }
 
@@ -486,7 +486,7 @@ void serialTransmit(void)
       break;
 
     case SERIAL_TRANSMIT_INPROGRESS:
-      serialBytesRxTx = sendBufferAndCrcNonBlocking(serialPayload, serialBytesRxTx, serialPayloadLength);
+      serialBytesRxTx = sendBufferAndCrcNonBlocking(primarySerial, serialPayload, serialBytesRxTx, serialPayloadLength);
       serialStatusFlag = serialBytesRxTx==serialPayloadLength+sizeof(crc_t) ? SERIAL_INACTIVE : SERIAL_TRANSMIT_INPROGRESS;
       break;
 
