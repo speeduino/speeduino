@@ -285,6 +285,17 @@ static void test_legacySerialCommand_c(void)
   TEST_ASSERT_EQUAL_UINT8(0x12U, serial.bytes[1]);
 }
 
+static void test_legacySerialCommand_C(void)
+{
+  LegacyTestStream<1> serial;
+
+  legacySerialCommand('C', serial);
+
+  TEST_ASSERT_EQUAL_UINT16(1U, serial.index);
+  TEST_ASSERT_EQUAL_UINT8(0x1U, serial.bytes[0]);
+
+}
+
 static void test_legacySerialCommand_m(void)
 {
   LegacyTestStream<2> serial;
@@ -1182,6 +1193,7 @@ void testLegacyComms(void)
     RUN_TEST_P(test_legacySerialHandler_p);
     RUN_TEST_P(test_legacySerialHandler_r);
     RUN_TEST_P(test_legacySerialCommand_c);
+    RUN_TEST_P(test_legacySerialCommand_C);
     RUN_TEST_P(test_legacySerialCommand_m);
     RUN_TEST_P(test_legacySerialCommand_A);
     RUN_TEST_P(test_legacySerialCommand_d_complete_request);

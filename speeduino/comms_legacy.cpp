@@ -239,7 +239,7 @@ TESTABLE_STATIC void legacySerialCommand(char cmd, Stream &serial)
 
     // LCOV_EXCL_START
     case 'C': // test communications. This is used by Tunerstudio to see whether there is an ECU on a given serial port
-      testComm();
+      serial.write(1);
       break;
     // LCOV_EXCL_STOP
 
@@ -1122,13 +1122,5 @@ TESTABLE_STATIC void sendCompositeLog_legacy(Stream &serial, byte startOffset) /
 void sendCompositeLog_legacy(byte startOffset) /* Non-blocking */
 {
   sendCompositeLog_legacy(primarySerial, startOffset);
-}
-// LCOV_EXCL_STOP
-
-// LCOV_EXCL_START
-void testComm(void)
-{
-  primarySerial.write(1);
-  return;
 }
 // LCOV_EXCL_STOP
