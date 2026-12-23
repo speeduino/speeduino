@@ -11,7 +11,6 @@
 #include <FastCRC.h>
 
 extern uint32_t serialReceiveStartTime;
-extern void serialReceive(Stream &serial);
 
 class packet_stream_t : public StreamFake<TS_SERIAL_BUFFER_SIZE + 7U, 16>
 {

@@ -381,7 +381,7 @@ Can be either data for a new command or a continuation of data for command that 
 
 Commands are single byte (letter symbol) commands.
 */
-TESTABLE_STATIC void serialReceive(Stream &serial)
+void serialReceive(Stream &serial)
 {
   //Check for an existing legacy command in progress
   if(serialStatusFlag==SERIAL_COMMAND_INPROGRESS_LEGACY)
@@ -457,13 +457,6 @@ TESTABLE_STATIC void serialReceive(Stream &serial)
     sendReturnCodeMsg(serial, SERIAL_RC_TIMEOUT);
   } //Timeout
 }
-
-// LCPV_EXCL_START
-void serialReceive(void)
-{
-  serialReceive(primarySerial);
-}
-// LCPV_EXCL_STOP
 
 void serialTransmit(void)
 {

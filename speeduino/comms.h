@@ -17,7 +17,7 @@ extern Stream *pPrimarySerial;
  * @brief The serial receive pump. Should be called whenever the serial port
  * has data available to read.
  */
-void serialReceive(void);
+void serialReceive(Stream &serial);
 
 /** @brief The serial transmit pump. Should be called when ::serialStatusFlag indicates a transmit
  * operation is in progress */

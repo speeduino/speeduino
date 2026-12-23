@@ -198,7 +198,7 @@ BEGIN_LTO_ALWAYS_INLINE(void) loop(void)
       //Check for any new or in-progress requests from serial.
       if( (Serial.available() > 0) || serialRecieveInProgress() )
       {
-        serialReceive();
+        serialReceive(*pPrimarySerial);
       }
       
       //Check for any secondary comms requiring action. Note that AVR runs this at a fixed 30Hz. 
