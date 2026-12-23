@@ -50,12 +50,8 @@ public:
 
     void pump(void)
     {
-        // currentStatus.allowLegacyComms = false;
-        // serialReceive(*this);
-        pPrimarySerial = this;
         currentStatus.allowLegacyComms = false;
-        serialReceive();
-        pPrimarySerial = &Serial;        
+        serialReceive(*this); 
     }
     void expect(uint8_t code)
     {
