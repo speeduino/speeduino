@@ -458,28 +458,28 @@ void serialReceive(Stream &serial)
   } //Timeout
 }
 
-void serialTransmit(void)
+void serialTransmit(Stream &serial)
 {
   switch (serialStatusFlag)
   {
     case SERIAL_TRANSMIT_INPROGRESS_LEGACY:
-      sendValues(logItemsTransmitted, inProgressLength, SEND_OUTPUT_CHANNELS, primarySerial, serialStatusFlag);
+      sendValues(logItemsTransmitted, inProgressLength, SEND_OUTPUT_CHANNELS, serial, serialStatusFlag);
       break;
 
     case SERIAL_TRANSMIT_TOOTH_INPROGRESS:
-      sendToothLog(primarySerial);
+      sendToothLog(serial);
       break;
 
     case SERIAL_TRANSMIT_TOOTH_INPROGRESS_LEGACY:
-      sendToothLog_legacy(primarySerial, logItemsTransmitted);
+      sendToothLog_legacy(serial, logItemsTransmitted);
       break;
 
     case SERIAL_TRANSMIT_COMPOSITE_INPROGRESS:
-      sendCompositeLog(primarySerial);
+      sendCompositeLog(serial);
       break;
 
     case SERIAL_TRANSMIT_INPROGRESS:
-      serialBytesRxTx = sendBufferAndCrcNonBlocking(primarySerial, serialPayload, serialBytesRxTx, serialPayloadLength);
+      serialBytesRxTx = sendBufferAndCrcNonBlocking(serial, serialPayload, serialBytesRxTx, serialPayloadLength);
       serialStatusFlag = serialBytesRxTx==serialPayloadLength+sizeof(crc_t) ? SERIAL_INACTIVE : SERIAL_TRANSMIT_INPROGRESS;
       break;
 

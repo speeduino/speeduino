@@ -192,7 +192,7 @@ BEGIN_LTO_ALWAYS_INLINE(void) loop(void)
       //Initially check that the last serial send values request is not still outstanding
       if (serialTransmitInProgress())
       {
-        serialTransmit();
+        serialTransmit(*pPrimarySerial);
       }
 
       //Check for any new or in-progress requests from serial.
