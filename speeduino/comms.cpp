@@ -32,6 +32,7 @@ A full copy of the license may be found in the projects root directory
 #include "preprocessor.h"
 #include "src/comms/write_utils.h"
 #include "src/comms/timeout.h"
+#include "src/comms/read_utils.h"
 
 /** @defgroup group-serial-comms-impl Serial comms implementation
  * @{
@@ -40,7 +41,7 @@ A full copy of the license may be found in the projects root directory
 // Forward declarations
 
 /** @brief Processes a message once it has been fully received */
-void processSerialCommand(void);
+static void processSerialCommand(Stream &serial);
 
 /** @brief Should be called when ::serialStatusFlag == SERIAL_TRANSMIT_TOOTH_INPROGRESS, */
 TESTABLE_STATIC void sendToothLog(Stream &serial);
@@ -83,7 +84,7 @@ static constexpr byte testCommsResponse[] PROGMEM = { SERIAL_RC_OK, 255 };
  * @note We can share one variable between rx & tx because we only support simplex serial comms. 
  * I.e. we can only be receiving or transmitting at any one time.
  */
-static uint16_t serialBytesRxTx = 0; 
+TESTABLE_STATIC uint16_t serialBytesRxTx = 0; 
 static FastCRC32 CRC32_serial; //!< Support accumulation of a CRC during non-blocking operations
 static FastCRC32 CRC32_calibration; //!< Support accumulation of a CRC during calibration loads. Must be a separate instance to CRC32_serial due to calibration data being sent in multiple packets
 using crc_t = uint32_t;
@@ -119,86 +120,7 @@ static void setStorageWriteTimeout(uint32_t delay_uS) {
 #pragma GCC optimize ("Os") 
 #endif
 
-// ====================================== Endianness Support =============================
-
-/**
- * @brief Flush all remaining bytes from the rx serial buffer
- */
-void flushRXbuffer(void)
-{
-  while (primarySerial.available() > 0) { primarySerial.read(); }
-}
-
-// ====================================== Multibyte Primitive Type IO Support =============================
-
-/** @brief Read from the serial port into the supplied buffer 
- * @attention The buffer is filled in reverse, since TS comms is little-endian.
-*/
-static void readSerialTimeout(char *buffer, size_t length) {
-  // Teensy 3.5: Serial.available() should only be used as a boolean test
-  // See https://www.pjrc.com/teensy/td_serial.html#singlebytepackets
-  while( (length > 0U) && (!hasReceiveTimedOut()) )
-  {
-    if(primarySerial.available() != 0) { buffer[--length] = (byte)primarySerial.read(); } 
-  }
-}
-
-/**
- * @brief Reads an integral type, timing out if necessary
- * 
- * @tparam TIntegral The integral type. E.g. uint16_t 
- */
-template <typename TIntegral>
-static __attribute__((noinline)) TIntegral readSerialIntegralTimeout(void) 
-{
-  // We use type punning to read into a buffer and convert to the appropriate type
-  union {
-    char raw[sizeof(TIntegral)];
-    TIntegral value;
-  } buffer;
-  readSerialTimeout(buffer.raw, sizeof(buffer.raw));
-
-  if(hasReceiveTimedOut()) {
-    return TIntegral();
-  }
-  return buffer.value;
-}
-
 // ====================================== Non-blocking IO Support =============================
-
-/** @brief Send as much data as possible without blocking the caller
- * @return Number of bytes sent
- */
-static uint16_t writeNonBlocking(const byte *buffer, size_t length)
-{
-  uint16_t bytesTransmitted = 0;
-
-  while (bytesTransmitted<length 
-        && primarySerial.availableForWrite() != 0 
-        // Just in case
-        && primarySerial.write(buffer[bytesTransmitted]) == 1)
-  {
-    bytesTransmitted++;
-  }
-
-  return bytesTransmitted;
-
-  // This doesn't work on Teensy.
-  // See https://github.com/PaulStoffregen/cores/issues/10#issuecomment-61514955
-  // size_t capacity = min((size_t)Serial.availableForWrite(), length);
-  // return Serial.write(buffer, capacity);
-}
-
-/** @brief Write a uint32_t to Serial without blocking the caller
- * @return Number of bytes sent
- */
-static size_t writeNonBlocking(size_t start, uint32_t value)
-{
-  value = reverse_bytes(value);
-  const byte *pBuffer = (const byte*)&value;
-  return writeNonBlocking(pBuffer+start, sizeof(value)-start); //cppcheck-suppress misra-c2012-17.2
-}
-
 
 /** @brief Send the buffer, followed by it's CRC
  * 
@@ -210,16 +132,16 @@ static size_t writeNonBlocking(size_t start, uint32_t value)
  * @param length Total size of the buffer
  * @return Cumulative total number of bytes written . I.e. the next start value
  */
-static uint16_t sendBufferAndCrcNonBlocking(const byte *buffer, size_t start, size_t length)
+static uint16_t sendBufferAndCrcNonBlocking(Stream &serial, const byte *buffer, size_t start, size_t length)
 {
   if (start<length)
   {
-    start = start + writeNonBlocking(buffer+start, length-start);
+    start = start + writeNonBlocking(serial, buffer+start, length-start);
   }
   
   if (start>=length && start<length+sizeof(crc_t))
   {
-    start = start + writeNonBlocking(start-length, CRC32_serial.crc32(buffer, length));
+    start = start + writeNonBlocking(serial, start-length, CRC32_serial.crc32(buffer, length));
   }
 
   return start;
@@ -234,13 +156,13 @@ static uint16_t sendBufferAndCrcNonBlocking(const byte *buffer, size_t start, si
  * 
  * @param payloadLength How many bytes to send [0, sizeof(serialPayload))
 */
-static void sendSerialPayloadNonBlocking(uint16_t payloadLength)
+static void sendSerialPayloadNonBlocking(Stream &serial, uint16_t payloadLength)
 {
   //Start new transmission session
   serialStatusFlag = SERIAL_TRANSMIT_INPROGRESS;
-  (void)writeBigEndian(primarySerial, payloadLength);
+  (void)writeBigEndian(serial, payloadLength);
   serialPayloadLength = payloadLength;
-  serialBytesRxTx = sendBufferAndCrcNonBlocking(serialPayload, 0, payloadLength);
+  serialBytesRxTx = sendBufferAndCrcNonBlocking(serial, serialPayload, 0, payloadLength);
   serialStatusFlag = serialBytesRxTx==payloadLength+sizeof(crc_t) ? SERIAL_INACTIVE : SERIAL_TRANSMIT_INPROGRESS;
 }
 
@@ -253,11 +175,11 @@ static void sendSerialPayloadNonBlocking(uint16_t payloadLength)
  * 
  * @attention This is a blocking operation
  */
-static void sendReturnCodeMsg(byte returnCode)
+static void sendReturnCodeMsg(Stream &serial, byte returnCode)
 {
-  (void)writeBigEndian(primarySerial, (uint16_t)sizeof(returnCode));
-  writeByteReliableBlocking(primarySerial, returnCode);
-  (void)writeBigEndian(primarySerial, CRC32_serial.crc32(&returnCode, sizeof(returnCode)));
+  (void)writeBigEndian(serial, (uint16_t)sizeof(returnCode));
+  writeByteReliableBlocking(serial, returnCode);
+  (void)writeBigEndian(serial, CRC32_serial.crc32(&returnCode, sizeof(returnCode)));
 }
 
 // ====================================== Command/Action Support =============================
@@ -412,7 +334,7 @@ static uint8_t toTemperature(byte lo, byte hi)
  * @param values The table values
  * @param bins The table bin values
  */
-static void processTemperatureCalibrationTableUpdate(uint16_t calibrationLength, SensorCalibrationTable calibrationPage, uint8_t *values, uint16_t *bins)
+static void processTemperatureCalibrationTableUpdate(Stream &serial, uint16_t calibrationLength, SensorCalibrationTable calibrationPage, uint8_t *values, uint16_t *bins)
 {
   //Temperature calibrations are sent as 32 16-bit values
   if(calibrationLength == 64U)
@@ -424,33 +346,33 @@ static void processTemperatureCalibrationTableUpdate(uint16_t calibrationLength,
     }
     saveCalibrationCrc(calibrationPage, CRC32_serial.crc32(&serialPayload[7], 64));
     saveCalibrationTable(calibrationPage);
-    sendReturnCodeMsg(SERIAL_RC_OK);
+    sendReturnCodeMsg(serial, SERIAL_RC_OK);
   }
   else 
   { 
-    sendReturnCodeMsg(SERIAL_RC_RANGE_ERR); 
+    sendReturnCodeMsg(serial, SERIAL_RC_RANGE_ERR); 
   }
 }
 
 // ====================================== End Internal Functions =============================
 
 
-static void processReceivedFrame(uint32_t incomingCrc)
+static void processReceivedFrame(Stream &serial, uint32_t incomingCrc)
 {
   if ((serialPayloadLength == 0U) || (serialPayloadLength > _countof(serialPayload)))
   {
-    sendReturnCodeMsg(SERIAL_RC_RANGE_ERR);
+    sendReturnCodeMsg(serial, SERIAL_RC_RANGE_ERR);
   }
   else if (incomingCrc == CRC32_serial.crc32(serialPayload, serialPayloadLength))
   {
     //CRC is correct. Process the command
-    processSerialCommand();
+    processSerialCommand(serial);
     currentStatus.allowLegacyComms = false; //Lock out legacy commands until next power cycle
   }
   else {
     //CRC Error. Need to send an error message
-    sendReturnCodeMsg(SERIAL_RC_CRC_ERR);
-    flushRXbuffer();
+    sendReturnCodeMsg(serial, SERIAL_RC_CRC_ERR);
+    flushRXbuffer(serial);
   }
 }
 
@@ -459,41 +381,41 @@ Can be either data for a new command or a continuation of data for command that 
 
 Commands are single byte (letter symbol) commands.
 */
-void serialReceive(void)
+void serialReceive(Stream &serial)
 {
   //Check for an existing legacy command in progress
   if(serialStatusFlag==SERIAL_COMMAND_INPROGRESS_LEGACY)
   {
-    legacySerialCommand();
+    legacySerialCommand(serial);
     return;
   }
 
-  if (primarySerial.available()!=0 && serialStatusFlag == SERIAL_INACTIVE)
+  if (serial.available()!=0 && serialStatusFlag == SERIAL_INACTIVE)
   { 
     //New command received
     //Need at least 2 bytes to read the length of the command
-    byte highByte = (byte)primarySerial.peek();
+    byte highByte = (byte)serial.peek();
 
     //Check for DTR reset byte. This is sent by Windows upon initial connection and causes issues if treated as the first real byte. It should simply be ignored. See https://github.com/speeduino/speeduino/issues/1112
-    if(highByte == 0xF0) { primarySerial.read(); return; }
+    if(highByte == 0xF0) { serial.read(); return; }
 
     //Check if the command is legacy using the call/response mechanism
     if(highByte == 'F')
     {
       //F command is always allowed as it provides the initial serial protocol version. 
-      legacySerialCommand();
+      legacySerialCommand(serial);
       return;
     }
     else if( (((highByte >= 'A') && (highByte <= 'z')) || (highByte == '?')) && (currentStatus.allowLegacyComms) )
     {
       //Handle legacy cases here
-      legacySerialCommand();
+      legacySerialCommand(serial);
       return;
     }
     else
     {
       startReceiveOperation();
-      serialPayloadLength = readSerialIntegralTimeout<uint16_t>();
+      serialPayloadLength = readU16BigEndianTimeout(serial);
       if (!hasReceiveTimedOut()) 
       {
         serialBytesRxTx = 0U;
@@ -503,11 +425,11 @@ void serialReceive(void)
   }
 
   //If there is a serial receive in progress, read as much from the buffer as possible or until we receive all bytes
-  while( (primarySerial.available() > 0) && (serialStatusFlag == SERIAL_RECEIVE_INPROGRESS) )
+  while( (serial.available() > 0) && (serialStatusFlag == SERIAL_RECEIVE_INPROGRESS) )
   {
     if (serialBytesRxTx < serialPayloadLength)
     {
-      const byte received = (byte)primarySerial.read();
+      const byte received = (byte)serial.read();
       // Drain an oversized frame without writing outside the payload buffer.
       // Keeping its declared length preserves framing across receive calls.
       if (serialPayloadLength <= _countof(serialPayload)) { serialPayload[serialBytesRxTx] = received; }
@@ -515,12 +437,12 @@ void serialReceive(void)
     }
     else
     {
-      uint32_t incomingCrc = readSerialIntegralTimeout<uint32_t>();
+      uint32_t incomingCrc = readU32BigEndianTimeout(serial);
       serialStatusFlag = SERIAL_INACTIVE; //The serial receive is now complete
 
       if (!hasReceiveTimedOut()) // CRC read can timeout also!
       {
-        processReceivedFrame(incomingCrc);
+        processReceivedFrame(serial, incomingCrc);
       }
       // else timeout - code below will kick in.
     }
@@ -531,33 +453,33 @@ void serialReceive(void)
   {
     serialStatusFlag = SERIAL_INACTIVE; //Reset the serial receive
 
-    flushRXbuffer();
-    sendReturnCodeMsg(SERIAL_RC_TIMEOUT);
+    flushRXbuffer(serial);
+    sendReturnCodeMsg(serial, SERIAL_RC_TIMEOUT);
   } //Timeout
 }
 
-void serialTransmit(void)
+void serialTransmit(Stream &serial)
 {
   switch (serialStatusFlag)
   {
     case SERIAL_TRANSMIT_INPROGRESS_LEGACY:
-      sendValues(logItemsTransmitted, inProgressLength, SEND_OUTPUT_CHANNELS, Serial, serialStatusFlag);
+      sendValues(logItemsTransmitted, inProgressLength, SEND_OUTPUT_CHANNELS, serial, serialStatusFlag);
       break;
 
     case SERIAL_TRANSMIT_TOOTH_INPROGRESS:
-      sendToothLog(primarySerial);
+      sendToothLog(serial);
       break;
 
     case SERIAL_TRANSMIT_TOOTH_INPROGRESS_LEGACY:
-      sendToothLog_legacy(logItemsTransmitted);
+      sendToothLog_legacy(serial, logItemsTransmitted);
       break;
 
     case SERIAL_TRANSMIT_COMPOSITE_INPROGRESS:
-      sendCompositeLog(primarySerial);
+      sendCompositeLog(serial);
       break;
 
     case SERIAL_TRANSMIT_INPROGRESS:
-      serialBytesRxTx = sendBufferAndCrcNonBlocking(serialPayload, serialBytesRxTx, serialPayloadLength);
+      serialBytesRxTx = sendBufferAndCrcNonBlocking(serial, serialPayload, serialBytesRxTx, serialPayloadLength);
       serialStatusFlag = serialBytesRxTx==serialPayloadLength+sizeof(crc_t) ? SERIAL_INACTIVE : SERIAL_TRANSMIT_INPROGRESS;
       break;
 
@@ -603,11 +525,11 @@ static uint8_t minimumSdWriteLength(uint8_t command, uint16_t arg1, uint16_t arg
 }
 #endif
 
-void processSerialCommand(void)
+static void processSerialCommand(Stream &serial)
 {
   if ((serialPayloadLength == 0U) || (serialPayloadLength < minimumCommandLength(serialPayload[0])))
   {
-    sendReturnCodeMsg(SERIAL_RC_RANGE_ERR);
+    sendReturnCodeMsg(serial, SERIAL_RC_RANGE_ERR);
     return;
   }
   switch (serialPayload[0])
@@ -619,19 +541,19 @@ void processSerialCommand(void)
 
     case 'b': // New EEPROM burn command to only burn a single page at a time 
       burnSinglePage(serialPayload[2]);     
-      sendReturnCodeMsg(SERIAL_RC_BURN_OK);
+      sendReturnCodeMsg(serial, SERIAL_RC_BURN_OK);
       break;
 
     case 'B': // Same as above, but for the comms compat mode. Slows down the burn rate and increases the defer time
       currentStatus.commCompat = true; //Force the compat mode
       deferEEPROMWritesDelay += EEPROM_DEFER_DELAY/4U; //Add 25% more to the EEPROM defer time
       burnSinglePage(serialPayload[2]);      
-      sendReturnCodeMsg(SERIAL_RC_BURN_OK);
+      sendReturnCodeMsg(serial, SERIAL_RC_BURN_OK);
       break;
 
     case 'C': // test communications. This is used by Tunerstudio to see whether there is an ECU on a given serial port
       (void)memcpy_P(serialPayload, testCommsResponse, sizeof(testCommsResponse) );
-      sendSerialPayloadNonBlocking(sizeof(testCommsResponse));
+      sendSerialPayloadNonBlocking(serial, sizeof(testCommsResponse));
       break;
 
     case 'd': // Send a CRC32 hash of a given page
@@ -640,13 +562,13 @@ void processSerialCommand(void)
 
       serialPayload[0] = SERIAL_RC_OK;
       (void)memcpy(&serialPayload[1], (byte*)&CRC32_val, sizeof(CRC32_val));
-      sendSerialPayloadNonBlocking(5);      
+      sendSerialPayloadNonBlocking(serial, 5);      
       break;
     }
 
     case 'E': // receive command button commands
       (void)handleTsCommand(word(serialPayload[1], serialPayload[2]), currentStatus, configPage2);
-      sendReturnCodeMsg(SERIAL_RC_OK);
+      sendReturnCodeMsg(serial, SERIAL_RC_OK);
       break;
 
     case 'f': //Send serial capability details
@@ -657,37 +579,37 @@ void processSerialCommand(void)
       serialPayload[4] = highByte(TABLE_BLOCKING_FACTOR);
       serialPayload[5] = lowByte(TABLE_BLOCKING_FACTOR);
       
-      sendSerialPayloadNonBlocking(6);
+      sendSerialPayloadNonBlocking(serial, 6);
       break;
 
     case 'F': // send serial protocol version
       (void)memcpy_P(serialPayload, serialVersion, sizeof(serialVersion) );
-      sendSerialPayloadNonBlocking(sizeof(serialVersion));
+      sendSerialPayloadNonBlocking(serial, sizeof(serialVersion));
       break;
 
     case 'H': //Start the tooth logger
       startToothLogger();
-      sendReturnCodeMsg(SERIAL_RC_OK);
+      sendReturnCodeMsg(serial, SERIAL_RC_OK);
       break;
 
     case 'h': //Stop the tooth logger
       stopToothLogger();
-      sendReturnCodeMsg(SERIAL_RC_OK);
+      sendReturnCodeMsg(serial, SERIAL_RC_OK);
       break;
 
     case 'I': // send CAN ID
       (void)memcpy_P(serialPayload, canId, sizeof(canId) );
-      sendSerialPayloadNonBlocking(sizeof(serialVersion));
+      sendSerialPayloadNonBlocking(serial, sizeof(serialVersion));
       break;
 
     case 'J': //Start the composite logger
       startCompositeLogger();
-      sendReturnCodeMsg(SERIAL_RC_OK);
+      sendReturnCodeMsg(serial, SERIAL_RC_OK);
       break;
 
     case 'j': //Stop the composite logger
       stopCompositeLogger();
-      sendReturnCodeMsg(SERIAL_RC_OK);
+      sendReturnCodeMsg(serial, SERIAL_RC_OK);
       break;
 
     case 'k': //Send CRC values for the calibration pages
@@ -696,7 +618,7 @@ void processSerialCommand(void)
 
       serialPayload[0] = SERIAL_RC_OK;
       (void)memcpy(&serialPayload[1], (byte*)&CRC32_val, sizeof(CRC32_val));
-      sendSerialPayloadNonBlocking(5);
+      sendSerialPayloadNonBlocking(serial, 5);
       break;
     }
 
@@ -712,34 +634,34 @@ void processSerialCommand(void)
       if ((length <= (serialPayloadLength - 7U)) &&
           updatePageValues(serialPayload[2], word(serialPayload[4], serialPayload[3]), &serialPayload[7], length))
       {
-        sendReturnCodeMsg(SERIAL_RC_OK);    
+        sendReturnCodeMsg(serial, SERIAL_RC_OK);    
       }
       else
       {
         //This should never happen, but just in case
-        sendReturnCodeMsg(SERIAL_RC_RANGE_ERR);
+        sendReturnCodeMsg(serial, SERIAL_RC_RANGE_ERR);
       }
       break;
     }  
 
     case 'O': //Start the composite logger 2nd cam (teritary)
       startCompositeLoggerTertiary();
-      sendReturnCodeMsg(SERIAL_RC_OK);
+      sendReturnCodeMsg(serial, SERIAL_RC_OK);
       break;
 
     case 'o': //Stop the composite logger 2nd cam (tertiary)
       stopCompositeLoggerTertiary();
-      sendReturnCodeMsg(SERIAL_RC_OK);
+      sendReturnCodeMsg(serial, SERIAL_RC_OK);
       break;
 
     case 'X': //Start the composite logger 2nd cam (teritary)
       startCompositeLoggerCams();
-      sendReturnCodeMsg(SERIAL_RC_OK);
+      sendReturnCodeMsg(serial, SERIAL_RC_OK);
       break;
 
     case 'x': //Stop the composite logger 2nd cam (tertiary)
       stopCompositeLoggerCams();
-      sendReturnCodeMsg(SERIAL_RC_OK);
+      sendReturnCodeMsg(serial, SERIAL_RC_OK);
       break;
 
     /*
@@ -758,18 +680,18 @@ void processSerialCommand(void)
         //Setup the transmit buffer
         serialPayload[0] = SERIAL_RC_OK;
         loadPageValuesToBuffer(serialPayload[2], word(serialPayload[4], serialPayload[3]), &serialPayload[1], length);
-        sendSerialPayloadNonBlocking(length + 1U);
+        sendSerialPayloadNonBlocking(serial, length + 1U);
       }
       else
       {
-        sendReturnCodeMsg(SERIAL_RC_RANGE_ERR);
+        sendReturnCodeMsg(serial, SERIAL_RC_RANGE_ERR);
       }
       break;
     }
 
     case 'Q': // send code version
       (void)memcpy_P(serialPayload, codeVersion, sizeof(codeVersion) );
-      sendSerialPayloadNonBlocking(sizeof(codeVersion));
+      sendSerialPayloadNonBlocking(serial, sizeof(codeVersion));
       break;
 
     case 'r': //New format for the optimised OutputChannels
@@ -787,18 +709,18 @@ void processSerialCommand(void)
         if (length < _countof(serialPayload))
         {
           generateLiveValues(offset, length);
-          sendSerialPayloadNonBlocking(length + 1U);
+          sendSerialPayloadNonBlocking(serial, length + 1U);
         }
         else
         {
-          sendReturnCodeMsg(SERIAL_RC_RANGE_ERR);
+          sendReturnCodeMsg(serial, SERIAL_RC_RANGE_ERR);
         }
       }
       else if(cmd == 0x0fU)
       {
         //Request for signature
         (void)memcpy_P(serialPayload, codeVersion, sizeof(codeVersion) );
-        sendSerialPayloadNonBlocking(sizeof(codeVersion));
+        sendSerialPayloadNonBlocking(serial, sizeof(codeVersion));
       }
 #ifdef COMMS_SD
       else if(cmd == SD_RTC_PAGE) //Request to read SD card RTC
@@ -812,7 +734,7 @@ void processSerialCommand(void)
         serialPayload[6] = rtc_getMonth(); //Month
         serialPayload[7] = highByte(rtc_getYear()); //Year
         serialPayload[8] = lowByte(rtc_getYear()); //Year
-        sendSerialPayloadNonBlocking(9);
+        sendSerialPayloadNonBlocking(serial, 9);
       }
       else if(cmd == SD_READWRITE_PAGE) //Request SD card extended parameters
       {
@@ -852,7 +774,7 @@ void processSerialCommand(void)
           serialPayload[15] = 0;
           serialPayload[16] = 0;
 
-          sendSerialPayloadNonBlocking(17);
+          sendSerialPayloadNonBlocking(serial, 17);
 
         }
         else if((SD_arg1 == SD_READ_DIR_ARG1) && (SD_arg2 == SD_READ_DIR_ARG2))
@@ -872,7 +794,7 @@ void processSerialCommand(void)
           serialPayload[payloadIndex] = lowByte(SDcurrentDirChunk);
           serialPayload[payloadIndex + 1] = highByte(SDcurrentDirChunk);
 
-          sendSerialPayloadNonBlocking(payloadIndex + 2);
+          sendSerialPayloadNonBlocking(serial, payloadIndex + 2);
         }
       }
       else if(cmd == SD_READFILE_PAGE)
@@ -898,11 +820,11 @@ void processSerialCommand(void)
           }
           SDreadCompletedSectors += numSectorsToSend;
           
-          if(numSectorsToSend <= 0) { sendReturnCodeMsg(SERIAL_RC_OK); }
+          if(numSectorsToSend <= 0) { sendReturnCodeMsg(serial, SERIAL_RC_OK); }
           else
           {
             readSDSectors(&serialPayload[3], currentSector, numSectorsToSend); 
-            sendSerialPayloadNonBlocking(numSectorsToSend * SD_SECTOR_SIZE + 3);
+            sendSerialPayloadNonBlocking(serial, numSectorsToSend * SD_SECTOR_SIZE + 3);
           }
         }
       }
@@ -916,14 +838,14 @@ void processSerialCommand(void)
 
     case 'S': // send code version
       (void)memcpy_P(serialPayload, productString, sizeof(productString) );
-      sendSerialPayloadNonBlocking(sizeof(productString));
+      sendSerialPayloadNonBlocking(serial, sizeof(productString));
       currentStatus.secl = 0; //This is required in TS3 due to its stricter timings
       break;
 
     case 'T': //Send 256 tooth log entries to Tuner Studios tooth logger
       logItemsTransmitted = 0;
-      if(currentStatus.toothLogEnabled == true) { sendToothLog(primarySerial); } //Sends tooth log values as ints
-      else if (currentStatus.compositeTriggerUsed > 0U) { sendCompositeLog(primarySerial); }
+      if(currentStatus.toothLogEnabled == true) { sendToothLog(serial); } //Sends tooth log values as ints
+      else if (currentStatus.compositeTriggerUsed > 0U) { sendCompositeLog(serial); }
       else { /* MISRA no-op */ }
       break;
 
@@ -936,7 +858,7 @@ void processSerialCommand(void)
       // Validate source bytes before either calibration path can alter tables/storage.
       if (calibrationLength > (serialPayloadLength - 7U))
       {
-        sendReturnCodeMsg(SERIAL_RC_RANGE_ERR);
+        sendReturnCodeMsg(serial, SERIAL_RC_RANGE_ERR);
         break;
       }
       if(cmd == SensorCalibrationTable::O2Sensor)
@@ -945,24 +867,24 @@ void processSerialCommand(void)
         // because uint16_t arithmetic wraps on AVR.
         if ((calibrationLength == 0U) || (addWithoutOverflow(offset, calibrationLength) > 1024U))
         {
-          sendReturnCodeMsg(SERIAL_RC_RANGE_ERR);
+          sendReturnCodeMsg(serial, SERIAL_RC_RANGE_ERR);
           break;
         }
         loadO2CalibrationChunk(offset, calibrationLength);
-        sendReturnCodeMsg(SERIAL_RC_OK);
-        primarySerial.flush(); //This is safe because engine is assumed to not be running during calibration
+        sendReturnCodeMsg(serial, SERIAL_RC_OK);
+        serial.flush(); //This is safe because engine is assumed to not be running during calibration
       }
       else if(cmd == SensorCalibrationTable::IntakeAirTempSensor)
       {
-        processTemperatureCalibrationTableUpdate(calibrationLength, cmd, iatCalibrationTable.values, iatCalibrationTable.axis);
+        processTemperatureCalibrationTableUpdate(serial, calibrationLength, cmd, iatCalibrationTable.values, iatCalibrationTable.axis);
       }
       else if(cmd == SensorCalibrationTable::CoolantSensor)
       {
-        processTemperatureCalibrationTableUpdate(calibrationLength, cmd, cltCalibrationTable.values, cltCalibrationTable.axis);
+        processTemperatureCalibrationTableUpdate(serial, calibrationLength, cmd, cltCalibrationTable.values, cltCalibrationTable.axis);
       }
       else
       {
-        sendReturnCodeMsg(SERIAL_RC_RANGE_ERR);
+        sendReturnCodeMsg(serial, SERIAL_RC_RANGE_ERR);
       }
       break;
     }
@@ -971,16 +893,16 @@ void processSerialCommand(void)
       if (getResetControlMode() != ResetControlMode::Disabled)
       {
       #ifndef SMALL_FLASH_MODE
-        if (serialStatusFlag == SERIAL_INACTIVE) { primarySerial.println(F("Comms halted. Next byte will reset the Arduino.")); }
+        if (serialStatusFlag == SERIAL_INACTIVE) { serial.println(F("Comms halted. Next byte will reset the Arduino.")); }
       #endif
 
-        while (primarySerial.available() == 0) { }
+        while (serial.available() == 0) { }
         digitalWrite(pinNumbers.pinResetControl, LOW);
       }
       else
       {
       #ifndef SMALL_FLASH_MODE
-        if (serialStatusFlag == SERIAL_INACTIVE) { primarySerial.println(F("Reset control is currently disabled.")); }
+        if (serialStatusFlag == SERIAL_INACTIVE) { serial.println(F("Reset control is currently disabled.")); }
       #endif
       }
       break;
@@ -993,7 +915,7 @@ void processSerialCommand(void)
       uint16_t SD_arg2 = word(serialPayload[5], serialPayload[6]);
       if (serialPayloadLength < minimumSdWriteLength(cmd, SD_arg1, SD_arg2))
       {
-        sendReturnCodeMsg(SERIAL_RC_RANGE_ERR);
+        sendReturnCodeMsg(serial, SERIAL_RC_RANGE_ERR);
         break;
       }
       if(cmd == SD_READWRITE_PAGE)
@@ -1015,14 +937,14 @@ void processSerialCommand(void)
             else if(command == 4) { setTS_SD_status(); }
             //else if(command == 5) { initSD(); }
             
-            sendReturnCodeMsg(SERIAL_RC_OK);
+            sendReturnCodeMsg(serial, SERIAL_RC_OK);
           }
           else if((SD_arg1 == SD_WRITE_DIR_ARG1) && (SD_arg2 == SD_WRITE_DIR_ARG2))
           {
             //Begin SD directory read. Value in payload represents the directory chunk to read
             //Directory chunks are each 16 files long
             SDcurrentDirChunk = word(serialPayload[7], serialPayload[8]);
-            sendReturnCodeMsg(SERIAL_RC_OK);
+            sendReturnCodeMsg(serial, SERIAL_RC_OK);
           }
           else if((SD_arg1 == SD_WRITE_READ_SEC_ARG1) && (SD_arg2 == SD_WRITE_READ_SEC_ARG2))
           {
@@ -1033,7 +955,7 @@ void processSerialCommand(void)
               //SD Card format request
               formatExFat();
             }
-            sendReturnCodeMsg(SERIAL_RC_OK);
+            sendReturnCodeMsg(serial, SERIAL_RC_OK);
           }
           else if((SD_arg1 == SD_WRITE_WRITE_SEC_ARG1) && (SD_arg2 == SD_WRITE_WRITE_SEC_ARG2))
           {
@@ -1049,7 +971,7 @@ void processSerialCommand(void)
             char log4 = serialPayload[10];
 
             deleteLogFile(log1, log2, log3, log4);
-            sendReturnCodeMsg(SERIAL_RC_OK);
+            sendReturnCodeMsg(serial, SERIAL_RC_OK);
           }
           else if((SD_arg1 == SD_SPD_TEST_ARG1) && (SD_arg2 == SD_SPD_TEST_ARG2))
           {
@@ -1074,7 +996,7 @@ void processSerialCommand(void)
             testSize = (testSize1 << 24) | (testSize2 << 16) | (testSize3 << 8) | testSize4; 
             #endif
 
-            sendReturnCodeMsg(SERIAL_RC_OK);
+            sendReturnCodeMsg(serial, SERIAL_RC_OK);
 
           }
           else if((SD_arg1 == SD_WRITE_COMP_ARG1) && (SD_arg2 == SD_WRITE_COMP_ARG2))
@@ -1098,7 +1020,7 @@ void processSerialCommand(void)
             //Reset the sector counter
             SDreadCompletedSectors = 0;
 
-            sendReturnCodeMsg(SERIAL_RC_OK);
+            sendReturnCodeMsg(serial, SERIAL_RC_OK);
           }
         }
         else if(cmd == SD_RTC_PAGE)
@@ -1115,7 +1037,7 @@ void processSerialCommand(void)
             byte month = serialPayload[12];
             uint16_t year = word(serialPayload[13], serialPayload[14]);
             rtc_setTime(second, minute, hour, day, month, year);
-            sendReturnCodeMsg(SERIAL_RC_OK);
+            sendReturnCodeMsg(serial, SERIAL_RC_OK);
           }
         }
 #endif
@@ -1124,7 +1046,7 @@ void processSerialCommand(void)
 
     default:
       //Unknown command
-      sendReturnCodeMsg(SERIAL_RC_UKWN_ERR);
+      sendReturnCodeMsg(serial, SERIAL_RC_UKWN_ERR);
       break;
   }
 }

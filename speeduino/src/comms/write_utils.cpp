@@ -47,3 +47,37 @@ void fill(Stream &serial, uint16_t count, char fill)
     --count;
   }
 }
+
+
+/** @brief Send as much data as possible without blocking the caller
+ * @return Number of bytes sent
+ */
+uint16_t writeNonBlocking(Stream &serial, const byte *buffer, size_t length)
+{
+  uint16_t bytesTransmitted = 0;
+
+  while (bytesTransmitted<length 
+        && serial.availableForWrite() != 0 
+        // Just in case
+        && serial.write(buffer[bytesTransmitted]) == 1)
+  {
+    bytesTransmitted++;
+  }
+
+  return bytesTransmitted;
+
+  // This doesn't work on Teensy.
+  // See https://github.com/PaulStoffregen/cores/issues/10#issuecomment-61514955
+  // size_t capacity = min((size_t)Serial.availableForWrite(), length);
+  // return Serial.write(buffer, capacity);
+}
+
+/** @brief Write a uint32_t to Serial without blocking the caller
+ * @return Number of bytes sent
+ */
+size_t writeNonBlocking(Stream &serial, size_t start, uint32_t value)
+{
+  value = reverse_bytes(value);
+  const byte *pBuffer = (const byte*)&value;
+  return writeNonBlocking(serial, pBuffer+start, sizeof(value)-start); //cppcheck-suppress misra-c2012-17.2
+}

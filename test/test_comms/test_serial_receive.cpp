@@ -49,10 +49,8 @@ public:
 
     void pump(void)
     {
-        pPrimarySerial = this;
         currentStatus.allowLegacyComms = false;
-        serialReceive();
-        pPrimarySerial = &Serial;
+        serialReceive(*this); 
     }
     void expect(uint8_t code)
     {
@@ -187,6 +185,59 @@ static void test_valid_first_calibration_chunk(void)
     }
 }
 
+static void test_discard_DTR(void)
+{
+  StreamFake<1, 0> serial;
+  serial.readBuffer[0] = 0xF0;
+
+  serialStatusFlag = SERIAL_INACTIVE;
+  serialReceive(serial);
+
+  TEST_ASSERT_EQUAL_UINT8(1, serial.readIndex);
+  TEST_ASSERT_EQUAL_UINT8(0, serial.writeIndex);
+  TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
+}
+
+static void test_legacy_inprogress(void)
+{
+  currentStatus.allowLegacyComms = true;
+  {
+    StreamFake<1, 1> serial;
+    serial.readBuffer[0] = 'd';
+    serialReceive(serial);
+
+    TEST_ASSERT_EQUAL_UINT8(1, serial.readIndex);
+    TEST_ASSERT_EQUAL_UINT8(0, serial.writeIndex);
+    TEST_ASSERT_EQUAL(SERIAL_COMMAND_INPROGRESS_LEGACY, serialStatusFlag);
+  }
+
+  {
+    StreamFake<2, 4> serial;
+    serial.readBuffer[0] = 0;
+    serial.readBuffer[1] = 1;
+    serialReceive(serial);
+    TEST_ASSERT_EQUAL_UINT8(2, serial.readIndex);
+    TEST_ASSERT_EQUAL_UINT8(4, serial.writeIndex);
+    TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
+  }
+}
+
+static void test_F(void)
+{
+  StreamFake<1, 3> serial;
+  serial.readBuffer[0] = 'F';
+
+  serialStatusFlag = SERIAL_INACTIVE;
+  serialReceive(serial);
+
+  TEST_ASSERT_EQUAL_UINT8(1, serial.readIndex);
+  TEST_ASSERT_EQUAL_UINT8(3, serial.writeIndex);
+  TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
+  TEST_ASSERT_EQUAL_UINT8('0', serial.writeBuffer[0]);
+  TEST_ASSERT_EQUAL_UINT8('0', serial.writeBuffer[1]);
+  TEST_ASSERT_EQUAL_UINT8('2', serial.writeBuffer[2]);
+}
+
 void testSerialReceive(void)
 {
   SET_UNITY_FILENAME()
@@ -201,5 +252,8 @@ void testSerialReceive(void)
     RUN_TEST_P(test_page_write_requires_received_bytes);
     RUN_TEST_P(test_calibration_bounds);
     RUN_TEST_P(test_valid_first_calibration_chunk);
+    RUN_TEST_P(test_discard_DTR);
+    RUN_TEST_P(test_legacy_inprogress);
+    RUN_TEST_P(test_F);
   }
 }

@@ -73,13 +73,13 @@ extern bool firstCommsRequest; /**< The number of times the A command has been i
 extern byte logItemsTransmitted;
 extern byte inProgressLength;
 
-void legacySerialCommand(void);//This is the heart of the Command Line Interpreter.  All that needed to be done was to make it human readable.
+void legacySerialCommand(Stream &serial);//This is the heart of the Command Line Interpreter.  All that needed to be done was to make it human readable.
 void legacySerialHandler(byte cmd, Stream &targetPort, SerialStatus &targetStatusFlag);
 void sendValues(uint16_t offset, uint16_t packetLength, byte cmd, Stream &targetPort, SerialStatus &targetStatusFlag);
 void sendValues(uint16_t offset, uint16_t packetLength, byte cmd, Stream &targetPort, SerialStatus &targetStatusFlag, uint8_t (*logFunction)(uint16_t));
 void sendValuesLegacy(void);
 void sendPageASCII(void);
-void sendToothLog_legacy(byte startOffset);
-void sendCompositeLog_legacy(byte startOffset);
+void sendToothLog_legacy(Stream &serial, byte startOffset);
+void sendCompositeLog_legacy(Stream &serial, byte startOffset);
 
 #endif // COMMS_LEGACY_H
