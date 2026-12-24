@@ -3,15 +3,14 @@
 #include <array>
 #include <stdint.h>
 
-template <uint16_t BufferSize>
+template <uint16_t ReadBufferSize, uint16_t WriteBufferSize=ReadBufferSize>
 class LegacyTestStream : public Stream
 {
 public:
-  std::array<uint8_t, BufferSize> writeBuffer;
-  std::array<uint8_t, BufferSize> readBuffer{};
+  std::array<uint8_t, WriteBufferSize> writeBuffer;
+  std::array<uint8_t, ReadBufferSize> readBuffer{};
   uint16_t writeIndex=0;
   uint16_t readIndex=0;
-  uint16_t inputLength=0;
   
   size_t write(uint8_t value) override
   {
@@ -32,9 +31,9 @@ public:
     return size;
   }
 
-  int availableForWrite() override { return BufferSize-writeIndex; }
-  int available() override { return inputLength - readIndex; }
-  int read() override { return readIndex < inputLength ? readBuffer[readIndex++] : -1; }
-  int peek() override { return readIndex < inputLength ? readBuffer[readIndex] : -1; }
+  int availableForWrite() override { return writeBuffer.size()-writeIndex; }
+  int available() override { return readBuffer.size() - readIndex; }
+  int read() override { return readIndex < readBuffer.size() ? readBuffer[readIndex++] : -1; }
+  int peek() override { return readIndex < readBuffer.size() ? readBuffer[readIndex] : -1; }
   void flush() override {}
 };

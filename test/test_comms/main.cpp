@@ -3,11 +3,9 @@
 
 void runAllTests(void)
 {
-  extern void testLegacyComms(void);
   extern void testComms(void);
   extern void testSecondaryCan(void);
 
-  testLegacyComms();
   testComms();
   testSecondaryCan();
 }
