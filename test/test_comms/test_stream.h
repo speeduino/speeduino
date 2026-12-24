@@ -12,8 +12,7 @@ public:
   uint16_t writeIndex=0;
   uint16_t readIndex=0;
   uint16_t inputLength=0;
-  uint16_t writable=1024;
-
+  
   size_t write(uint8_t value) override
   {
     if (writeIndex<writeBuffer.size())
@@ -21,7 +20,6 @@ public:
       writeBuffer[writeIndex] = value;
     }
     ++writeIndex;
-    if (writable > 0) { --writable; }
     return 1;
   }
 
@@ -34,7 +32,7 @@ public:
     return size;
   }
 
-  int availableForWrite() override { return writable; }
+  int availableForWrite() override { return BufferSize-writeIndex; }
   int available() override { return inputLength - readIndex; }
   int read() override { return readIndex < inputLength ? readBuffer[readIndex++] : -1; }
   int peek() override { return readIndex < inputLength ? readBuffer[readIndex] : -1; }
