@@ -37,6 +37,12 @@ public:
     return size;
   }
 
+  size_t print(const __FlashStringHelper *ifsh)
+  {
+    String s(ifsh);
+    return write((const uint8_t*)s.c_str(), s.length());
+  }
+
   int availableForWrite() override { return writeBuffer.size()-writeIndex; }
   int available() override { return readBuffer.size() - readIndex; }
   int read() override { return readIndex < readBuffer.size() ? readBuffer[readIndex++] : -1; }

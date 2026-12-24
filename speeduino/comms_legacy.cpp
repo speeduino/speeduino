@@ -272,11 +272,9 @@ TESTABLE_STATIC void legacySerialCommand(char cmd, Stream &serial)
       }
       break;
 
-    // LCOV_EXCL_START
     case 'F': // send serial protocol version
       (void)serial.print(F("002"));
       break;
-    // LCOV_EXCL_STOP
 
     //The G/g commands are used for bulk reading and writing to the EEPROM directly. This is typically a non-user feature but will be incorporated into SpeedyLoader for anyone programming many boards at once
     case 'G': // Dumps the EEPROM values to serial
