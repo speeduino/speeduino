@@ -14,8 +14,6 @@
 #include "sensors.h"
 
 extern void sendValuesLegacy(Stream &serial, const statuses &current);
-extern void sendToothLog_legacy(Stream &serial, byte startOffset);
-extern void sendCompositeLog_legacy(Stream &serial, byte startOffset);
 extern void sendPage(Stream &serial, uint8_t pageNum);
 extern void legacySerialCommand(char cmd, Stream &serial);
 extern byte buildEngineStatus(const statuses &current);

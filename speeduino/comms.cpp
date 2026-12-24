@@ -471,7 +471,7 @@ void serialTransmit(void)
       break;
 
     case SERIAL_TRANSMIT_TOOTH_INPROGRESS_LEGACY:
-      sendToothLog_legacy(logItemsTransmitted);
+      sendToothLog_legacy(primarySerial, logItemsTransmitted);
       break;
 
     case SERIAL_TRANSMIT_COMPOSITE_INPROGRESS:

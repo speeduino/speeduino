@@ -79,7 +79,7 @@ void sendValues(uint16_t offset, uint16_t packetLength, byte cmd, Stream &target
 void sendValues(uint16_t offset, uint16_t packetLength, byte cmd, Stream &targetPort, SerialStatus &targetStatusFlag, uint8_t (*logFunction)(uint16_t));
 void sendValuesLegacy(void);
 void sendPageASCII(void);
-void sendToothLog_legacy(byte startOffset);
-void sendCompositeLog_legacy(byte startOffset);
+void sendToothLog_legacy(Stream &serial, byte startOffset);
+void sendCompositeLog_legacy(Stream &serial, byte startOffset);
 
 #endif // COMMS_LEGACY_H

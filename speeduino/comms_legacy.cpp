@@ -473,8 +473,8 @@ TESTABLE_STATIC void legacySerialCommand(char cmd, Stream &serial)
       if(serial.available() >= 6)
       {
         drain(serial, 6); // Ignore first 6 bytes
-        if(currentStatus.toothLogEnabled == true) { sendToothLog_legacy(0); } //Sends tooth log values as ints
-        else if (currentStatus.compositeTriggerUsed > 0) { sendCompositeLog_legacy(0); }
+        if(currentStatus.toothLogEnabled == true) { sendToothLog_legacy(serial, 0); } //Sends tooth log values as ints
+        else if (currentStatus.compositeTriggerUsed > 0) { sendCompositeLog_legacy(serial, 0); }
         serialStatusFlag = SERIAL_INACTIVE;
       }
       break;
@@ -575,7 +575,7 @@ TESTABLE_STATIC void legacySerialCommand(char cmd, Stream &serial)
 // LCOV_EXCL_STOP
 
     case 'z': //Send 256 tooth log entries to a terminal emulator
-      sendToothLog_legacy(0); //Sends tooth log values as chars
+      sendToothLog_legacy(serial, 0); //Sends tooth log values as chars
       break;
 
     case '`': //Custom 16u2 firmware is making its presence known
@@ -1055,7 +1055,7 @@ void sendPageASCII(void)
 }
 // LCOV_EXCL_STOP
 
-TESTABLE_STATIC void sendToothLog_legacy(Stream &serial, byte startOffset) /* Blocking */
+void sendToothLog_legacy(Stream &serial, byte startOffset) /* Blocking */
 {
   //We need TOOTH_LOG_SIZE number of records to send to TunerStudio. If there aren't that many in the buffer then we just return and wait for the next call
   if (currentStatus.isToothLog1Full) //Sanity check. Flagging system means this should always be true
@@ -1077,18 +1077,7 @@ TESTABLE_STATIC void sendToothLog_legacy(Stream &serial, byte startOffset) /* Bl
   } 
 }
 
-/** Send 256 tooth log entries to primarySerial.
- * if useChar is true, the values are sent as chars to be printed out by a terminal emulator
- * if useChar is false, the values are sent as a 2 byte integer which is readable by TunerStudios tooth logger
-*/
-// LCOV_EXCL_START
-void sendToothLog_legacy(byte startOffset) /* Blocking */
-{
-  sendToothLog_legacy(primarySerial, startOffset);
-}
-// LCOV_EXCL_STOP
-
-TESTABLE_STATIC void sendCompositeLog_legacy(Stream &serial, byte startOffset) /* Non-blocking */
+void sendCompositeLog_legacy(Stream &serial, byte startOffset) /* Non-blocking */
 {
   if (currentStatus.isToothLog1Full) //Sanity check. Flagging system means this should always be true
   {
@@ -1118,10 +1107,3 @@ TESTABLE_STATIC void sendCompositeLog_legacy(Stream &serial, byte startOffset) /
     serialStatusFlag = SERIAL_INACTIVE; 
   } 
 }
-
-// LCOV_EXCL_START
-void sendCompositeLog_legacy(byte startOffset) /* Non-blocking */
-{
-  sendCompositeLog_legacy(primarySerial, startOffset);
-}
-// LCOV_EXCL_STOP
