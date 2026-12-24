@@ -84,7 +84,7 @@ static constexpr byte testCommsResponse[] PROGMEM = { SERIAL_RC_OK, 255 };
  * @note We can share one variable between rx & tx because we only support simplex serial comms. 
  * I.e. we can only be receiving or transmitting at any one time.
  */
-static uint16_t serialBytesRxTx = 0; 
+TESTABLE_STATIC uint16_t serialBytesRxTx = 0; 
 static FastCRC32 CRC32_serial; //!< Support accumulation of a CRC during non-blocking operations
 static FastCRC32 CRC32_calibration; //!< Support accumulation of a CRC during calibration loads. Must be a separate instance to CRC32_serial due to calibration data being sent in multiple packets
 using crc_t = uint32_t;
