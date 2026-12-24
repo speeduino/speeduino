@@ -19,18 +19,23 @@ public:
     size_t received = 0;
     int available(void) override { return received - readIndex; }
 
-    void frame(const uint8_t *payload, size_t payloadSize)
+    template <typename TIter>
+    void frame(TIter payloadBegin, TIter payloadEnd)
     {
-        TEST_ASSERT_TRUE(payloadSize + 6U <= readBuffer.size());
+      auto payloadSize = std::distance(payloadBegin, payloadEnd);
+      inputSize = payloadSize + 6U;
+
+      TEST_ASSERT_TRUE(inputSize <= readBuffer.size());
         writeIndex = 0;
         readIndex = 0;
         readBuffer[0] = payloadSize >> 8;
         readBuffer[1] = payloadSize;
-        for (size_t i = 0; i < payloadSize; ++i) { readBuffer[i + 2U] = payload[i]; }
+
+      std::copy(payloadBegin, payloadEnd, std::next(readBuffer.begin(), 2));
+
         FastCRC32 crc;
         uint8_t empty = 0;
-        uint32_t checksum = crc.crc32(payloadSize == 0 ? &empty : payload, payloadSize);
-        inputSize = payloadSize + 6U;
+      uint32_t checksum = crc.crc32(payloadSize == 0 ? &empty : payloadBegin, payloadSize);
         for (uint8_t i = 0; i < 4U; ++i)
         {
             readBuffer[payloadSize + 2U + i] = checksum >> (24U - 8U * i);
@@ -39,14 +44,9 @@ public:
     }
     void frame(std::initializer_list<uint8_t> payload)
     {
-        frame(payload.begin(), payload.size());
+        frame(payload.begin(), payload.end());
     }
-    template<size_t N>
-    void frame(const std::array<uint8_t, N> &payload, size_t payloadSize = N)
-    {
-        TEST_ASSERT_TRUE(payloadSize <= N);
-        frame(payload.data(), payloadSize);
-    }
+
     void pump(void)
     {
         pPrimarySerial = this;
@@ -83,8 +83,9 @@ static void test_capacity_boundary(void)
     packet_stream_t port;
     std::array<uint8_t, TS_SERIAL_BUFFER_SIZE + 1U> payload {};
     payload[0] = 'C';
-    port.frame(payload, TS_SERIAL_BUFFER_SIZE); port.pump(); port.expect(0);
-    port.frame(payload); port.pump(); port.expect(0x84);
+    port.frame(std::begin(payload), std::next(std::begin(payload), TS_SERIAL_BUFFER_SIZE)); port.pump(); port.expect(0);
+    
+    port.frame(std::begin(payload), std::end(payload)); port.pump(); port.expect(0x84);
     TEST_ASSERT_EQUAL_UINT(port.inputSize, port.readIndex);
     port.frame({'C'}); port.pump(); port.expect(0);
 }
@@ -94,7 +95,7 @@ static void test_fragmented_oversized_frame(void)
     packet_stream_t port;
     std::array<uint8_t, TS_SERIAL_BUFFER_SIZE + 1U> payload;
     payload.fill(0xFF);
-    port.frame(payload);
+    port.frame(std::begin(payload), std::end(payload));
     port.received = 66;
     port.pump();
     TEST_ASSERT_TRUE(port.writeIndex == 0);
@@ -120,7 +121,7 @@ static void test_oversized_frame_timeout_recovers(void)
     packet_stream_t port;
     std::array<uint8_t, TS_SERIAL_BUFFER_SIZE + 1U> payload;
     payload.fill(0xFF);
-    port.frame(payload);
+    port.frame(std::begin(payload), std::end(payload));
     port.received = 66;
     port.pump();
     TEST_ASSERT_EQUAL(SERIAL_RECEIVE_INPROGRESS, serialStatusFlag);
@@ -178,7 +179,7 @@ static void test_valid_first_calibration_chunk(void)
     payload.fill(0x55);
     payload[0] = 't'; payload[1] = 0; payload[2] = 2;
     payload[3] = 0; payload[4] = 0; payload[5] = 1; payload[6] = 0;
-    port.frame(payload); port.pump(); port.expect(0);
+    port.frame(std::begin(payload), std::end(payload)); port.pump(); port.expect(0);
     for (uint8_t i = 0; i < 8; ++i)
     {
         TEST_ASSERT_EQUAL_UINT8(0x55, o2CalibrationTable.values[i]);
