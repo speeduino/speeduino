@@ -1,5 +1,3 @@
-#include "../test_harness_device.h"
-#include "../test_harness_native.h"
 #include "../test_utils.h"
 #include "globals.h"
 #include "comms.h"
@@ -208,8 +206,10 @@ static void test_valid_first_calibration_chunk(void)
     }
 }
 
-void runAllTests(void)
+void testSerialReceive(void)
 {
+  SET_UNITY_FILENAME()
+  {
     RUN_TEST_P(test_reliable_write_retries);
     RUN_TEST_P(test_empty_frame);
     RUN_TEST_P(test_capacity_boundary);
@@ -220,5 +220,5 @@ void runAllTests(void)
     RUN_TEST_P(test_page_write_requires_received_bytes);
     RUN_TEST_P(test_calibration_bounds);
     RUN_TEST_P(test_valid_first_calibration_chunk);
+  }
 }
-TEST_HARNESS(runAllTests)
