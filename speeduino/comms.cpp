@@ -334,7 +334,7 @@ static uint8_t toTemperature(byte lo, byte hi)
  * @param values The table values
  * @param bins The table bin values
  */
-static void processTemperatureCalibrationTableUpdate(uint16_t calibrationLength, SensorCalibrationTable calibrationPage, uint8_t *values, uint16_t *bins)
+static void processTemperatureCalibrationTableUpdate(Stream &serial, uint16_t calibrationLength, SensorCalibrationTable calibrationPage, uint8_t *values, uint16_t *bins)
 {
   //Temperature calibrations are sent as 32 16-bit values
   if(calibrationLength == 64U)
@@ -346,11 +346,11 @@ static void processTemperatureCalibrationTableUpdate(uint16_t calibrationLength,
     }
     saveCalibrationCrc(calibrationPage, CRC32_serial.crc32(&serialPayload[7], 64));
     saveCalibrationTable(calibrationPage);
-    sendReturnCodeMsg(primarySerial, SERIAL_RC_OK);
+    sendReturnCodeMsg(serial, SERIAL_RC_OK);
   }
   else 
   { 
-    sendReturnCodeMsg(primarySerial, SERIAL_RC_RANGE_ERR); 
+    sendReturnCodeMsg(serial, SERIAL_RC_RANGE_ERR); 
   }
 }
 
@@ -876,11 +876,11 @@ static void processSerialCommand(Stream &serial)
       }
       else if(cmd == SensorCalibrationTable::IntakeAirTempSensor)
       {
-        processTemperatureCalibrationTableUpdate(calibrationLength, cmd, iatCalibrationTable.values, iatCalibrationTable.axis);
+        processTemperatureCalibrationTableUpdate(serial, calibrationLength, cmd, iatCalibrationTable.values, iatCalibrationTable.axis);
       }
       else if(cmd == SensorCalibrationTable::CoolantSensor)
       {
-        processTemperatureCalibrationTableUpdate(calibrationLength, cmd, cltCalibrationTable.values, cltCalibrationTable.axis);
+        processTemperatureCalibrationTableUpdate(serial, calibrationLength, cmd, cltCalibrationTable.values, cltCalibrationTable.axis);
       }
       else
       {
