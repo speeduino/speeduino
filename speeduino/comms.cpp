@@ -31,6 +31,7 @@ A full copy of the license may be found in the projects root directory
 #include "src/controllers/reset/resetControl.h"
 #include "preprocessor.h"
 #include "src/comms/write_utils.h"
+#include "src/comms/timeout.h"
 
 /** @defgroup group-serial-comms-impl Serial comms implementation
  * @{
@@ -83,10 +84,6 @@ static constexpr byte testCommsResponse[] PROGMEM = { SERIAL_RC_OK, 255 };
  * I.e. we can only be receiving or transmitting at any one time.
  */
 static uint16_t serialBytesRxTx = 0; 
-
-static constexpr uint16_t SERIAL_TIMEOUT = 400; //!< Timeout threshold in milliseconds
-uint32_t serialReceiveStartTime = 0; //!< The time in milliseconds at which the serial receive started. Used for calculating whether a timeout has occurred
-
 static FastCRC32 CRC32_serial; //!< Support accumulation of a CRC during non-blocking operations
 static FastCRC32 CRC32_calibration; //!< Support accumulation of a CRC during calibration loads. Must be a separate instance to CRC32_serial due to calibration data being sent in multiple packets
 using crc_t = uint32_t;
@@ -122,12 +119,6 @@ static void setStorageWriteTimeout(uint32_t delay_uS) {
 #pragma GCC optimize ("Os") 
 #endif
 
-/** @brief Has the current receive operation timed out? */
-bool isRxTimeout(void) 
-{
-  return hasIntervalElapsed(millis(), serialReceiveStartTime, SERIAL_TIMEOUT);
-}
-
 // ====================================== Endianness Support =============================
 
 /**
@@ -146,7 +137,7 @@ void flushRXbuffer(void)
 static void readSerialTimeout(char *buffer, size_t length) {
   // Teensy 3.5: Serial.available() should only be used as a boolean test
   // See https://www.pjrc.com/teensy/td_serial.html#singlebytepackets
-  while( (length > 0U) && (!isRxTimeout()) )
+  while( (length > 0U) && (!hasReceiveTimedOut()) )
   {
     if(primarySerial.available() != 0) { buffer[--length] = (byte)primarySerial.read(); } 
   }
@@ -167,7 +158,7 @@ static __attribute__((noinline)) TIntegral readSerialIntegralTimeout(void)
   } buffer;
   readSerialTimeout(buffer.raw, sizeof(buffer.raw));
 
-  if(isRxTimeout()) {
+  if(hasReceiveTimedOut()) {
     return TIntegral();
   }
   return buffer.value;
@@ -501,9 +492,9 @@ void serialReceive(void)
     }
     else
     {
-      serialReceiveStartTime = millis();
+      startReceiveOperation();
       serialPayloadLength = readSerialIntegralTimeout<uint16_t>();
-      if (!isRxTimeout()) 
+      if (!hasReceiveTimedOut()) 
       {
         serialBytesRxTx = 0U;
         serialStatusFlag = SERIAL_RECEIVE_INPROGRESS; //Flag the serial receive as being in progress
@@ -527,7 +518,7 @@ void serialReceive(void)
       uint32_t incomingCrc = readSerialIntegralTimeout<uint32_t>();
       serialStatusFlag = SERIAL_INACTIVE; //The serial receive is now complete
 
-      if (!isRxTimeout()) // CRC read can timeout also!
+      if (!hasReceiveTimedOut()) // CRC read can timeout also!
       {
         processReceivedFrame(incomingCrc);
       }
@@ -536,7 +527,7 @@ void serialReceive(void)
   } //Data in serial buffer and serial receive in progress
 
   //Check for a timeout
-  if( isRxTimeout() )
+  if( hasReceiveTimedOut() )
   {
     serialStatusFlag = SERIAL_INACTIVE; //Reset the serial receive
 

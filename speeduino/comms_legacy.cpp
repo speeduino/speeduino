@@ -29,9 +29,11 @@ A full copy of the license may be found in the projects root directory
 #include "table3d_visitor.h"
 #include "src/comms/write_utils.h"
 #include "src/comms/read_utils.h"
+#include "src/comms/timeout.h"
 
 // This minimizes RAM usage at no performance cost
 #pragma GCC optimize ("Os") 
+
 
 static byte currentPage = 1;//Not the same as the speeduino config page numbers
 bool firstCommsRequest = true; /**< The number of times the A command has been issued. This is used to track whether a reset has recently been performed on the controller */
@@ -210,6 +212,8 @@ TESTABLE_STATIC void sendPage(Stream &serial, uint8_t pageNum)
 
 TESTABLE_STATIC void legacySerialCommand(char cmd, Stream &serial)
 {
+  startReceiveOperation();
+
   switch (cmd)
   {
     case 'a':
@@ -291,7 +295,7 @@ TESTABLE_STATIC void legacySerialCommand(char cmd, Stream &serial)
     {
       serialStatusFlag = SERIAL_COMMAND_INPROGRESS_LEGACY;
       //Format is similar to the above command. 2 bytes for the EEPROM size that is about to be transmitted, a comma and then a raw dump of the EEPROM values
-      while( (serial.available() < 3) && (!isRxTimeout()) ) { delay(1); }
+      while( (serial.available() < 3) && (!hasReceiveTimedOut()) ) { delay(1); }
       if(serial.available() >= 3)
       {
         uint16_t eepromSize = readU16LittleEndian(serial);
@@ -304,7 +308,7 @@ TESTABLE_STATIC void legacySerialCommand(char cmd, Stream &serial)
         {
           for(uint16_t x = 0; x < eepromSize; x++)
           {
-            while( (serial.available() == 0) && (!isRxTimeout()) ) { delay(1); }
+            while( (serial.available() == 0) && (!hasReceiveTimedOut()) ) { delay(1); }
             if(serial.available()>0) 
             { 
               (void)update(getStorageAPI(), x, serial.read());
@@ -639,7 +643,6 @@ Commands are single byte (letter symbol) commands.
 // LCOV_EXCL_START
 void legacySerialCommand(void)
 {
-  serialReceiveStartTime = millis();
   if ( serialStatusFlag == SERIAL_INACTIVE )  { currentCommand = primarySerial.read(); }
   legacySerialCommand(currentCommand, primarySerial);
 }

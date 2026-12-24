@@ -13,8 +13,6 @@
 extern Stream *pPrimarySerial;
 #define primarySerial (*pPrimarySerial)
 
-extern uint32_t serialReceiveStartTime; //!< The time in milliseconds at which the serial receive started. Used for calculating whether a timeout has occurred
-
 /**
  * @brief The serial receive pump. Should be called whenever the serial port
  * has data available to read.
@@ -24,12 +22,6 @@ void serialReceive(void);
 /** @brief The serial transmit pump. Should be called when ::serialStatusFlag indicates a transmit
  * operation is in progress */
 void serialTransmit(void);
-
-/** @brief Checks whether the current serial command should be timed out 
- * 
- * @return true if the serial command has been waiting too long
-*/
-bool isRxTimeout(void);
 
 /** @brief Test if the current storage write defer interval has expired. */
 bool storageWriteTimeoutExpired(void);
