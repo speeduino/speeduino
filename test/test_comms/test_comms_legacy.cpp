@@ -23,7 +23,7 @@ extern byte buildEngineStatus(const statuses &current);
 static SerialStatus selectPageOne(void)
 {
   LegacyTestStream<7> input;
-  input.inputBytes = {0U, 1U, 0U, 0U, 1U, 0U, 0xA1U};
+  input.readBuffer = {0U, 1U, 0U, 0U, 1U, 0U, 0xA1U};
   input.inputLength = 7U;
   SerialStatus status = SERIAL_INACTIVE;
   legacySerialHandler('M', input, status);
@@ -65,55 +65,55 @@ static void test_sendValuesLegacy(void)
   LegacyTestStream<120> serial;
   sendValuesLegacy(serial, current);
 
-  TEST_ASSERT_EQUAL_UINT16(114U, serial.index);
-  TEST_ASSERT_EQUAL_UINT8(0x00U, serial.bytes[0]);
-  TEST_ASSERT_EQUAL_UINT8(0x5AU, serial.bytes[1]);
-  TEST_ASSERT_EQUAL_UINT8(0x12U, serial.bytes[2]);
-  TEST_ASSERT_EQUAL_UINT8(0x34U, serial.bytes[3]);
-  TEST_ASSERT_EQUAL_UINT8(0x56U, serial.bytes[4]);
-  TEST_ASSERT_EQUAL_UINT8(0x78U, serial.bytes[5]);
-  TEST_ASSERT_EQUAL_UINT8(0x04U, serial.bytes[6]);
-  TEST_ASSERT_EQUAL_UINT8(0xD2U, serial.bytes[7]);
-  TEST_ASSERT_EQUAL_UINT8(0x00U, serial.bytes[8]);
-  TEST_ASSERT_EQUAL_UINT8(0xFAU, serial.bytes[9]);
-  TEST_ASSERT_EQUAL_UINT8(3U, serial.bytes[10]);
-  TEST_ASSERT_EQUAL_UINT8(buildEngineStatus(current), serial.bytes[11]);
-  TEST_ASSERT_EQUAL_UINT8(147U, serial.bytes[12]);
-  TEST_ASSERT_EQUAL_UINT8(147U, serial.bytes[13]);
-  TEST_ASSERT_EQUAL_UINT8(99U, serial.bytes[14]);
-  TEST_ASSERT_EQUAL_UINT8(99U, serial.bytes[15]);
+  TEST_ASSERT_EQUAL_UINT16(114U, serial.writeIndex);
+  TEST_ASSERT_EQUAL_UINT8(0x00U, serial.writeBuffer[0]);
+  TEST_ASSERT_EQUAL_UINT8(0x5AU, serial.writeBuffer[1]);
+  TEST_ASSERT_EQUAL_UINT8(0x12U, serial.writeBuffer[2]);
+  TEST_ASSERT_EQUAL_UINT8(0x34U, serial.writeBuffer[3]);
+  TEST_ASSERT_EQUAL_UINT8(0x56U, serial.writeBuffer[4]);
+  TEST_ASSERT_EQUAL_UINT8(0x78U, serial.writeBuffer[5]);
+  TEST_ASSERT_EQUAL_UINT8(0x04U, serial.writeBuffer[6]);
+  TEST_ASSERT_EQUAL_UINT8(0xD2U, serial.writeBuffer[7]);
+  TEST_ASSERT_EQUAL_UINT8(0x00U, serial.writeBuffer[8]);
+  TEST_ASSERT_EQUAL_UINT8(0xFAU, serial.writeBuffer[9]);
+  TEST_ASSERT_EQUAL_UINT8(3U, serial.writeBuffer[10]);
+  TEST_ASSERT_EQUAL_UINT8(buildEngineStatus(current), serial.writeBuffer[11]);
+  TEST_ASSERT_EQUAL_UINT8(147U, serial.writeBuffer[12]);
+  TEST_ASSERT_EQUAL_UINT8(147U, serial.writeBuffer[13]);
+  TEST_ASSERT_EQUAL_UINT8(99U, serial.writeBuffer[14]);
+  TEST_ASSERT_EQUAL_UINT8(99U, serial.writeBuffer[15]);
 
-  TEST_ASSERT_EQUAL_UINT8(0x03U, serial.bytes[16]);
-  TEST_ASSERT_EQUAL_UINT8(0xF2U, serial.bytes[17]);
-  TEST_ASSERT_EQUAL_UINT8(0x09U, serial.bytes[18]);
-  TEST_ASSERT_EQUAL_UINT8(0x60U, serial.bytes[19]);
-  TEST_ASSERT_EQUAL_UINT8(0x01U, serial.bytes[20]);
-  TEST_ASSERT_EQUAL_UINT8(0x5EU, serial.bytes[21]);
-  TEST_ASSERT_EQUAL_UINT8(0x03U, serial.bytes[22]);
-  TEST_ASSERT_EQUAL_UINT8(0x84U, serial.bytes[23]);
-  TEST_ASSERT_EQUAL_UINT8(0x02U, serial.bytes[24]);
-  TEST_ASSERT_EQUAL_UINT8(0xEEU, serial.bytes[25]);
+  TEST_ASSERT_EQUAL_UINT8(0x03U, serial.writeBuffer[16]);
+  TEST_ASSERT_EQUAL_UINT8(0xF2U, serial.writeBuffer[17]);
+  TEST_ASSERT_EQUAL_UINT8(0x09U, serial.writeBuffer[18]);
+  TEST_ASSERT_EQUAL_UINT8(0x60U, serial.writeBuffer[19]);
+  TEST_ASSERT_EQUAL_UINT8(0x01U, serial.writeBuffer[20]);
+  TEST_ASSERT_EQUAL_UINT8(0x5EU, serial.writeBuffer[21]);
+  TEST_ASSERT_EQUAL_UINT8(0x03U, serial.writeBuffer[22]);
+  TEST_ASSERT_EQUAL_UINT8(0x84U, serial.writeBuffer[23]);
+  TEST_ASSERT_EQUAL_UINT8(0x02U, serial.writeBuffer[24]);
+  TEST_ASSERT_EQUAL_UINT8(0xEEU, serial.writeBuffer[25]);
 
-  TEST_ASSERT_EQUAL_UINT8(0xFFU, serial.bytes[58]);
-  TEST_ASSERT_EQUAL_UINT8(0x85U, serial.bytes[59]);
-  TEST_ASSERT_EQUAL_UINT8(0x01U, serial.bytes[60]);
-  TEST_ASSERT_EQUAL_UINT8(0xC8U, serial.bytes[61]);
-  TEST_ASSERT_EQUAL_UINT8(0x00U, serial.bytes[62]);
-  TEST_ASSERT_EQUAL_UINT8(0x96U, serial.bytes[63]);
-  TEST_ASSERT_EQUAL_UINT8(99U, serial.bytes[64]);
-  TEST_ASSERT_EQUAL_UINT8(99U, serial.bytes[65]);
-  TEST_ASSERT_EQUAL_UINT8(0x36U, serial.bytes[66]);
-  TEST_ASSERT_EQUAL_UINT8(99U, serial.bytes[67]);
-  TEST_ASSERT_EQUAL_UINT8(99U, serial.bytes[68]);
-  TEST_ASSERT_EQUAL_UINT8(99U, serial.bytes[69]);
-  TEST_ASSERT_EQUAL_UINT8(0x00U, serial.bytes[70]);
-  TEST_ASSERT_EQUAL_UINT8(0xC8U, serial.bytes[71]);
-  TEST_ASSERT_EQUAL_UINT8(0x00U, serial.bytes[72]);
-  TEST_ASSERT_EQUAL_UINT8(0xD2U, serial.bytes[73]);
+  TEST_ASSERT_EQUAL_UINT8(0xFFU, serial.writeBuffer[58]);
+  TEST_ASSERT_EQUAL_UINT8(0x85U, serial.writeBuffer[59]);
+  TEST_ASSERT_EQUAL_UINT8(0x01U, serial.writeBuffer[60]);
+  TEST_ASSERT_EQUAL_UINT8(0xC8U, serial.writeBuffer[61]);
+  TEST_ASSERT_EQUAL_UINT8(0x00U, serial.writeBuffer[62]);
+  TEST_ASSERT_EQUAL_UINT8(0x96U, serial.writeBuffer[63]);
+  TEST_ASSERT_EQUAL_UINT8(99U, serial.writeBuffer[64]);
+  TEST_ASSERT_EQUAL_UINT8(99U, serial.writeBuffer[65]);
+  TEST_ASSERT_EQUAL_UINT8(0x36U, serial.writeBuffer[66]);
+  TEST_ASSERT_EQUAL_UINT8(99U, serial.writeBuffer[67]);
+  TEST_ASSERT_EQUAL_UINT8(99U, serial.writeBuffer[68]);
+  TEST_ASSERT_EQUAL_UINT8(99U, serial.writeBuffer[69]);
+  TEST_ASSERT_EQUAL_UINT8(0x00U, serial.writeBuffer[70]);
+  TEST_ASSERT_EQUAL_UINT8(0xC8U, serial.writeBuffer[71]);
+  TEST_ASSERT_EQUAL_UINT8(0x00U, serial.writeBuffer[72]);
+  TEST_ASSERT_EQUAL_UINT8(0xD2U, serial.writeBuffer[73]);
 
-  for (size_t i = 74; i < serial.index; ++i)
+  for (size_t i = 74; i < serial.writeIndex; ++i)
   {
-    TEST_ASSERT_EQUAL_UINT8(99U, serial.bytes[i]);
+    TEST_ASSERT_EQUAL_UINT8(99U, serial.writeBuffer[i]);
   }
 }
 
@@ -132,10 +132,10 @@ static void test_sendValues(void)
 
   sendValues(4U, 3U, 0x31U, serial, status, testLogValue);
 
-  TEST_ASSERT_EQUAL_UINT16(3U, serial.index);
-  TEST_ASSERT_EQUAL_UINT8(0x14U, serial.bytes[0]);
-  TEST_ASSERT_EQUAL_UINT8(0x15U, serial.bytes[1]);
-  TEST_ASSERT_EQUAL_UINT8(0x16U, serial.bytes[2]);
+  TEST_ASSERT_EQUAL_UINT16(3U, serial.writeIndex);
+  TEST_ASSERT_EQUAL_UINT8(0x14U, serial.writeBuffer[0]);
+  TEST_ASSERT_EQUAL_UINT8(0x15U, serial.writeBuffer[1]);
+  TEST_ASSERT_EQUAL_UINT8(0x16U, serial.writeBuffer[2]);
   TEST_ASSERT_EQUAL(SERIAL_INACTIVE, status);
   TEST_ASSERT_FALSE(firstCommsRequest);
   TEST_ASSERT_EQUAL_UINT8(0U, currentStatus.secl);
@@ -147,7 +147,7 @@ static void test_sendPage_none(void)
   LegacyTestStream<16> serial;
   sendPage(serial, 0);
 
-  TEST_ASSERT_EQUAL_UINT16(0, serial.index);
+  TEST_ASSERT_EQUAL_UINT16(0, serial.writeIndex);
 }
 
 static void test_sendPage_struct(void)
@@ -159,11 +159,11 @@ static void test_sendPage_struct(void)
   LegacyTestStream<sizeof(configPage2)> serial;
   sendPage(serial, veSetPage);
 
-  TEST_ASSERT_EQUAL_UINT16(sizeof(configPage2), serial.index);
-  TEST_ASSERT_EQUAL_MEMORY(&configPage2, serial.bytes.data(), sizeof(configPage2));
-  TEST_ASSERT_EQUAL_UINT8(0xA1U, serial.bytes[0]);
-  TEST_ASSERT_EQUAL_UINT8(0xB2U, serial.bytes[1]);
-  TEST_ASSERT_EQUAL_UINT8(0xC3U, serial.bytes[24]);
+  TEST_ASSERT_EQUAL_UINT16(sizeof(configPage2), serial.writeIndex);
+  TEST_ASSERT_EQUAL_MEMORY(&configPage2, serial.writeBuffer.data(), sizeof(configPage2));
+  TEST_ASSERT_EQUAL_UINT8(0xA1U, serial.writeBuffer[0]);
+  TEST_ASSERT_EQUAL_UINT8(0xB2U, serial.writeBuffer[1]);
+  TEST_ASSERT_EQUAL_UINT8(0xC3U, serial.writeBuffer[24]);
 }
 
 static void test_sendPage_table(void)
@@ -180,10 +180,10 @@ static void test_sendPage_table(void)
   LegacyTestStream<TABLE_SIZE> serial;
   sendPage(serial, veMapPage);
 
-  TEST_ASSERT_EQUAL_UINT16(TABLE_SIZE, serial.index);
-  TEST_ASSERT_EQUAL_MEMORY(fuelTable.values.data(), serial.bytes.data(), TABLE_DATA_SIZE);
-  TEST_ASSERT_EQUAL_MEMORY(fuelTable.axisX.data(), serial.bytes.data()+TABLE_DATA_SIZE, TABLE_X_SIZE);
-  TEST_ASSERT_EQUAL_MEMORY(fuelTable.axisY.data(), serial.bytes.data()+TABLE_DATA_SIZE+TABLE_X_SIZE, TABLE_Y_SIZE);
+  TEST_ASSERT_EQUAL_UINT16(TABLE_SIZE, serial.writeIndex);
+  TEST_ASSERT_EQUAL_MEMORY(fuelTable.values.data(), serial.writeBuffer.data(), TABLE_DATA_SIZE);
+  TEST_ASSERT_EQUAL_MEMORY(fuelTable.axisX.data(), serial.writeBuffer.data()+TABLE_DATA_SIZE, TABLE_X_SIZE);
+  TEST_ASSERT_EQUAL_MEMORY(fuelTable.axisY.data(), serial.writeBuffer.data()+TABLE_DATA_SIZE+TABLE_X_SIZE, TABLE_Y_SIZE);
 }
 
 static void test_legacySerialHandler_chunk_write(void)
@@ -197,7 +197,7 @@ static void test_legacySerialHandler_b_and_B(void)
   for (byte cmd : { 'b', 'B' })
   {
     LegacyTestStream<2> input;
-    input.inputBytes = {0U, veSetPage};
+    input.readBuffer = {0U, veSetPage};
     input.inputLength = 2U;
     SerialStatus status = SERIAL_INACTIVE;
 
@@ -215,7 +215,7 @@ static void test_legacySerialHandler_d(void)
   }
 
   LegacyTestStream<4> output;
-  output.inputBytes = {0U, veSetPage};
+  output.readBuffer = {0U, veSetPage};
   output.inputLength = 2U;
   SerialStatus status = SERIAL_INACTIVE;
 
@@ -223,17 +223,17 @@ static void test_legacySerialHandler_d(void)
 
   const uint32_t crc = calculatePageCRC32(veSetPage);
   TEST_ASSERT_EQUAL(SERIAL_INACTIVE, status);
-  TEST_ASSERT_EQUAL_UINT16(4U, output.index);
-  TEST_ASSERT_EQUAL_UINT8((crc >> 24) & 0xFFU, output.bytes[0]);
-  TEST_ASSERT_EQUAL_UINT8((crc >> 16) & 0xFFU, output.bytes[1]);
-  TEST_ASSERT_EQUAL_UINT8((crc >> 8) & 0xFFU, output.bytes[2]);
-  TEST_ASSERT_EQUAL_UINT8(crc & 0xFFU, output.bytes[3]);
+  TEST_ASSERT_EQUAL_UINT16(4U, output.writeIndex);
+  TEST_ASSERT_EQUAL_UINT8((crc >> 24) & 0xFFU, output.writeBuffer[0]);
+  TEST_ASSERT_EQUAL_UINT8((crc >> 16) & 0xFFU, output.writeBuffer[1]);
+  TEST_ASSERT_EQUAL_UINT8((crc >> 8) & 0xFFU, output.writeBuffer[2]);
+  TEST_ASSERT_EQUAL_UINT8(crc & 0xFFU, output.writeBuffer[3]);
 }
 
 static void test_legacySerialHandler_M(void)
 {
   LegacyTestStream<9> input;
-  input.inputBytes = {0U, veSetPage, 0U, 0U, 3U, 0U, 0x11U, 0x22U, 0x33U};
+  input.readBuffer = {0U, veSetPage, 0U, 0U, 3U, 0U, 0x11U, 0x22U, 0x33U};
   input.inputLength = 9U;
   SerialStatus status = SERIAL_INACTIVE;
 
@@ -249,28 +249,28 @@ static void test_legacySerialHandler_p(void)
 {
   setPageValue(veSetPage, 24U, 0xC3U);
   LegacyTestStream<6> input;
-  input.inputBytes = {0U, veSetPage, 24U, 0U, 1U, 0U};
+  input.readBuffer = {0U, veSetPage, 24U, 0U, 1U, 0U};
   input.inputLength = 6U;
   SerialStatus status = SERIAL_INACTIVE;
 
   legacySerialHandler('p', input, status);
 
   TEST_ASSERT_EQUAL(SERIAL_INACTIVE, status);
-  TEST_ASSERT_EQUAL_UINT16(1U, input.index);
-  TEST_ASSERT_EQUAL_UINT8(0xC3U, input.bytes[0]);
+  TEST_ASSERT_EQUAL_UINT16(1U, input.writeIndex);
+  TEST_ASSERT_EQUAL_UINT8(0xC3U, input.writeBuffer[0]);
 }
 
 static void test_legacySerialHandler_r(void)
 {
   LegacyTestStream<6> input;
-  input.inputBytes = {0U, 0x30U, 0U, 0U, 3U, 0U};
+  input.readBuffer = {0U, 0x30U, 0U, 0U, 3U, 0U};
   input.inputLength = 6U;
   SerialStatus status = SERIAL_INACTIVE;
 
   legacySerialHandler('r', input, status);
 
   TEST_ASSERT_EQUAL(SERIAL_INACTIVE, status);
-  TEST_ASSERT_EQUAL_UINT16(3U, input.index);
+  TEST_ASSERT_EQUAL_UINT16(3U, input.writeIndex);
 }
 
 static void test_legacySerialCommand_c(void)
@@ -280,9 +280,9 @@ static void test_legacySerialCommand_c(void)
 
   legacySerialCommand('c', serial);
 
-  TEST_ASSERT_EQUAL_UINT16(2U, serial.index);
-  TEST_ASSERT_EQUAL_UINT8(0x34U, serial.bytes[0]);
-  TEST_ASSERT_EQUAL_UINT8(0x12U, serial.bytes[1]);
+  TEST_ASSERT_EQUAL_UINT16(2U, serial.writeIndex);
+  TEST_ASSERT_EQUAL_UINT8(0x34U, serial.writeBuffer[0]);
+  TEST_ASSERT_EQUAL_UINT8(0x12U, serial.writeBuffer[1]);
 }
 
 static void test_legacySerialCommand_C(void)
@@ -291,8 +291,8 @@ static void test_legacySerialCommand_C(void)
 
   legacySerialCommand('C', serial);
 
-  TEST_ASSERT_EQUAL_UINT16(1U, serial.index);
-  TEST_ASSERT_EQUAL_UINT8(0x1U, serial.bytes[0]);
+  TEST_ASSERT_EQUAL_UINT16(1U, serial.writeIndex);
+  TEST_ASSERT_EQUAL_UINT8(0x1U, serial.writeBuffer[0]);
 
 }
 
@@ -302,13 +302,13 @@ static void test_legacySerialCommand_m(void)
 
   legacySerialCommand('m', serial);
 
-  TEST_ASSERT_EQUAL_UINT16(2U, serial.index);
+  TEST_ASSERT_EQUAL_UINT16(2U, serial.writeIndex);
 }
 
 static void test_legacySerialCommand_A(void)
 {
   LegacyTestStream<LOG_ENTRY_SIZE> serial;
-  serial.inputBytes = {0xA5U, 0x5AU};
+  serial.readBuffer = {0xA5U, 0x5AU};
   serial.inputLength = 2U;
   serialStatusFlag = SERIAL_INACTIVE;
   firstCommsRequest = true;
@@ -324,13 +324,13 @@ static void test_legacySerialCommand_A(void)
 
   legacySerialCommand('A', serial);
 
-  TEST_ASSERT_EQUAL_UINT16(LOG_ENTRY_SIZE, serial.index);
+  TEST_ASSERT_EQUAL_UINT16(LOG_ENTRY_SIZE, serial.writeIndex);
   for (uint16_t i = 0U; i < LOG_ENTRY_SIZE; ++i)
   {
     if ((i == 28U) || (i == 29U)) { continue; }
-    TEST_ASSERT_EQUAL_UINT8(expected[i], serial.bytes[i]);
+    TEST_ASSERT_EQUAL_UINT8(expected[i], serial.writeBuffer[i]);
   }
-  TEST_ASSERT_EQUAL_UINT16(2U, serial.inputIndex);
+  TEST_ASSERT_EQUAL_UINT16(2U, serial.readIndex);
   TEST_ASSERT_FALSE(firstCommsRequest);
   TEST_ASSERT_EQUAL_UINT8(0U, currentStatus.secl);
   TEST_ASSERT_FALSE(currentStatus.vssUiRefresh);
@@ -345,52 +345,52 @@ static void test_legacySerialCommand_d_complete_request(void)
   }
   const uint32_t crc = calculatePageCRC32(veSetPage);
   LegacyTestStream<4> serial;
-  serial.inputBytes = {0U, veSetPage};
+  serial.readBuffer = {0U, veSetPage};
   serial.inputLength = 2U;
   serialStatusFlag = SERIAL_INACTIVE;
 
   legacySerialCommand('d', serial);
 
-  TEST_ASSERT_EQUAL_UINT16(2U, serial.inputIndex);
-  TEST_ASSERT_EQUAL_UINT16(4U, serial.index);
-  TEST_ASSERT_EQUAL_UINT8((crc >> 24) & 0xFFU, serial.bytes[0]);
-  TEST_ASSERT_EQUAL_UINT8((crc >> 16) & 0xFFU, serial.bytes[1]);
-  TEST_ASSERT_EQUAL_UINT8((crc >> 8) & 0xFFU, serial.bytes[2]);
-  TEST_ASSERT_EQUAL_UINT8(crc & 0xFFU, serial.bytes[3]);
+  TEST_ASSERT_EQUAL_UINT16(2U, serial.readIndex);
+  TEST_ASSERT_EQUAL_UINT16(4U, serial.writeIndex);
+  TEST_ASSERT_EQUAL_UINT8((crc >> 24) & 0xFFU, serial.writeBuffer[0]);
+  TEST_ASSERT_EQUAL_UINT8((crc >> 16) & 0xFFU, serial.writeBuffer[1]);
+  TEST_ASSERT_EQUAL_UINT8((crc >> 8) & 0xFFU, serial.writeBuffer[2]);
+  TEST_ASSERT_EQUAL_UINT8(crc & 0xFFU, serial.writeBuffer[3]);
   TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
 }
 
 static void test_legacySerialCommand_d_incomplete_request(void)
 {
   LegacyTestStream<4> serial;
-  serial.inputBytes[0] = 0U;
+  serial.readBuffer[0] = 0U;
   serial.inputLength = 1U;
   serialStatusFlag = SERIAL_INACTIVE;
 
   legacySerialCommand('d', serial);
 
-  TEST_ASSERT_EQUAL_UINT16(0U, serial.inputIndex);
-  TEST_ASSERT_EQUAL_UINT16(0U, serial.index);
+  TEST_ASSERT_EQUAL_UINT16(0U, serial.readIndex);
+  TEST_ASSERT_EQUAL_UINT16(0U, serial.writeIndex);
   TEST_ASSERT_EQUAL(SERIAL_COMMAND_INPROGRESS_LEGACY, serialStatusFlag);
 }
 
 static void test_legacySerialCommand_E_incomplete_request(void)
 {
   LegacyTestStream<1> serial;
-  serial.inputBytes[0] = 1U;
+  serial.readBuffer[0] = 1U;
   serial.inputLength = 1U;
   serialStatusFlag = SERIAL_INACTIVE;
 
   legacySerialCommand('E', serial);
 
-  TEST_ASSERT_EQUAL_UINT16(0U, serial.inputIndex);
+  TEST_ASSERT_EQUAL_UINT16(0U, serial.readIndex);
   TEST_ASSERT_EQUAL(SERIAL_COMMAND_INPROGRESS_LEGACY, serialStatusFlag);
 }
 
 static void test_legacySerialCommand_E_enable_test_mode(void)
 {
   LegacyTestStream<2> serial;
-  serial.inputBytes = {1U, 1U};
+  serial.readBuffer = {1U, 1U};
   serial.inputLength = 2U;
   currentStatus.RPM = 0U;
   currentStatus.isTestModeActive = false;
@@ -398,7 +398,7 @@ static void test_legacySerialCommand_E_enable_test_mode(void)
 
   legacySerialCommand('E', serial);
 
-  TEST_ASSERT_EQUAL_UINT16(2U, serial.inputIndex);
+  TEST_ASSERT_EQUAL_UINT16(2U, serial.readIndex);
   TEST_ASSERT_TRUE(currentStatus.isTestModeActive);
   TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
 }
@@ -406,7 +406,7 @@ static void test_legacySerialCommand_E_enable_test_mode(void)
 static void test_legacySerialCommand_E_disable_test_mode(void)
 {
   LegacyTestStream<2> serial;
-  serial.inputBytes = {1U, 0U};
+  serial.readBuffer = {1U, 0U};
   serial.inputLength = 2U;
   currentStatus.RPM = 0U;
   currentStatus.isTestModeActive = true;
@@ -414,7 +414,7 @@ static void test_legacySerialCommand_E_disable_test_mode(void)
 
   legacySerialCommand('E', serial);
 
-  TEST_ASSERT_EQUAL_UINT16(2U, serial.inputIndex);
+  TEST_ASSERT_EQUAL_UINT16(2U, serial.readIndex);
   TEST_ASSERT_FALSE(currentStatus.isTestModeActive);
   TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
 }
@@ -424,13 +424,13 @@ static void test_legacySerialCommand_b(void)
   configPage2.aseTaperTime = 0xA1U;
   currentStatus.commCompat = false;
   LegacyTestStream<2> serial;
-  serial.inputBytes = {0U, veSetPage};
+  serial.readBuffer = {0U, veSetPage};
   serial.inputLength = 2U;
   serialStatusFlag = SERIAL_INACTIVE;
 
   legacySerialCommand('b', serial);
 
-  TEST_ASSERT_EQUAL_UINT16(1U, serial.inputIndex);
+  TEST_ASSERT_EQUAL_UINT16(1U, serial.readIndex);
   TEST_ASSERT_EQUAL_UINT16(1U, serial.available());
   TEST_ASSERT_EQUAL_UINT8(0xA1U, configPage2.aseTaperTime);
   TEST_ASSERT_FALSE(currentStatus.commCompat);
@@ -442,13 +442,13 @@ static void test_legacySerialCommand_B(void)
   configPage2.aseTaperTime = 0xA1U;
   currentStatus.commCompat = false;
   LegacyTestStream<2> serial;
-  serial.inputBytes = {0U, veSetPage};
+  serial.readBuffer = {0U, veSetPage};
   serial.inputLength = 2U;
   serialStatusFlag = SERIAL_INACTIVE;
 
   legacySerialCommand('B', serial);
 
-  TEST_ASSERT_EQUAL_UINT16(1U, serial.inputIndex);
+  TEST_ASSERT_EQUAL_UINT16(1U, serial.readIndex);
   TEST_ASSERT_EQUAL_UINT16(1U, serial.available());
   TEST_ASSERT_EQUAL_UINT8(0xA1U, configPage2.aseTaperTime);
   TEST_ASSERT_TRUE(currentStatus.commCompat);
@@ -483,8 +483,8 @@ static void test_legacySerialCommand_H(void)
   TEST_ASSERT_EQUAL_UINT8(0U, currentStatus.compositeTriggerUsed);
   TEST_ASSERT_FALSE(currentStatus.isToothLog1Full);
   TEST_ASSERT_EQUAL_UINT16(0U, toothHistoryIndex);
-  TEST_ASSERT_EQUAL_UINT16(1U, serial.index);
-  TEST_ASSERT_EQUAL_UINT8(1U, serial.bytes[0]);
+  TEST_ASSERT_EQUAL_UINT16(1U, serial.writeIndex);
+  TEST_ASSERT_EQUAL_UINT8(1U, serial.writeBuffer[0]);
 }
 
 static void test_legacySerialCommand_h(void)
@@ -496,7 +496,7 @@ static void test_legacySerialCommand_h(void)
   legacySerialCommand('h', serial);
 
   TEST_ASSERT_FALSE(currentStatus.toothLogEnabled);
-  TEST_ASSERT_EQUAL_UINT16(0U, serial.index);
+  TEST_ASSERT_EQUAL_UINT16(0U, serial.writeIndex);
 }
 
 static void test_legacySerialCommand_J(void)
@@ -514,8 +514,8 @@ static void test_legacySerialCommand_J(void)
   TEST_ASSERT_FALSE(currentStatus.toothLogEnabled);
   TEST_ASSERT_FALSE(currentStatus.isToothLog1Full);
   TEST_ASSERT_EQUAL_UINT16(0U, toothHistoryIndex);
-  TEST_ASSERT_EQUAL_UINT16(1U, serial.index);
-  TEST_ASSERT_EQUAL_UINT8(1U, serial.bytes[0]);
+  TEST_ASSERT_EQUAL_UINT16(1U, serial.writeIndex);
+  TEST_ASSERT_EQUAL_UINT8(1U, serial.writeBuffer[0]);
 }
 
 static void test_legacySerialCommand_j(void)
@@ -527,7 +527,7 @@ static void test_legacySerialCommand_j(void)
   legacySerialCommand('j', serial);
 
   TEST_ASSERT_EQUAL_UINT8(0U, currentStatus.compositeTriggerUsed);
-  TEST_ASSERT_EQUAL_UINT16(0U, serial.index);
+  TEST_ASSERT_EQUAL_UINT16(0U, serial.writeIndex);
 }
 
 static void test_legacySerialCommand_O(void)
@@ -545,8 +545,8 @@ static void test_legacySerialCommand_O(void)
   TEST_ASSERT_FALSE(currentStatus.toothLogEnabled);
   TEST_ASSERT_FALSE(currentStatus.isToothLog1Full);
   TEST_ASSERT_EQUAL_UINT16(0U, toothHistoryIndex);
-  TEST_ASSERT_EQUAL_UINT16(1U, serial.index);
-  TEST_ASSERT_EQUAL_UINT8(1U, serial.bytes[0]);
+  TEST_ASSERT_EQUAL_UINT16(1U, serial.writeIndex);
+  TEST_ASSERT_EQUAL_UINT8(1U, serial.writeBuffer[0]);
 }
 
 static void test_legacySerialCommand_o(void)
@@ -558,7 +558,7 @@ static void test_legacySerialCommand_o(void)
   legacySerialCommand('o', serial);
 
   TEST_ASSERT_EQUAL_UINT8(0U, currentStatus.compositeTriggerUsed);
-  TEST_ASSERT_EQUAL_UINT16(0U, serial.index);
+  TEST_ASSERT_EQUAL_UINT16(0U, serial.writeIndex);
 }
 
 static void test_legacySerialCommand_X(void)
@@ -576,8 +576,8 @@ static void test_legacySerialCommand_X(void)
   TEST_ASSERT_FALSE(currentStatus.toothLogEnabled);
   TEST_ASSERT_FALSE(currentStatus.isToothLog1Full);
   TEST_ASSERT_EQUAL_UINT16(0U, toothHistoryIndex);
-  TEST_ASSERT_EQUAL_UINT16(1U, serial.index);
-  TEST_ASSERT_EQUAL_UINT8(1U, serial.bytes[0]);
+  TEST_ASSERT_EQUAL_UINT16(1U, serial.writeIndex);
+  TEST_ASSERT_EQUAL_UINT8(1U, serial.writeBuffer[0]);
 }
 
 static void test_legacySerialCommand_x(void)
@@ -589,13 +589,13 @@ static void test_legacySerialCommand_x(void)
   legacySerialCommand('x', serial);
 
   TEST_ASSERT_EQUAL_UINT8(0U, currentStatus.compositeTriggerUsed);
-  TEST_ASSERT_EQUAL_UINT16(0U, serial.index);
+  TEST_ASSERT_EQUAL_UINT16(0U, serial.writeIndex);
 }
 
 static void test_legacySerialCommand_a_complete_request(void)
 {
   LegacyTestStream<114> serial;
-  serial.inputBytes = {0U, 6U};
+  serial.readBuffer = {0U, 6U};
   serial.inputLength = 2U;
   serialStatusFlag = SERIAL_INACTIVE;
   currentStatus.secl = 0x5AU;
@@ -605,37 +605,37 @@ static void test_legacySerialCommand_a_complete_request(void)
 
   legacySerialCommand('a', serial);
 
-  TEST_ASSERT_EQUAL_UINT16(2U, serial.inputIndex);
-  TEST_ASSERT_EQUAL_UINT16(114U, serial.index);
-  TEST_ASSERT_EQUAL_UINT8(0x00U, serial.bytes[0]);
-  TEST_ASSERT_EQUAL_UINT8(0x5AU, serial.bytes[1]);
-  TEST_ASSERT_EQUAL_UINT8(0x12U, serial.bytes[2]);
-  TEST_ASSERT_EQUAL_UINT8(0x34U, serial.bytes[3]);
-  TEST_ASSERT_EQUAL_UINT8(0x56U, serial.bytes[4]);
-  TEST_ASSERT_EQUAL_UINT8(0x78U, serial.bytes[5]);
-  TEST_ASSERT_EQUAL_UINT8(0x9AU, serial.bytes[6]);
-  TEST_ASSERT_EQUAL_UINT8(0xBCU, serial.bytes[7]);
+  TEST_ASSERT_EQUAL_UINT16(2U, serial.readIndex);
+  TEST_ASSERT_EQUAL_UINT16(114U, serial.writeIndex);
+  TEST_ASSERT_EQUAL_UINT8(0x00U, serial.writeBuffer[0]);
+  TEST_ASSERT_EQUAL_UINT8(0x5AU, serial.writeBuffer[1]);
+  TEST_ASSERT_EQUAL_UINT8(0x12U, serial.writeBuffer[2]);
+  TEST_ASSERT_EQUAL_UINT8(0x34U, serial.writeBuffer[3]);
+  TEST_ASSERT_EQUAL_UINT8(0x56U, serial.writeBuffer[4]);
+  TEST_ASSERT_EQUAL_UINT8(0x78U, serial.writeBuffer[5]);
+  TEST_ASSERT_EQUAL_UINT8(0x9AU, serial.writeBuffer[6]);
+  TEST_ASSERT_EQUAL_UINT8(0xBCU, serial.writeBuffer[7]);
   TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
 }
 
 static void test_legacySerialCommand_a_incomplete_request(void)
 {
   LegacyTestStream<114> serial;
-  serial.inputBytes[0] = 0U;
+  serial.readBuffer[0] = 0U;
   serial.inputLength = 1U;
   serialStatusFlag = SERIAL_INACTIVE;
 
   legacySerialCommand('a', serial);
 
-  TEST_ASSERT_EQUAL_UINT16(0U, serial.inputIndex);
-  TEST_ASSERT_EQUAL_UINT16(0U, serial.index);
+  TEST_ASSERT_EQUAL_UINT16(0U, serial.readIndex);
+  TEST_ASSERT_EQUAL_UINT16(0U, serial.writeIndex);
   TEST_ASSERT_EQUAL(SERIAL_COMMAND_INPROGRESS_LEGACY, serialStatusFlag);
 }
 
 static void test_legacySerialCommand_M(void)
 {
   LegacyTestStream<7> serial;
-  serial.inputBytes = {0U, veSetPage, 0U, 0U, 1U, 0U, 0xA1U};
+  serial.readBuffer = {0U, veSetPage, 0U, 0U, 1U, 0U, 0xA1U};
   serial.inputLength = 7U;
   serialStatusFlag = SERIAL_INACTIVE;
 
@@ -648,60 +648,60 @@ static void test_legacySerialCommand_M(void)
 static void test_legacySerialCommand_w_incomplete_header(void)
 {
   LegacyTestStream<6> serial;
-  serial.inputBytes = {0U, veMapPage, 0U, 0U, 1U, 0U};
+  serial.readBuffer = {0U, veMapPage, 0U, 0U, 1U, 0U};
   serial.inputLength = 6U;
 
   legacySerialCommand('w', serial);
 
-  TEST_ASSERT_EQUAL_UINT16(0U, serial.inputIndex);
-  TEST_ASSERT_EQUAL_UINT16(0U, serial.index);
+  TEST_ASSERT_EQUAL_UINT16(0U, serial.readIndex);
+  TEST_ASSERT_EQUAL_UINT16(0U, serial.writeIndex);
 }
 
 static void test_legacySerialCommand_w_complete_header(void)
 {
   setPageValue(veMapPage, 0U, 0xA1U);
   LegacyTestStream<7> serial;
-  serial.inputBytes = {0U, veMapPage, 0U, 0U, 1U, 0U, 0xFFU};
+  serial.readBuffer = {0U, veMapPage, 0U, 0U, 1U, 0U, 0xFFU};
   serial.inputLength = 7U;
 
   legacySerialCommand('w', serial);
 
-  TEST_ASSERT_EQUAL_UINT16(6U, serial.inputIndex);
+  TEST_ASSERT_EQUAL_UINT16(6U, serial.readIndex);
   TEST_ASSERT_EQUAL_UINT16(1U, serial.available());
-  TEST_ASSERT_EQUAL_UINT16(0U, serial.index);
+  TEST_ASSERT_EQUAL_UINT16(0U, serial.writeIndex);
   TEST_ASSERT_EQUAL_UINT8(0xA1U, getPageValue(veMapPage, 0U));
 
   LegacyTestStream<2048> pageOutput;
   legacySerialCommand('V', pageOutput);
-  TEST_ASSERT_EQUAL_UINT16(getPageSize(veMapPage), pageOutput.index);
+  TEST_ASSERT_EQUAL_UINT16(getPageSize(veMapPage), pageOutput.writeIndex);
 }
 
 static void test_legacySerialCommand_p(void)
 {
   setPageValue(veSetPage, 24U, 0xC3U);
   LegacyTestStream<6> serial;
-  serial.inputBytes = {0U, veSetPage, 24U, 0U, 1U, 0U};
+  serial.readBuffer = {0U, veSetPage, 24U, 0U, 1U, 0U};
   serial.inputLength = 6U;
   serialStatusFlag = SERIAL_INACTIVE;
 
   legacySerialCommand('p', serial);
 
-  TEST_ASSERT_EQUAL_UINT16(1U, serial.index);
-  TEST_ASSERT_EQUAL_UINT8(0xC3U, serial.bytes[0]);
+  TEST_ASSERT_EQUAL_UINT16(1U, serial.writeIndex);
+  TEST_ASSERT_EQUAL_UINT8(0xC3U, serial.writeBuffer[0]);
   TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
 }
 
 static void test_legacySerialCommand_p_incomplete_request(void)
 {
   LegacyTestStream<5> serial;
-  serial.inputBytes = {0U, veSetPage, 24U, 0U, 1U};
+  serial.readBuffer = {0U, veSetPage, 24U, 0U, 1U};
   serial.inputLength = 5U;
   serialStatusFlag = SERIAL_INACTIVE;
 
   legacySerialCommand('p', serial);
 
-  TEST_ASSERT_EQUAL_UINT16(0U, serial.inputIndex);
-  TEST_ASSERT_EQUAL_UINT16(0U, serial.index);
+  TEST_ASSERT_EQUAL_UINT16(0U, serial.readIndex);
+  TEST_ASSERT_EQUAL_UINT16(0U, serial.writeIndex);
   TEST_ASSERT_EQUAL(SERIAL_COMMAND_INPROGRESS_LEGACY, serialStatusFlag);
 }
 
@@ -711,84 +711,84 @@ static void test_legacySerialCommand_p_reads_multiple_values(void)
   setPageValue(veSetPage, 25U, 0xC2U);
   setPageValue(veSetPage, 26U, 0xC3U);
   LegacyTestStream<6> serial;
-  serial.inputBytes = {0U, veSetPage, 24U, 0U, 3U, 0U};
+  serial.readBuffer = {0U, veSetPage, 24U, 0U, 3U, 0U};
   serial.inputLength = 6U;
   serialStatusFlag = SERIAL_INACTIVE;
 
   legacySerialCommand('p', serial);
 
-  TEST_ASSERT_EQUAL_UINT16(3U, serial.index);
-  TEST_ASSERT_EQUAL_UINT8(0xC1U, serial.bytes[0]);
-  TEST_ASSERT_EQUAL_UINT8(0xC2U, serial.bytes[1]);
-  TEST_ASSERT_EQUAL_UINT8(0xC3U, serial.bytes[2]);
+  TEST_ASSERT_EQUAL_UINT16(3U, serial.writeIndex);
+  TEST_ASSERT_EQUAL_UINT8(0xC1U, serial.writeBuffer[0]);
+  TEST_ASSERT_EQUAL_UINT8(0xC2U, serial.writeBuffer[1]);
+  TEST_ASSERT_EQUAL_UINT8(0xC3U, serial.writeBuffer[2]);
   TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
 }
 
 static void test_legacySerialCommand_p_zero_length(void)
 {
   LegacyTestStream<6> serial;
-  serial.inputBytes = {0U, veSetPage, 24U, 0U, 0U, 0U};
+  serial.readBuffer = {0U, veSetPage, 24U, 0U, 0U, 0U};
   serial.inputLength = 6U;
   serialStatusFlag = SERIAL_INACTIVE;
 
   legacySerialCommand('p', serial);
 
-  TEST_ASSERT_EQUAL_UINT16(0U, serial.index);
+  TEST_ASSERT_EQUAL_UINT16(0U, serial.writeIndex);
   TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
 }
 
 static void test_legacySerialCommand_r_incomplete_request(void)
 {
   LegacyTestStream<5> serial;
-  serial.inputBytes = {0U, 0x30U, 4U, 0U, 3U};
+  serial.readBuffer = {0U, 0x30U, 4U, 0U, 3U};
   serial.inputLength = 5U;
   serialStatusFlag = SERIAL_INACTIVE;
 
   legacySerialCommand('r', serial);
 
-  TEST_ASSERT_EQUAL_UINT16(0U, serial.inputIndex);
-  TEST_ASSERT_EQUAL_UINT16(0U, serial.index);
+  TEST_ASSERT_EQUAL_UINT16(0U, serial.readIndex);
+  TEST_ASSERT_EQUAL_UINT16(0U, serial.writeIndex);
   TEST_ASSERT_EQUAL(SERIAL_COMMAND_INPROGRESS_LEGACY, serialStatusFlag);
 }
 
 static void test_legacySerialCommand_r_output_channels(void)
 {
   LegacyTestStream<6> serial;
-  serial.inputBytes = {0U, 0x30U, 4U, 0U, 3U, 0U};
+  serial.readBuffer = {0U, 0x30U, 4U, 0U, 3U, 0U};
   serial.inputLength = 6U;
   serialStatusFlag = SERIAL_INACTIVE;
 
   legacySerialCommand('r', serial);
 
-  TEST_ASSERT_EQUAL_UINT16(6U, serial.inputIndex);
-  TEST_ASSERT_EQUAL_UINT16(3U, serial.index);
+  TEST_ASSERT_EQUAL_UINT16(6U, serial.readIndex);
+  TEST_ASSERT_EQUAL_UINT16(3U, serial.writeIndex);
   TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
 }
 
 static void test_legacySerialCommand_r_unsupported_command(void)
 {
   LegacyTestStream<6> serial;
-  serial.inputBytes = {0U, 0x31U, 4U, 0U, 3U, 0U};
+  serial.readBuffer = {0U, 0x31U, 4U, 0U, 3U, 0U};
   serial.inputLength = 6U;
   serialStatusFlag = SERIAL_INACTIVE;
 
   legacySerialCommand('r', serial);
 
-  TEST_ASSERT_EQUAL_UINT16(6U, serial.inputIndex);
-  TEST_ASSERT_EQUAL_UINT16(0U, serial.index);
+  TEST_ASSERT_EQUAL_UINT16(6U, serial.readIndex);
+  TEST_ASSERT_EQUAL_UINT16(0U, serial.writeIndex);
   TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
 }
 
 static void test_legacySerialCommand_P_and_V(void)
 {
   LegacyTestStream<1> pageInput;
-  pageInput.inputBytes[0] = '1';
+  pageInput.readBuffer[0] = '1';
   pageInput.inputLength = 1U;
   serialStatusFlag = SERIAL_INACTIVE;
 
   legacySerialCommand('P', pageInput);
 
-  TEST_ASSERT_EQUAL_UINT16(1U, pageInput.inputIndex);
+  TEST_ASSERT_EQUAL_UINT16(1U, pageInput.readIndex);
   TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
 
   configPage2.aseTaperTime = 0xA1U;
@@ -797,8 +797,8 @@ static void test_legacySerialCommand_P_and_V(void)
   LegacyTestStream<sizeof(configPage2)> pageOutput;
   legacySerialCommand('V', pageOutput);
 
-  TEST_ASSERT_EQUAL_UINT16(sizeof(configPage2), pageOutput.index);
-  TEST_ASSERT_EQUAL_MEMORY(&configPage2, pageOutput.bytes.data(), sizeof(configPage2));
+  TEST_ASSERT_EQUAL_UINT16(sizeof(configPage2), pageOutput.writeIndex);
+  TEST_ASSERT_EQUAL_MEMORY(&configPage2, pageOutput.writeBuffer.data(), sizeof(configPage2));
 }
 
 static void test_legacySerialCommand_P_hexadecimal(void)
@@ -806,18 +806,18 @@ static void test_legacySerialCommand_P_hexadecimal(void)
   for (char asciiPage : { 'a', 'A' })
   {
     LegacyTestStream<1> pageInput;
-    pageInput.inputBytes[0] = static_cast<uint8_t>(asciiPage);
+    pageInput.readBuffer[0] = static_cast<uint8_t>(asciiPage);
     pageInput.inputLength = 1U;
     serialStatusFlag = SERIAL_INACTIVE;
 
     legacySerialCommand('P', pageInput);
 
-    TEST_ASSERT_EQUAL_UINT16(1U, pageInput.inputIndex);
+    TEST_ASSERT_EQUAL_UINT16(1U, pageInput.readIndex);
     TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
 
     LegacyTestStream<2048> pageOutput;
     legacySerialCommand('V', pageOutput);
-    TEST_ASSERT_EQUAL_UINT16(getPageSize(warmupPage), pageOutput.index);
+    TEST_ASSERT_EQUAL_UINT16(getPageSize(warmupPage), pageOutput.writeIndex);
   }
 }
 
@@ -828,7 +828,7 @@ static void test_legacySerialCommand_P_incomplete_request(void)
 
   legacySerialCommand('P', pageInput);
 
-  TEST_ASSERT_EQUAL_UINT16(0U, pageInput.inputIndex);
+  TEST_ASSERT_EQUAL_UINT16(0U, pageInput.readIndex);
   TEST_ASSERT_EQUAL(SERIAL_COMMAND_INPROGRESS_LEGACY, serialStatusFlag);
 }
 
@@ -836,13 +836,13 @@ static void test_legacySerialCommand_W_is_read_only(void)
 {
   configPage2.aseTaperTime = 0xA1U;
   LegacyTestStream<2> serial;
-  serial.inputBytes = {0U, 0xFFU};
+  serial.readBuffer = {0U, 0xFFU};
   serial.inputLength = 2U;
   serialStatusFlag = SERIAL_INACTIVE;
 
   legacySerialCommand('W', serial);
 
-  TEST_ASSERT_EQUAL_UINT16(1U, serial.inputIndex);
+  TEST_ASSERT_EQUAL_UINT16(1U, serial.readIndex);
   TEST_ASSERT_EQUAL_UINT8(0xA1U, configPage2.aseTaperTime);
   TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
 }
@@ -850,7 +850,7 @@ static void test_legacySerialCommand_W_is_read_only(void)
 static void test_legacySerialCommand_bootloader_caps(void)
 {
   LegacyTestStream<1> serial;
-  serial.inputBytes[0] = 0x5AU;
+  serial.readBuffer[0] = 0x5AU;
   serial.inputLength = 1U;
   serialStatusFlag = SERIAL_INACTIVE;
 
@@ -873,9 +873,9 @@ static void test_legacySerialCommand_G(void)
   legacySerialCommand('G', serial);
 
   TEST_ASSERT_EQUAL(0, serial.writable);
-  TEST_ASSERT_EQUAL_UINT8(lowByte(EEPROM_LENGTH), serial.bytes[0]);
-  TEST_ASSERT_EQUAL_UINT8(highByte(EEPROM_LENGTH), serial.bytes[1]);
-  TEST_ASSERT_EQUAL_UINT8(',', serial.bytes[2]);
+  TEST_ASSERT_EQUAL_UINT8(lowByte(EEPROM_LENGTH), serial.writeBuffer[0]);
+  TEST_ASSERT_EQUAL_UINT8(highByte(EEPROM_LENGTH), serial.writeBuffer[1]);
+  TEST_ASSERT_EQUAL_UINT8(',', serial.writeBuffer[2]);
 }
 
 static void test_legacySerialCommand_g(void)
@@ -888,12 +888,12 @@ static void test_legacySerialCommand_g(void)
   LegacyTestStream<BUFFER_SIZE> serial;
   serial.writable = BUFFER_SIZE;
   serial.inputLength = BUFFER_SIZE;
-  serial.inputBytes[0] = lowByte(EEPROM_LENGTH);
-  serial.inputBytes[1] = highByte(EEPROM_LENGTH);
+  serial.readBuffer[0] = lowByte(EEPROM_LENGTH);
+  serial.readBuffer[1] = highByte(EEPROM_LENGTH);
 
   legacySerialCommand('g', serial);
 
-  TEST_ASSERT_EQUAL(BUFFER_SIZE, serial.inputIndex);
+  TEST_ASSERT_EQUAL(BUFFER_SIZE, serial.readIndex);
   TEST_ASSERT_EQUAL(BUFFER_SIZE, serial.writable);
 }
 
@@ -907,12 +907,12 @@ static void test_legacySerialCommand_g_misnatch(void)
   LegacyTestStream<BUFFER_SIZE> serial;
   serial.writable = BUFFER_SIZE;
   serial.inputLength = BUFFER_SIZE;
-  serial.inputBytes[0] = lowByte(16);
-  serial.inputBytes[1] = highByte(16);
+  serial.readBuffer[0] = lowByte(16);
+  serial.readBuffer[1] = highByte(16);
 
   legacySerialCommand('g', serial);
 
-  TEST_ASSERT_EQUAL(2, serial.inputIndex);
+  TEST_ASSERT_EQUAL(2, serial.readIndex);
   TEST_ASSERT_EQUAL(5, serial.writable);
 }
 
@@ -926,11 +926,11 @@ static void test_sendToothLog_legacy_full(void)
 
   sendToothLog_legacy(serial, 1U);
 
-  TEST_ASSERT_EQUAL_UINT16(4U, serial.index);
-  TEST_ASSERT_EQUAL_UINT8(0x12U, serial.bytes[0]);
-  TEST_ASSERT_EQUAL_UINT8(0x34U, serial.bytes[1]);
-  TEST_ASSERT_EQUAL_UINT8(0x56U, serial.bytes[2]);
-  TEST_ASSERT_EQUAL_UINT8(0x78U, serial.bytes[3]);
+  TEST_ASSERT_EQUAL_UINT16(4U, serial.writeIndex);
+  TEST_ASSERT_EQUAL_UINT8(0x12U, serial.writeBuffer[0]);
+  TEST_ASSERT_EQUAL_UINT8(0x34U, serial.writeBuffer[1]);
+  TEST_ASSERT_EQUAL_UINT8(0x56U, serial.writeBuffer[2]);
+  TEST_ASSERT_EQUAL_UINT8(0x78U, serial.writeBuffer[3]);
   TEST_ASSERT_FALSE(currentStatus.isToothLog1Full);
   TEST_ASSERT_EQUAL_UINT16(0U, toothHistoryIndex);
   TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
@@ -943,10 +943,10 @@ static void test_sendToothLog_legacy_empty(void)
 
   sendToothLog_legacy(serial, 0U);
 
-  TEST_ASSERT_EQUAL_UINT16(sizeof(toothHistory), serial.index);
-  for (uint16_t i = 0U; i < serial.index; ++i)
+  TEST_ASSERT_EQUAL_UINT16(sizeof(toothHistory), serial.writeIndex);
+  for (uint16_t i = 0U; i < serial.writeIndex; ++i)
   {
-    TEST_ASSERT_EQUAL_UINT8(0U, serial.bytes[i]);
+    TEST_ASSERT_EQUAL_UINT8(0U, serial.writeBuffer[i]);
   }
   TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
 }
@@ -963,11 +963,11 @@ static void test_legacySerialCommand_z_full(void)
 
   legacySerialCommand('z', serial);
 
-  TEST_ASSERT_EQUAL_UINT16(sizeof(toothHistory), serial.index);
-  TEST_ASSERT_EQUAL_UINT8(0xAAU, serial.bytes[0]);
-  TEST_ASSERT_EQUAL_UINT8(0xBBU, serial.bytes[1]);
-  TEST_ASSERT_EQUAL_UINT8(0xCCU, serial.bytes[2]);
-  TEST_ASSERT_EQUAL_UINT8(0xDDU, serial.bytes[3]);
+  TEST_ASSERT_EQUAL_UINT16(sizeof(toothHistory), serial.writeIndex);
+  TEST_ASSERT_EQUAL_UINT8(0xAAU, serial.writeBuffer[0]);
+  TEST_ASSERT_EQUAL_UINT8(0xBBU, serial.writeBuffer[1]);
+  TEST_ASSERT_EQUAL_UINT8(0xCCU, serial.writeBuffer[2]);
+  TEST_ASSERT_EQUAL_UINT8(0xDDU, serial.writeBuffer[3]);
   TEST_ASSERT_FALSE(currentStatus.isToothLog1Full);
   TEST_ASSERT_EQUAL_UINT16(0U, toothHistoryIndex);
   TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
@@ -984,10 +984,10 @@ static void test_legacySerialCommand_z_empty(void)
 
   legacySerialCommand('z', serial);
 
-  TEST_ASSERT_EQUAL_UINT16(sizeof(toothHistory), serial.index);
-  for (uint16_t i = 0U; i < serial.index; ++i)
+  TEST_ASSERT_EQUAL_UINT16(sizeof(toothHistory), serial.writeIndex);
+  for (uint16_t i = 0U; i < serial.writeIndex; ++i)
   {
-    TEST_ASSERT_EQUAL_UINT8(0U, serial.bytes[i]);
+    TEST_ASSERT_EQUAL_UINT8(0U, serial.writeBuffer[i]);
   }
   TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
   pPrimarySerial = previousPrimarySerial;
@@ -997,10 +997,10 @@ static void test_legacySerialCommand_t_temperature_calibration(void)
 {
   const uint16_t payloadLength = 65U;
   LegacyTestStream<payloadLength> serial;
-  serial.inputBytes[0] = 1U;
+  serial.readBuffer[0] = 1U;
   for (uint16_t i = 1U; i < payloadLength; ++i)
   {
-    serial.inputBytes[i] = static_cast<uint8_t>(i & 0xFFU);
+    serial.readBuffer[i] = static_cast<uint8_t>(i & 0xFFU);
   }
   serial.inputLength = payloadLength;
   const uint16_t originalAxis = cltCalibrationTable.axis[0];
@@ -1009,8 +1009,8 @@ static void test_legacySerialCommand_t_temperature_calibration(void)
 
   legacySerialCommand('t', serial);
 
-  TEST_ASSERT_EQUAL_UINT16(payloadLength, serial.inputIndex);
-  TEST_ASSERT_EQUAL_UINT16(0U, serial.index);
+  TEST_ASSERT_EQUAL_UINT16(payloadLength, serial.readIndex);
+  TEST_ASSERT_EQUAL_UINT16(0U, serial.writeIndex);
   TEST_ASSERT_EQUAL_UINT16(originalAxis, cltCalibrationTable.axis[0]);
   TEST_ASSERT_EQUAL_UINT16(originalValue, cltCalibrationTable.values[0]);
 }
@@ -1019,10 +1019,10 @@ static void test_legacySerialCommand_t_o2_calibration(void)
 {
   const uint16_t payloadLength = 1025U;
   LegacyTestStream<payloadLength> serial;
-  serial.inputBytes[0] = 2U;
+  serial.readBuffer[0] = 2U;
   for (uint16_t i = 1U; i < payloadLength; ++i)
   {
-    serial.inputBytes[i] = static_cast<uint8_t>(i & 0xFFU);
+    serial.readBuffer[i] = static_cast<uint8_t>(i & 0xFFU);
   }
   serial.inputLength = payloadLength;
   const uint8_t originalValue = o2CalibrationTable.values[0];
@@ -1030,22 +1030,22 @@ static void test_legacySerialCommand_t_o2_calibration(void)
 
   legacySerialCommand('t', serial);
 
-  TEST_ASSERT_EQUAL_UINT16(payloadLength, serial.inputIndex);
-  TEST_ASSERT_EQUAL_UINT16(0U, serial.index);
+  TEST_ASSERT_EQUAL_UINT16(payloadLength, serial.readIndex);
+  TEST_ASSERT_EQUAL_UINT16(0U, serial.writeIndex);
   TEST_ASSERT_EQUAL_UINT8(originalValue, o2CalibrationTable.values[0]);
 }
 
 static void test_legacySerialCommand_T_incomplete_request(void)
 {
   LegacyTestStream<5> serial;
-  serial.inputBytes = {0U, 0U, 0U, 0U, 1U};
+  serial.readBuffer = {0U, 0U, 0U, 0U, 1U};
   serial.inputLength = 5U;
   serialStatusFlag = SERIAL_INACTIVE;
 
   legacySerialCommand('T', serial);
 
-  TEST_ASSERT_EQUAL_UINT16(0U, serial.inputIndex);
-  TEST_ASSERT_EQUAL_UINT16(0U, serial.index);
+  TEST_ASSERT_EQUAL_UINT16(0U, serial.readIndex);
+  TEST_ASSERT_EQUAL_UINT16(0U, serial.writeIndex);
   TEST_ASSERT_EQUAL(SERIAL_COMMAND_INPROGRESS_LEGACY, serialStatusFlag);
 }
 
@@ -1054,7 +1054,7 @@ static void test_legacySerialCommand_T_tooth_log(void)
   LegacyTestStream<sizeof(toothHistory)> serial;
   Stream *previousPrimarySerial = pPrimarySerial;
   pPrimarySerial = &serial;
-  serial.inputBytes = {0U, 0U, 0U, 0U, 1U, 0U};
+  serial.readBuffer = {0U, 0U, 0U, 0U, 1U, 0U};
   serial.inputLength = 6U;
   toothHistory[0] = 0xAABBCCDDUL;
   toothHistoryIndex = 1U;
@@ -1065,12 +1065,12 @@ static void test_legacySerialCommand_T_tooth_log(void)
 
   legacySerialCommand('T', serial);
 
-  TEST_ASSERT_EQUAL_UINT16(6U, serial.inputIndex);
-  TEST_ASSERT_EQUAL_UINT16(sizeof(toothHistory), serial.index);
-  TEST_ASSERT_EQUAL_UINT8(0xAAU, serial.bytes[0]);
-  TEST_ASSERT_EQUAL_UINT8(0xBBU, serial.bytes[1]);
-  TEST_ASSERT_EQUAL_UINT8(0xCCU, serial.bytes[2]);
-  TEST_ASSERT_EQUAL_UINT8(0xDDU, serial.bytes[3]);
+  TEST_ASSERT_EQUAL_UINT16(6U, serial.readIndex);
+  TEST_ASSERT_EQUAL_UINT16(sizeof(toothHistory), serial.writeIndex);
+  TEST_ASSERT_EQUAL_UINT8(0xAAU, serial.writeBuffer[0]);
+  TEST_ASSERT_EQUAL_UINT8(0xBBU, serial.writeBuffer[1]);
+  TEST_ASSERT_EQUAL_UINT8(0xCCU, serial.writeBuffer[2]);
+  TEST_ASSERT_EQUAL_UINT8(0xDDU, serial.writeBuffer[3]);
   TEST_ASSERT_FALSE(currentStatus.isToothLog1Full);
   TEST_ASSERT_EQUAL_UINT16(0U, toothHistoryIndex);
   TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
@@ -1082,7 +1082,7 @@ static void test_legacySerialCommand_T_composite_log(void)
   LegacyTestStream<5U * TOOTH_LOG_SIZE> serial;
   Stream *previousPrimarySerial = pPrimarySerial;
   pPrimarySerial = &serial;
-  serial.inputBytes = {0U, 0U, 0U, 0U, 1U, 0U};
+  serial.readBuffer = {0U, 0U, 0U, 0U, 1U, 0U};
   serial.inputLength = 6U;
   toothHistory[0] = 0x01020304UL;
   compositeLogHistory[0] = 0xA5U;
@@ -1094,13 +1094,13 @@ static void test_legacySerialCommand_T_composite_log(void)
 
   legacySerialCommand('T', serial);
 
-  TEST_ASSERT_EQUAL_UINT16(6U, serial.inputIndex);
-  TEST_ASSERT_EQUAL_UINT16(5U * TOOTH_LOG_SIZE, serial.index);
-  TEST_ASSERT_EQUAL_UINT8(0x01U, serial.bytes[0]);
-  TEST_ASSERT_EQUAL_UINT8(0x02U, serial.bytes[1]);
-  TEST_ASSERT_EQUAL_UINT8(0x03U, serial.bytes[2]);
-  TEST_ASSERT_EQUAL_UINT8(0x04U, serial.bytes[3]);
-  TEST_ASSERT_EQUAL_UINT8(0xA5U, serial.bytes[4]);
+  TEST_ASSERT_EQUAL_UINT16(6U, serial.readIndex);
+  TEST_ASSERT_EQUAL_UINT16(5U * TOOTH_LOG_SIZE, serial.writeIndex);
+  TEST_ASSERT_EQUAL_UINT8(0x01U, serial.writeBuffer[0]);
+  TEST_ASSERT_EQUAL_UINT8(0x02U, serial.writeBuffer[1]);
+  TEST_ASSERT_EQUAL_UINT8(0x03U, serial.writeBuffer[2]);
+  TEST_ASSERT_EQUAL_UINT8(0x04U, serial.writeBuffer[3]);
+  TEST_ASSERT_EQUAL_UINT8(0xA5U, serial.writeBuffer[4]);
   TEST_ASSERT_FALSE(currentStatus.isToothLog1Full);
   TEST_ASSERT_EQUAL_UINT16(0U, toothHistoryIndex);
   TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
@@ -1110,7 +1110,7 @@ static void test_legacySerialCommand_T_composite_log(void)
 static void test_legacySerialCommand_T_no_logger(void)
 {
   LegacyTestStream<6> serial;
-  serial.inputBytes = {0U, 0U, 0U, 0U, 1U, 0U};
+  serial.readBuffer = {0U, 0U, 0U, 0U, 1U, 0U};
   serial.inputLength = 6U;
   currentStatus.toothLogEnabled = false;
   currentStatus.compositeTriggerUsed = 0U;
@@ -1118,8 +1118,8 @@ static void test_legacySerialCommand_T_no_logger(void)
 
   legacySerialCommand('T', serial);
 
-  TEST_ASSERT_EQUAL_UINT16(6U, serial.inputIndex);
-  TEST_ASSERT_EQUAL_UINT16(0U, serial.index);
+  TEST_ASSERT_EQUAL_UINT16(6U, serial.readIndex);
+  TEST_ASSERT_EQUAL_UINT16(0U, serial.writeIndex);
   TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
 }
 
@@ -1135,7 +1135,7 @@ static void test_sendCompositeLog_legacy_resume(void)
   currentStatus.isToothLog1Full = true;
 
   sendCompositeLog_legacy(serial, 0U);
-  const uint16_t partialWriteCount = serial.index;
+  const uint16_t partialWriteCount = serial.writeIndex;
   const byte resumeOffset = logItemsTransmitted;
   const SerialStatus partialStatus = serialStatusFlag;
   const bool partialLogFull = currentStatus.isToothLog1Full;
@@ -1149,17 +1149,17 @@ static void test_sendCompositeLog_legacy_resume(void)
   TEST_ASSERT_EQUAL(SERIAL_TRANSMIT_COMPOSITE_INPROGRESS_LEGACY, partialStatus);
   TEST_ASSERT_TRUE(partialLogFull);
   TEST_ASSERT_EQUAL_UINT16(2U, partialToothHistoryIndex);
-  TEST_ASSERT_EQUAL_UINT16(10U, serial.index);
-  TEST_ASSERT_EQUAL_UINT8(0x01U, serial.bytes[0]);
-  TEST_ASSERT_EQUAL_UINT8(0x02U, serial.bytes[1]);
-  TEST_ASSERT_EQUAL_UINT8(0x03U, serial.bytes[2]);
-  TEST_ASSERT_EQUAL_UINT8(0x04U, serial.bytes[3]);
-  TEST_ASSERT_EQUAL_UINT8(0xA5U, serial.bytes[4]);
-  TEST_ASSERT_EQUAL_UINT8(0x11U, serial.bytes[5]);
-  TEST_ASSERT_EQUAL_UINT8(0x22U, serial.bytes[6]);
-  TEST_ASSERT_EQUAL_UINT8(0x33U, serial.bytes[7]);
-  TEST_ASSERT_EQUAL_UINT8(0x44U, serial.bytes[8]);
-  TEST_ASSERT_EQUAL_UINT8(0x5AU, serial.bytes[9]);
+  TEST_ASSERT_EQUAL_UINT16(10U, serial.writeIndex);
+  TEST_ASSERT_EQUAL_UINT8(0x01U, serial.writeBuffer[0]);
+  TEST_ASSERT_EQUAL_UINT8(0x02U, serial.writeBuffer[1]);
+  TEST_ASSERT_EQUAL_UINT8(0x03U, serial.writeBuffer[2]);
+  TEST_ASSERT_EQUAL_UINT8(0x04U, serial.writeBuffer[3]);
+  TEST_ASSERT_EQUAL_UINT8(0xA5U, serial.writeBuffer[4]);
+  TEST_ASSERT_EQUAL_UINT8(0x11U, serial.writeBuffer[5]);
+  TEST_ASSERT_EQUAL_UINT8(0x22U, serial.writeBuffer[6]);
+  TEST_ASSERT_EQUAL_UINT8(0x33U, serial.writeBuffer[7]);
+  TEST_ASSERT_EQUAL_UINT8(0x44U, serial.writeBuffer[8]);
+  TEST_ASSERT_EQUAL_UINT8(0x5AU, serial.writeBuffer[9]);
   TEST_ASSERT_FALSE(currentStatus.isToothLog1Full);
   TEST_ASSERT_EQUAL_UINT16(0U, toothHistoryIndex);
   TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
@@ -1172,10 +1172,10 @@ static void test_sendCompositeLog_legacy_empty(void)
 
   sendCompositeLog_legacy(serial, 0U);
 
-  TEST_ASSERT_EQUAL_UINT16(5U * TOOTH_LOG_SIZE, serial.index);
-  for (uint16_t i = 0U; i < serial.index; ++i)
+  TEST_ASSERT_EQUAL_UINT16(5U * TOOTH_LOG_SIZE, serial.writeIndex);
+  for (uint16_t i = 0U; i < serial.writeIndex; ++i)
   {
-    TEST_ASSERT_EQUAL_UINT8(0U, serial.bytes[i]);
+    TEST_ASSERT_EQUAL_UINT8(0U, serial.writeBuffer[i]);
   }
   TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
 }

@@ -7,20 +7,20 @@ template <uint16_t BufferSize>
 class LegacyTestStream : public Stream
 {
 public:
-  std::array<uint8_t, BufferSize> bytes;
-  std::array<uint8_t, BufferSize> inputBytes{};
-  uint16_t index=0;
-  uint16_t inputIndex=0;
+  std::array<uint8_t, BufferSize> writeBuffer;
+  std::array<uint8_t, BufferSize> readBuffer{};
+  uint16_t writeIndex=0;
+  uint16_t readIndex=0;
   uint16_t inputLength=0;
   uint16_t writable=1024;
 
   size_t write(uint8_t value) override
   {
-    if (index<bytes.size())
+    if (writeIndex<writeBuffer.size())
     {
-      bytes[index] = value;
+      writeBuffer[writeIndex] = value;
     }
-    ++index;
+    ++writeIndex;
     if (writable > 0) { --writable; }
     return 1;
   }
@@ -35,8 +35,8 @@ public:
   }
 
   int availableForWrite() override { return writable; }
-  int available() override { return inputLength - inputIndex; }
-  int read() override { return inputIndex < inputLength ? inputBytes[inputIndex++] : -1; }
-  int peek() override { return inputIndex < inputLength ? inputBytes[inputIndex] : -1; }
+  int available() override { return inputLength - readIndex; }
+  int read() override { return readIndex < inputLength ? readBuffer[readIndex++] : -1; }
+  int peek() override { return readIndex < inputLength ? readBuffer[readIndex] : -1; }
   void flush() override {}
 };
