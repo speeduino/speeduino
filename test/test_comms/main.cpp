@@ -3,13 +3,13 @@
 
 void runAllTests(void)
 {
-  extern void testLegacyComms(void);
   extern void testComms(void);
   extern void testSecondaryCan(void);
+  extern void testSerialReceive(void);
 
-  testLegacyComms();
   testComms();
   testSecondaryCan();
+  testSerialReceive();
 }
 
 TEST_HARNESS(runAllTests)

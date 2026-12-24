@@ -9,7 +9,7 @@ extern void sendCompositeLog(Stream &serial);
 
 static void test_sendToothLog_full(void)
 {
-  LegacyTestStream<sizeof(toothHistory) + 7U> serial;
+  StreamFake<sizeof(toothHistory) + 7U> serial;
   toothHistory[0] = 0x12345678UL;
   toothHistory[1] = 0x9ABCDEF0UL;
   toothHistoryIndex = _countof(toothHistory);
@@ -18,32 +18,32 @@ static void test_sendToothLog_full(void)
 
   sendToothLog(serial);
 
-  TEST_ASSERT_EQUAL_UINT16(sizeof(toothHistory) + 7U, serial.index);
+  TEST_ASSERT_EQUAL_UINT16(sizeof(toothHistory) + 7U, serial.writeIndex);
   TEST_ASSERT_FALSE(currentStatus.isToothLog1Full);
   TEST_ASSERT_EQUAL_UINT16(0U, toothHistoryIndex);
   TEST_ASSERT_EQUAL_UINT16(0U, logItemsTransmitted);
   TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
 
-  TEST_ASSERT_EQUAL_UINT8(0U, serial.bytes[0]); // Return code
-  TEST_ASSERT_EQUAL_UINT8(sizeof(toothHistory) + 1U, serial.bytes[1]); // Packet size
+  TEST_ASSERT_EQUAL_UINT8(0U, serial.writeBuffer[0]); // Return code
+  TEST_ASSERT_EQUAL_UINT8(sizeof(toothHistory) + 1U, serial.writeBuffer[1]); // Packet size
   // Data
-  TEST_ASSERT_EQUAL_UINT8(0U, serial.bytes[2]);
-  TEST_ASSERT_EQUAL_UINT8(0x12U, serial.bytes[3]);
-  TEST_ASSERT_EQUAL_UINT8(0x34U, serial.bytes[4]);
-  TEST_ASSERT_EQUAL_UINT8(0x56U, serial.bytes[5]);
-  TEST_ASSERT_EQUAL_UINT8(0x78U, serial.bytes[6]);
-  TEST_ASSERT_EQUAL_UINT8(0x9AU, serial.bytes[7]);
-  TEST_ASSERT_EQUAL_UINT8(0xBCU, serial.bytes[8]);
-  TEST_ASSERT_EQUAL_UINT8(0xDEU, serial.bytes[9]);
-  TEST_ASSERT_EQUAL_UINT8(0xF0U, serial.bytes[10]);
+  TEST_ASSERT_EQUAL_UINT8(0U, serial.writeBuffer[2]);
+  TEST_ASSERT_EQUAL_UINT8(0x12U, serial.writeBuffer[3]);
+  TEST_ASSERT_EQUAL_UINT8(0x34U, serial.writeBuffer[4]);
+  TEST_ASSERT_EQUAL_UINT8(0x56U, serial.writeBuffer[5]);
+  TEST_ASSERT_EQUAL_UINT8(0x78U, serial.writeBuffer[6]);
+  TEST_ASSERT_EQUAL_UINT8(0x9AU, serial.writeBuffer[7]);
+  TEST_ASSERT_EQUAL_UINT8(0xBCU, serial.writeBuffer[8]);
+  TEST_ASSERT_EQUAL_UINT8(0xDEU, serial.writeBuffer[9]);
+  TEST_ASSERT_EQUAL_UINT8(0xF0U, serial.writeBuffer[10]);
   // CRC`
   const uint32_t crc = 0x64FF712BU;
-  TEST_ASSERT_EQUAL_MEMORY(&crc, serial.bytes.data()+11, sizeof(crc));
+  TEST_ASSERT_EQUAL_MEMORY(&crc, serial.writeBuffer.data()+11, sizeof(crc));
 }
 
 static void test_sendToothLog_pads_incomplete_log(void)
 {
-  LegacyTestStream<sizeof(toothHistory) + 7U> serial;
+  StreamFake<sizeof(toothHistory) + 7U> serial;
   toothHistory[0] = 0xA1B2C3D4UL;
   toothHistoryIndex = 1U;
   currentStatus.isToothLog1Full = false;
@@ -51,58 +51,65 @@ static void test_sendToothLog_pads_incomplete_log(void)
 
   sendToothLog(serial);
 
-  TEST_ASSERT_EQUAL_UINT16(sizeof(toothHistory) + 7U, serial.index);
+  TEST_ASSERT_EQUAL_UINT16(sizeof(toothHistory) + 7U, serial.writeIndex);
   TEST_ASSERT_FALSE(currentStatus.isToothLog1Full);
   TEST_ASSERT_EQUAL_UINT16(0U, toothHistoryIndex);
   TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
 
-  TEST_ASSERT_EQUAL_UINT8(0U, serial.bytes[0]); // Return code
-  TEST_ASSERT_EQUAL_UINT8(sizeof(toothHistory) + 1U, serial.bytes[1]); // Packet size
+  TEST_ASSERT_EQUAL_UINT8(0U, serial.writeBuffer[0]); // Return code
+  TEST_ASSERT_EQUAL_UINT8(sizeof(toothHistory) + 1U, serial.writeBuffer[1]); // Packet size
   // Data
-  TEST_ASSERT_EQUAL_UINT8(0U, serial.bytes[2]);
-  TEST_ASSERT_EQUAL_UINT8(0xA1U, serial.bytes[3]);
-  TEST_ASSERT_EQUAL_UINT8(0xB2U, serial.bytes[4]);
-  TEST_ASSERT_EQUAL_UINT8(0xC3U, serial.bytes[5]);
-  TEST_ASSERT_EQUAL_UINT8(0xD4U, serial.bytes[6]);
-  TEST_ASSERT_EQUAL_UINT8(0U, serial.bytes[7]);
-  TEST_ASSERT_EQUAL_UINT8(0U, serial.bytes[8]);
-  TEST_ASSERT_EQUAL_UINT8(0U, serial.bytes[9]);
-  TEST_ASSERT_EQUAL_UINT8(0U, serial.bytes[10]);
+  TEST_ASSERT_EQUAL_UINT8(0U, serial.writeBuffer[2]);
+  TEST_ASSERT_EQUAL_UINT8(0xA1U, serial.writeBuffer[3]);
+  TEST_ASSERT_EQUAL_UINT8(0xB2U, serial.writeBuffer[4]);
+  TEST_ASSERT_EQUAL_UINT8(0xC3U, serial.writeBuffer[5]);
+  TEST_ASSERT_EQUAL_UINT8(0xD4U, serial.writeBuffer[6]);
+  TEST_ASSERT_EQUAL_UINT8(0U, serial.writeBuffer[7]);
+  TEST_ASSERT_EQUAL_UINT8(0U, serial.writeBuffer[8]);
+  TEST_ASSERT_EQUAL_UINT8(0U, serial.writeBuffer[9]);
+  TEST_ASSERT_EQUAL_UINT8(0U, serial.writeBuffer[10]);
   // CRC
   const uint32_t crc = 0xB6180DDCU;
-  TEST_ASSERT_EQUAL_MEMORY(&crc, serial.bytes.data()+11, sizeof(crc));
+  TEST_ASSERT_EQUAL_MEMORY(&crc, serial.writeBuffer.data()+11, sizeof(crc));
 }
 
 static void test_sendToothLog_resumes_after_partial_write(void)
 {
-  LegacyTestStream<sizeof(toothHistory) + 7U> serial;
-  serial.writable = 7U;
   toothHistory[0] = 0x12345678UL;
   toothHistory[1] = 0x9ABCDEF0UL;
   toothHistoryIndex = _countof(toothHistory);
   currentStatus.isToothLog1Full = true;
   logItemsTransmitted = 0U;
 
-  sendToothLog(serial);
+  constexpr uint16_t WRITE_PREFIX_SIZE = 3;
+  constexpr uint16_t ONE_ITEM_SIZE = WRITE_PREFIX_SIZE + sizeof(toothHistory[0]);
+  {
+    StreamFake<ONE_ITEM_SIZE> serial;
+    sendToothLog(serial);
 
-  TEST_ASSERT_EQUAL_UINT16(7U, serial.index);
-  TEST_ASSERT_EQUAL_UINT8(1U, logItemsTransmitted);
-  TEST_ASSERT_EQUAL(SERIAL_TRANSMIT_TOOTH_INPROGRESS, serialStatusFlag);
-  TEST_ASSERT_TRUE(currentStatus.isToothLog1Full);
+    TEST_ASSERT_EQUAL_UINT16(7U, serial.writeIndex);
+    TEST_ASSERT_EQUAL_UINT8(1U, logItemsTransmitted);
+    TEST_ASSERT_EQUAL(SERIAL_TRANSMIT_TOOTH_INPROGRESS, serialStatusFlag);
+    TEST_ASSERT_TRUE(currentStatus.isToothLog1Full);
+  }
 
-  serial.writable = 1024U;
-  sendToothLog(serial);
+  constexpr uint16_t WRITE_POSTFIX_SIZE = sizeof(uint32_t);
+  constexpr uint16_t ALL_ITEM_SIZE = WRITE_PREFIX_SIZE + sizeof(toothHistory) + WRITE_POSTFIX_SIZE;
+  {
+    StreamFake<ALL_ITEM_SIZE-ONE_ITEM_SIZE> serial;
+    sendToothLog(serial);
 
-  TEST_ASSERT_EQUAL_UINT16(sizeof(toothHistory) + 7U, serial.index);
-  TEST_ASSERT_FALSE(currentStatus.isToothLog1Full);
-  TEST_ASSERT_EQUAL_UINT16(0U, toothHistoryIndex);
-  TEST_ASSERT_EQUAL_UINT16(0U, logItemsTransmitted);
-  TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
+    TEST_ASSERT_EQUAL_UINT16(serial.writeBuffer.size(), serial.writeIndex);
+    TEST_ASSERT_FALSE(currentStatus.isToothLog1Full);
+    TEST_ASSERT_EQUAL_UINT16(0U, toothHistoryIndex);
+    TEST_ASSERT_EQUAL_UINT16(0U, logItemsTransmitted);
+    TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
+  }
 }
 
 static void test_sendCompositeLog_full(void)
 {
-  LegacyTestStream<sizeof(toothHistory) + sizeof(compositeLogHistory) + 7U> serial;
+  StreamFake<sizeof(toothHistory) + sizeof(compositeLogHistory) + 7U> serial;
   toothHistory[0] = 0x01020304UL;
   toothHistory[1] = 0x11223344UL;
   compositeLogHistory[0] = 0xA5U;
@@ -113,34 +120,34 @@ static void test_sendCompositeLog_full(void)
 
   sendCompositeLog(serial);
 
-  TEST_ASSERT_EQUAL_UINT16(sizeof(toothHistory) + sizeof(compositeLogHistory) + 7U, serial.index);
+  TEST_ASSERT_EQUAL_UINT16(sizeof(toothHistory) + sizeof(compositeLogHistory) + 7U, serial.writeIndex);
   TEST_ASSERT_FALSE(currentStatus.isToothLog1Full);
   TEST_ASSERT_EQUAL_UINT16(0U, toothHistoryIndex);
   TEST_ASSERT_EQUAL_UINT16(0U, logItemsTransmitted);
   TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
 
-  TEST_ASSERT_EQUAL_UINT8(0U, serial.bytes[0]); // Return code
-  TEST_ASSERT_EQUAL_UINT8(sizeof(toothHistory) + sizeof(compositeLogHistory) + 1U, serial.bytes[1]); // Packet size
+  TEST_ASSERT_EQUAL_UINT8(0U, serial.writeBuffer[0]); // Return code
+  TEST_ASSERT_EQUAL_UINT8(sizeof(toothHistory) + sizeof(compositeLogHistory) + 1U, serial.writeBuffer[1]); // Packet size
   // Data
-  TEST_ASSERT_EQUAL_UINT8(0U, serial.bytes[2]);
-  TEST_ASSERT_EQUAL_UINT8(0x01U, serial.bytes[3]);
-  TEST_ASSERT_EQUAL_UINT8(0x02U, serial.bytes[4]);
-  TEST_ASSERT_EQUAL_UINT8(0x03U, serial.bytes[5]);
-  TEST_ASSERT_EQUAL_UINT8(0x04U, serial.bytes[6]);
-  TEST_ASSERT_EQUAL_UINT8(0xA5U, serial.bytes[7]);
-  TEST_ASSERT_EQUAL_UINT8(0x11U, serial.bytes[8]);
-  TEST_ASSERT_EQUAL_UINT8(0x22U, serial.bytes[9]);
-  TEST_ASSERT_EQUAL_UINT8(0x33U, serial.bytes[10]);
-  TEST_ASSERT_EQUAL_UINT8(0x44U, serial.bytes[11]);
-  TEST_ASSERT_EQUAL_UINT8(0x5AU, serial.bytes[12]);
+  TEST_ASSERT_EQUAL_UINT8(0U, serial.writeBuffer[2]);
+  TEST_ASSERT_EQUAL_UINT8(0x01U, serial.writeBuffer[3]);
+  TEST_ASSERT_EQUAL_UINT8(0x02U, serial.writeBuffer[4]);
+  TEST_ASSERT_EQUAL_UINT8(0x03U, serial.writeBuffer[5]);
+  TEST_ASSERT_EQUAL_UINT8(0x04U, serial.writeBuffer[6]);
+  TEST_ASSERT_EQUAL_UINT8(0xA5U, serial.writeBuffer[7]);
+  TEST_ASSERT_EQUAL_UINT8(0x11U, serial.writeBuffer[8]);
+  TEST_ASSERT_EQUAL_UINT8(0x22U, serial.writeBuffer[9]);
+  TEST_ASSERT_EQUAL_UINT8(0x33U, serial.writeBuffer[10]);
+  TEST_ASSERT_EQUAL_UINT8(0x44U, serial.writeBuffer[11]);
+  TEST_ASSERT_EQUAL_UINT8(0x5AU, serial.writeBuffer[12]);
   // CRC
   const uint32_t crc = 0x5CE19FF7U;
-  TEST_ASSERT_EQUAL_MEMORY(&crc, serial.bytes.data()+13, sizeof(crc));
+  TEST_ASSERT_EQUAL_MEMORY(&crc, serial.writeBuffer.data()+13, sizeof(crc));
 }
 
 static void test_sendCompositeLog_pads_incomplete_log(void)
 {
-  LegacyTestStream<sizeof(toothHistory) + sizeof(compositeLogHistory) + 7U> serial;
+  StreamFake<sizeof(toothHistory) + sizeof(compositeLogHistory) + 7U> serial;
   toothHistory[0] = 0xA1B2C3D4UL;
   toothHistoryIndex = 1U;
   compositeLogHistory[0] = 0x7EU;
@@ -148,37 +155,34 @@ static void test_sendCompositeLog_pads_incomplete_log(void)
   logItemsTransmitted = 0U;
 
   sendCompositeLog(serial);
-
   
   TEST_ASSERT_FALSE(currentStatus.isToothLog1Full);
   TEST_ASSERT_EQUAL_UINT16(0U, toothHistoryIndex);
   TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
-  TEST_ASSERT_EQUAL_UINT16(sizeof(toothHistory) + sizeof(compositeLogHistory) + 7U, serial.index);
+  TEST_ASSERT_EQUAL_UINT16(sizeof(toothHistory) + sizeof(compositeLogHistory) + 7U, serial.writeIndex);
 
-  TEST_ASSERT_EQUAL_UINT8(0U, serial.bytes[0]); // Return code
-  TEST_ASSERT_EQUAL_UINT8(sizeof(toothHistory) + sizeof(compositeLogHistory) + 1U, serial.bytes[1]); // Packet size
+  TEST_ASSERT_EQUAL_UINT8(0U, serial.writeBuffer[0]); // Return code
+  TEST_ASSERT_EQUAL_UINT8(sizeof(toothHistory) + sizeof(compositeLogHistory) + 1U, serial.writeBuffer[1]); // Packet size
   // Data
-  TEST_ASSERT_EQUAL_UINT8(0x0U, serial.bytes[2]);
-  TEST_ASSERT_EQUAL_UINT8(0xA1U, serial.bytes[3]);
-  TEST_ASSERT_EQUAL_UINT8(0xB2U, serial.bytes[4]);
-  TEST_ASSERT_EQUAL_UINT8(0xC3U, serial.bytes[5]);
-  TEST_ASSERT_EQUAL_UINT8(0xD4U, serial.bytes[6]);
-  TEST_ASSERT_EQUAL_UINT8(0x7EU, serial.bytes[7]);
-  TEST_ASSERT_EQUAL_UINT8(0xA1U, serial.bytes[8]);
-  TEST_ASSERT_EQUAL_UINT8(0xB2U, serial.bytes[9]);
-  TEST_ASSERT_EQUAL_UINT8(0xC3U, serial.bytes[10]);
-  TEST_ASSERT_EQUAL_UINT8(0xD4U, serial.bytes[11]);
-  TEST_ASSERT_EQUAL_UINT8(0U, serial.bytes[12]);
+  TEST_ASSERT_EQUAL_UINT8(0x0U, serial.writeBuffer[2]);
+  TEST_ASSERT_EQUAL_UINT8(0xA1U, serial.writeBuffer[3]);
+  TEST_ASSERT_EQUAL_UINT8(0xB2U, serial.writeBuffer[4]);
+  TEST_ASSERT_EQUAL_UINT8(0xC3U, serial.writeBuffer[5]);
+  TEST_ASSERT_EQUAL_UINT8(0xD4U, serial.writeBuffer[6]);
+  TEST_ASSERT_EQUAL_UINT8(0x7EU, serial.writeBuffer[7]);
+  TEST_ASSERT_EQUAL_UINT8(0xA1U, serial.writeBuffer[8]);
+  TEST_ASSERT_EQUAL_UINT8(0xB2U, serial.writeBuffer[9]);
+  TEST_ASSERT_EQUAL_UINT8(0xC3U, serial.writeBuffer[10]);
+  TEST_ASSERT_EQUAL_UINT8(0xD4U, serial.writeBuffer[11]);
+  TEST_ASSERT_EQUAL_UINT8(0U, serial.writeBuffer[12]);
 
   // CRC
   const uint32_t crc = 0x1E2B835DU;
-  TEST_ASSERT_EQUAL_MEMORY(&crc, serial.bytes.data()+13, sizeof(crc));
+  TEST_ASSERT_EQUAL_MEMORY(&crc, serial.writeBuffer.data()+13, sizeof(crc));
 }
 
 static void test_sendCompositeLog_resumes_after_partial_write(void)
 {
-  LegacyTestStream<sizeof(toothHistory) + sizeof(compositeLogHistory) + 7U> serial;
-  serial.writable = 8U;
   toothHistory[0] = 0x01020304UL;
   toothHistory[1] = 0x11223344UL;
   compositeLogHistory[0] = 0xA5U;
@@ -187,22 +191,31 @@ static void test_sendCompositeLog_resumes_after_partial_write(void)
   currentStatus.isToothLog1Full = true;
   logItemsTransmitted = 0U;
 
-  sendCompositeLog(serial);
+  constexpr uint16_t WRITE_PREFIX_SIZE = 3;
+  constexpr uint16_t ONE_ITEM_SIZE = WRITE_PREFIX_SIZE + sizeof(toothHistory[0]) + sizeof(compositeLogHistory[0]);
+  {
+    StreamFake<ONE_ITEM_SIZE> serial;
 
-  TEST_ASSERT_EQUAL_UINT16(8U, serial.index);
-  TEST_ASSERT_EQUAL_UINT8(1U, logItemsTransmitted);
-  TEST_ASSERT_EQUAL(SERIAL_TRANSMIT_COMPOSITE_INPROGRESS, serialStatusFlag);
-  TEST_ASSERT_TRUE(currentStatus.isToothLog1Full);
+    sendCompositeLog(serial);
 
-  serial.writable = 1024U;
-  sendCompositeLog(serial);
+    TEST_ASSERT_EQUAL_UINT16(serial.writeBuffer.size(), serial.writeIndex);
+    TEST_ASSERT_EQUAL_UINT8(1U, logItemsTransmitted);
+    TEST_ASSERT_EQUAL(SERIAL_TRANSMIT_COMPOSITE_INPROGRESS, serialStatusFlag);
+    TEST_ASSERT_TRUE(currentStatus.isToothLog1Full);
+  }
 
-  TEST_ASSERT_EQUAL_UINT16(sizeof(toothHistory) + sizeof(compositeLogHistory) + 7U, serial.index);
-  TEST_ASSERT_EQUAL_UINT8(0U, serial.bytes[0]);
-  TEST_ASSERT_FALSE(currentStatus.isToothLog1Full);
-  TEST_ASSERT_EQUAL_UINT16(0U, toothHistoryIndex);
-  TEST_ASSERT_EQUAL_UINT16(0U, logItemsTransmitted);
-  TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
+  constexpr uint16_t WRITE_POSTFIX_SIZE = sizeof(uint32_t);
+  constexpr uint16_t ALL_ITEM_SIZE = WRITE_PREFIX_SIZE + sizeof(toothHistory) + sizeof(compositeLogHistory) + WRITE_POSTFIX_SIZE;
+  {
+    StreamFake<ALL_ITEM_SIZE-ONE_ITEM_SIZE> serial;
+    sendCompositeLog(serial);
+
+    TEST_ASSERT_EQUAL_UINT16(serial.writeBuffer.size(), serial.writeIndex);
+    TEST_ASSERT_FALSE(currentStatus.isToothLog1Full);
+    TEST_ASSERT_EQUAL_UINT16(0U, toothHistoryIndex);
+    TEST_ASSERT_EQUAL_UINT16(0U, logItemsTransmitted);
+    TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
+  }
 }
 
 void testComms(void)
