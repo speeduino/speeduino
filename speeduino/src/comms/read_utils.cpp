@@ -1,3 +1,4 @@
+#include <type_traits>
 #include "read_utils.h"
 #include "timeout.h"
 
@@ -19,24 +20,19 @@ static void readSerialTimeout(Stream &serial, char *buffer, size_t length) {
 }
 
 /**
- * @brief Reads an integral type, timing out if necessary
- * 
- * @tparam TIntegral The integral type. E.g. uint16_t 
+ * @brief Reads an integral value in native byte order, with timeout
+ *
+ * @tparam TIntegral The integral type, e.g. uint16_t
+ * @param serial The stream to read from
+ * @return The value read, or 0 on timeout (check hasReceiveTimedOut())
  */
 template <typename TIntegral>
-static __attribute__((noinline)) TIntegral readSerialIntegralTimeout(Stream &serial) 
+static TIntegral readSerialIntegralTimeout(Stream &serial)
 {
-  // We use type punning to read into a buffer and convert to the appropriate type
-  union {
-    char raw[sizeof(TIntegral)];
-    TIntegral value;
-  } buffer;
-  readSerialTimeout(serial, buffer.raw, sizeof(buffer.raw));
-
-  if(hasReceiveTimedOut()) {
-    return TIntegral();
-  }
-  return buffer.value;
+  static_assert(std::is_integral<TIntegral>::value, "integral types only");
+  TIntegral value{};
+  readSerialTimeout(serial, reinterpret_cast<char*>(&value), sizeof(value));
+  return hasReceiveTimedOut() ? TIntegral() : value;
 }
 
 uint16_t readU16BigEndianTimeout(Stream &serial)
@@ -60,5 +56,5 @@ void drain(Stream &serial, uint16_t count)
 
 void flushRXbuffer(Stream &serial)
 {
-  while (serial.available() > 0) { serial.read(); }
+  while (serial.available() > 0) { (void)serial.read(); }
 }
