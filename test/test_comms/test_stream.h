@@ -4,7 +4,7 @@
 #include <stdint.h>
 
 template <uint16_t ReadBufferSize, uint16_t WriteBufferSize=ReadBufferSize>
-class LegacyTestStream : public Stream
+class StreamFake : public Stream
 {
 public:
   std::array<uint8_t, WriteBufferSize> writeBuffer;

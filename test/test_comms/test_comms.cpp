@@ -9,7 +9,7 @@ extern void sendCompositeLog(Stream &serial);
 
 static void test_sendToothLog_full(void)
 {
-  LegacyTestStream<sizeof(toothHistory) + 7U> serial;
+  StreamFake<sizeof(toothHistory) + 7U> serial;
   toothHistory[0] = 0x12345678UL;
   toothHistory[1] = 0x9ABCDEF0UL;
   toothHistoryIndex = _countof(toothHistory);
@@ -43,7 +43,7 @@ static void test_sendToothLog_full(void)
 
 static void test_sendToothLog_pads_incomplete_log(void)
 {
-  LegacyTestStream<sizeof(toothHistory) + 7U> serial;
+  StreamFake<sizeof(toothHistory) + 7U> serial;
   toothHistory[0] = 0xA1B2C3D4UL;
   toothHistoryIndex = 1U;
   currentStatus.isToothLog1Full = false;
@@ -84,7 +84,7 @@ static void test_sendToothLog_resumes_after_partial_write(void)
   constexpr uint16_t WRITE_PREFIX_SIZE = 3;
   constexpr uint16_t ONE_ITEM_SIZE = WRITE_PREFIX_SIZE + sizeof(toothHistory[0]);
   {
-    LegacyTestStream<ONE_ITEM_SIZE> serial;
+    StreamFake<ONE_ITEM_SIZE> serial;
     sendToothLog(serial);
 
     TEST_ASSERT_EQUAL_UINT16(7U, serial.writeIndex);
@@ -96,7 +96,7 @@ static void test_sendToothLog_resumes_after_partial_write(void)
   constexpr uint16_t WRITE_POSTFIX_SIZE = sizeof(uint32_t);
   constexpr uint16_t ALL_ITEM_SIZE = WRITE_PREFIX_SIZE + sizeof(toothHistory) + WRITE_POSTFIX_SIZE;
   {
-    LegacyTestStream<ALL_ITEM_SIZE-ONE_ITEM_SIZE> serial;
+    StreamFake<ALL_ITEM_SIZE-ONE_ITEM_SIZE> serial;
     sendToothLog(serial);
 
     TEST_ASSERT_EQUAL_UINT16(serial.writeBuffer.size(), serial.writeIndex);
@@ -109,7 +109,7 @@ static void test_sendToothLog_resumes_after_partial_write(void)
 
 static void test_sendCompositeLog_full(void)
 {
-  LegacyTestStream<sizeof(toothHistory) + sizeof(compositeLogHistory) + 7U> serial;
+  StreamFake<sizeof(toothHistory) + sizeof(compositeLogHistory) + 7U> serial;
   toothHistory[0] = 0x01020304UL;
   toothHistory[1] = 0x11223344UL;
   compositeLogHistory[0] = 0xA5U;
@@ -147,7 +147,7 @@ static void test_sendCompositeLog_full(void)
 
 static void test_sendCompositeLog_pads_incomplete_log(void)
 {
-  LegacyTestStream<sizeof(toothHistory) + sizeof(compositeLogHistory) + 7U> serial;
+  StreamFake<sizeof(toothHistory) + sizeof(compositeLogHistory) + 7U> serial;
   toothHistory[0] = 0xA1B2C3D4UL;
   toothHistoryIndex = 1U;
   compositeLogHistory[0] = 0x7EU;
@@ -194,7 +194,7 @@ static void test_sendCompositeLog_resumes_after_partial_write(void)
   constexpr uint16_t WRITE_PREFIX_SIZE = 3;
   constexpr uint16_t ONE_ITEM_SIZE = WRITE_PREFIX_SIZE + sizeof(toothHistory[0]) + sizeof(compositeLogHistory[0]);
   {
-    LegacyTestStream<ONE_ITEM_SIZE> serial;
+    StreamFake<ONE_ITEM_SIZE> serial;
 
     sendCompositeLog(serial);
 
@@ -207,7 +207,7 @@ static void test_sendCompositeLog_resumes_after_partial_write(void)
   constexpr uint16_t WRITE_POSTFIX_SIZE = sizeof(uint32_t);
   constexpr uint16_t ALL_ITEM_SIZE = WRITE_PREFIX_SIZE + sizeof(toothHistory) + sizeof(compositeLogHistory) + WRITE_POSTFIX_SIZE;
   {
-    LegacyTestStream<ALL_ITEM_SIZE-ONE_ITEM_SIZE> serial;
+    StreamFake<ALL_ITEM_SIZE-ONE_ITEM_SIZE> serial;
     sendCompositeLog(serial);
 
     TEST_ASSERT_EQUAL_UINT16(serial.writeBuffer.size(), serial.writeIndex);

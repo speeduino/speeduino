@@ -22,7 +22,7 @@ extern byte buildEngineStatus(const statuses &current);
 
 static SerialStatus selectPageOne(void)
 {
-  LegacyTestStream<7> input;
+  StreamFake<7> input;
   input.readBuffer = {0U, 1U, 0U, 0U, 1U, 0U, 0xA1U};
   SerialStatus status = SERIAL_INACTIVE;
   legacySerialHandler('M', input, status);
@@ -61,7 +61,7 @@ static void test_sendValuesLegacy(void)
   fuelSchedule1.pw = 0x1234U;
   fuelSchedule2.pw = 0x5678U;
 
-  LegacyTestStream<120> serial;
+  StreamFake<120> serial;
   sendValuesLegacy(serial, current);
 
   TEST_ASSERT_EQUAL_UINT16(114U, serial.writeIndex);
@@ -123,7 +123,7 @@ static uint8_t testLogValue(uint16_t offset)
 
 static void test_sendValues(void)
 {
-  LegacyTestStream<8> serial;
+  StreamFake<8> serial;
   SerialStatus status = SERIAL_COMMAND_INPROGRESS_LEGACY;
   firstCommsRequest = true;
   currentStatus.secl = 42U;
@@ -143,7 +143,7 @@ static void test_sendValues(void)
 
 static void test_sendPage_none(void)
 {
-  LegacyTestStream<16> serial;
+  StreamFake<16> serial;
   sendPage(serial, 0);
 
   TEST_ASSERT_EQUAL_UINT16(0, serial.writeIndex);
@@ -155,7 +155,7 @@ static void test_sendPage_struct(void)
   configPage2.aeColdPct = 0xB2U;
   configPage2.reqFuel = 0xC3U;
 
-  LegacyTestStream<sizeof(configPage2)> serial;
+  StreamFake<sizeof(configPage2)> serial;
   sendPage(serial, veSetPage);
 
   TEST_ASSERT_EQUAL_UINT16(sizeof(configPage2), serial.writeIndex);
@@ -176,7 +176,7 @@ static void test_sendPage_table(void)
   constexpr uint16_t TABLE_Y_SIZE = sizeof(fuelTable.axisY);
   constexpr uint16_t TABLE_SIZE = TABLE_DATA_SIZE + TABLE_X_SIZE + TABLE_Y_SIZE;
   
-  LegacyTestStream<TABLE_SIZE> serial;
+  StreamFake<TABLE_SIZE> serial;
   sendPage(serial, veMapPage);
 
   TEST_ASSERT_EQUAL_UINT16(TABLE_SIZE, serial.writeIndex);
@@ -195,7 +195,7 @@ static void test_legacySerialHandler_b_and_B(void)
 {
   for (byte cmd : { 'b', 'B' })
   {
-    LegacyTestStream<2> input;
+    StreamFake<2> input;
     input.readBuffer = {0U, veSetPage};
     SerialStatus status = SERIAL_INACTIVE;
 
@@ -212,7 +212,7 @@ static void test_legacySerialHandler_d(void)
     setPageValue(veSetPage, offset, static_cast<byte>('X' + (offset & 0x1FU)));
   }
 
-  LegacyTestStream<4> output;
+  StreamFake<4> output;
   output.readBuffer = {0U, veSetPage};
   SerialStatus status = SERIAL_INACTIVE;
 
@@ -229,7 +229,7 @@ static void test_legacySerialHandler_d(void)
 
 static void test_legacySerialHandler_M(void)
 {
-  LegacyTestStream<9> input;
+  StreamFake<9> input;
   input.readBuffer = {0U, veSetPage, 0U, 0U, 3U, 0U, 0x11U, 0x22U, 0x33U};
   SerialStatus status = SERIAL_INACTIVE;
 
@@ -244,7 +244,7 @@ static void test_legacySerialHandler_M(void)
 static void test_legacySerialHandler_p(void)
 {
   setPageValue(veSetPage, 24U, 0xC3U);
-  LegacyTestStream<6> input;
+  StreamFake<6> input;
   input.readBuffer = {0U, veSetPage, 24U, 0U, 1U, 0U};
   SerialStatus status = SERIAL_INACTIVE;
 
@@ -257,7 +257,7 @@ static void test_legacySerialHandler_p(void)
 
 static void test_legacySerialHandler_r(void)
 {
-  LegacyTestStream<6> input;
+  StreamFake<6> input;
   input.readBuffer = {0U, 0x30U, 0U, 0U, 3U, 0U};
   SerialStatus status = SERIAL_INACTIVE;
 
@@ -269,7 +269,7 @@ static void test_legacySerialHandler_r(void)
 
 static void test_legacySerialCommand_c(void)
 {
-  LegacyTestStream<2> serial;
+  StreamFake<2> serial;
   currentStatus.loopsPerSecond = 0x1234U;
 
   legacySerialCommand('c', serial);
@@ -281,7 +281,7 @@ static void test_legacySerialCommand_c(void)
 
 static void test_legacySerialCommand_C(void)
 {
-  LegacyTestStream<1> serial;
+  StreamFake<1> serial;
 
   legacySerialCommand('C', serial);
 
@@ -292,7 +292,7 @@ static void test_legacySerialCommand_C(void)
 
 static void test_legacySerialCommand_m(void)
 {
-  LegacyTestStream<2> serial;
+  StreamFake<2> serial;
 
   legacySerialCommand('m', serial);
 
@@ -301,7 +301,7 @@ static void test_legacySerialCommand_m(void)
 
 static void test_legacySerialCommand_A(void)
 {
-  LegacyTestStream<2, LOG_ENTRY_SIZE> serial;
+  StreamFake<2, LOG_ENTRY_SIZE> serial;
   serial.readBuffer = {0xA5U, 0x5AU};
   serialStatusFlag = SERIAL_INACTIVE;
   firstCommsRequest = true;
@@ -336,7 +336,7 @@ static void test_legacySerialCommand_d_complete_request(void)
     setPageValue(veSetPage, offset, static_cast<byte>('A' + (offset & 0x1FU)));
   }
   const uint32_t crc = calculatePageCRC32(veSetPage);
-  LegacyTestStream<4> serial;
+  StreamFake<4> serial;
   serial.readBuffer = {0U, veSetPage};
   serialStatusFlag = SERIAL_INACTIVE;
 
@@ -353,7 +353,7 @@ static void test_legacySerialCommand_d_complete_request(void)
 
 static void test_legacySerialCommand_d_incomplete_request(void)
 {
-  LegacyTestStream<1, 4> serial;
+  StreamFake<1, 4> serial;
   serial.readBuffer[0] = 0U;
   serialStatusFlag = SERIAL_INACTIVE;
 
@@ -366,7 +366,7 @@ static void test_legacySerialCommand_d_incomplete_request(void)
 
 static void test_legacySerialCommand_E_incomplete_request(void)
 {
-  LegacyTestStream<1> serial;
+  StreamFake<1> serial;
   serial.readBuffer[0] = 1U;
   serialStatusFlag = SERIAL_INACTIVE;
 
@@ -378,7 +378,7 @@ static void test_legacySerialCommand_E_incomplete_request(void)
 
 static void test_legacySerialCommand_E_enable_test_mode(void)
 {
-  LegacyTestStream<2> serial;
+  StreamFake<2> serial;
   serial.readBuffer = {1U, 1U};
   currentStatus.RPM = 0U;
   currentStatus.isTestModeActive = false;
@@ -393,7 +393,7 @@ static void test_legacySerialCommand_E_enable_test_mode(void)
 
 static void test_legacySerialCommand_E_disable_test_mode(void)
 {
-  LegacyTestStream<2> serial;
+  StreamFake<2> serial;
   serial.readBuffer = {1U, 0U};
   currentStatus.RPM = 0U;
   currentStatus.isTestModeActive = true;
@@ -410,7 +410,7 @@ static void test_legacySerialCommand_b(void)
 {
   configPage2.aseTaperTime = 0xA1U;
   currentStatus.commCompat = false;
-  LegacyTestStream<2> serial;
+  StreamFake<2> serial;
   serial.readBuffer = {0U, veSetPage};
   serialStatusFlag = SERIAL_INACTIVE;
 
@@ -427,7 +427,7 @@ static void test_legacySerialCommand_B(void)
 {
   configPage2.aseTaperTime = 0xA1U;
   currentStatus.commCompat = false;
-  LegacyTestStream<2> serial;
+  StreamFake<2> serial;
   serial.readBuffer = {0U, veSetPage};
   serialStatusFlag = SERIAL_INACTIVE;
 
@@ -460,7 +460,7 @@ static void test_legacySerialCommand_H(void)
   currentStatus.toothLogEnabled = false;
   currentStatus.compositeTriggerUsed = 3U;
   currentStatus.isToothLog1Full = true;
-  LegacyTestStream<1> serial;
+  StreamFake<1> serial;
 
   legacySerialCommand('H', serial);
 
@@ -476,7 +476,7 @@ static void test_legacySerialCommand_h(void)
 {
   prepareToothLoggerCommandTest();
   startToothLogger();
-  LegacyTestStream<1> serial;
+  StreamFake<1> serial;
 
   legacySerialCommand('h', serial);
 
@@ -491,7 +491,7 @@ static void test_legacySerialCommand_J(void)
   currentStatus.toothLogEnabled = true;
   currentStatus.compositeTriggerUsed = 0U;
   currentStatus.isToothLog1Full = true;
-  LegacyTestStream<1> serial;
+  StreamFake<1> serial;
 
   legacySerialCommand('J', serial);
 
@@ -507,7 +507,7 @@ static void test_legacySerialCommand_j(void)
 {
   prepareToothLoggerCommandTest();
   startCompositeLogger();
-  LegacyTestStream<1> serial;
+  StreamFake<1> serial;
 
   legacySerialCommand('j', serial);
 
@@ -522,7 +522,7 @@ static void test_legacySerialCommand_O(void)
   currentStatus.toothLogEnabled = true;
   currentStatus.compositeTriggerUsed = 0U;
   currentStatus.isToothLog1Full = true;
-  LegacyTestStream<1> serial;
+  StreamFake<1> serial;
 
   legacySerialCommand('O', serial);
 
@@ -538,7 +538,7 @@ static void test_legacySerialCommand_o(void)
 {
   prepareToothLoggerCommandTest();
   startCompositeLoggerTertiary();
-  LegacyTestStream<1> serial;
+  StreamFake<1> serial;
 
   legacySerialCommand('o', serial);
 
@@ -553,7 +553,7 @@ static void test_legacySerialCommand_X(void)
   currentStatus.toothLogEnabled = true;
   currentStatus.compositeTriggerUsed = 0U;
   currentStatus.isToothLog1Full = true;
-  LegacyTestStream<1> serial;
+  StreamFake<1> serial;
 
   legacySerialCommand('X', serial);
 
@@ -569,7 +569,7 @@ static void test_legacySerialCommand_x(void)
 {
   prepareToothLoggerCommandTest();
   startCompositeLoggerCams();
-  LegacyTestStream<1> serial;
+  StreamFake<1> serial;
 
   legacySerialCommand('x', serial);
 
@@ -579,7 +579,7 @@ static void test_legacySerialCommand_x(void)
 
 static void test_legacySerialCommand_a_complete_request(void)
 {
-  LegacyTestStream<2, 114> serial;
+  StreamFake<2, 114> serial;
   serial.readBuffer = {0U, 6U};
   serialStatusFlag = SERIAL_INACTIVE;
   currentStatus.secl = 0x5AU;
@@ -604,7 +604,7 @@ static void test_legacySerialCommand_a_complete_request(void)
 
 static void test_legacySerialCommand_a_incomplete_request(void)
 {
-  LegacyTestStream<1,1> serial;
+  StreamFake<1,1> serial;
   serial.readBuffer[0] = 0U;
   serialStatusFlag = SERIAL_INACTIVE;
 
@@ -617,7 +617,7 @@ static void test_legacySerialCommand_a_incomplete_request(void)
 
 static void test_legacySerialCommand_M(void)
 {
-  LegacyTestStream<7> serial;
+  StreamFake<7> serial;
   serial.readBuffer = {0U, veSetPage, 0U, 0U, 1U, 0U, 0xA1U};
   serialStatusFlag = SERIAL_INACTIVE;
 
@@ -629,7 +629,7 @@ static void test_legacySerialCommand_M(void)
 
 static void test_legacySerialCommand_w_incomplete_header(void)
 {
-  LegacyTestStream<6> serial;
+  StreamFake<6> serial;
   serial.readBuffer = {0U, veMapPage, 0U, 0U, 1U, 0U};
 
   legacySerialCommand('w', serial);
@@ -641,7 +641,7 @@ static void test_legacySerialCommand_w_incomplete_header(void)
 static void test_legacySerialCommand_w_complete_header(void)
 {
   setPageValue(veMapPage, 0U, 0xA1U);
-  LegacyTestStream<7> serial;
+  StreamFake<7> serial;
   serial.readBuffer = {0U, veMapPage, 0U, 0U, 1U, 0U, 0xFFU};
 
   legacySerialCommand('w', serial);
@@ -651,7 +651,7 @@ static void test_legacySerialCommand_w_complete_header(void)
   TEST_ASSERT_EQUAL_UINT16(0U, serial.writeIndex);
   TEST_ASSERT_EQUAL_UINT8(0xA1U, getPageValue(veMapPage, 0U));
 
-  LegacyTestStream<2048> pageOutput;
+  StreamFake<2048> pageOutput;
   legacySerialCommand('V', pageOutput);
   TEST_ASSERT_EQUAL_UINT16(getPageSize(veMapPage), pageOutput.writeIndex);
 }
@@ -659,7 +659,7 @@ static void test_legacySerialCommand_w_complete_header(void)
 static void test_legacySerialCommand_p(void)
 {
   setPageValue(veSetPage, 24U, 0xC3U);
-  LegacyTestStream<6> serial;
+  StreamFake<6> serial;
   serial.readBuffer = {0U, veSetPage, 24U, 0U, 1U, 0U};
   serialStatusFlag = SERIAL_INACTIVE;
 
@@ -672,7 +672,7 @@ static void test_legacySerialCommand_p(void)
 
 static void test_legacySerialCommand_p_incomplete_request(void)
 {
-  LegacyTestStream<5> serial;
+  StreamFake<5> serial;
   serial.readBuffer = {0U, veSetPage, 24U, 0U, 1U};
   serialStatusFlag = SERIAL_INACTIVE;
 
@@ -688,7 +688,7 @@ static void test_legacySerialCommand_p_reads_multiple_values(void)
   setPageValue(veSetPage, 24U, 0xC1U);
   setPageValue(veSetPage, 25U, 0xC2U);
   setPageValue(veSetPage, 26U, 0xC3U);
-  LegacyTestStream<6> serial;
+  StreamFake<6> serial;
   serial.readBuffer = {0U, veSetPage, 24U, 0U, 3U, 0U};
   serialStatusFlag = SERIAL_INACTIVE;
 
@@ -703,7 +703,7 @@ static void test_legacySerialCommand_p_reads_multiple_values(void)
 
 static void test_legacySerialCommand_p_zero_length(void)
 {
-  LegacyTestStream<6> serial;
+  StreamFake<6> serial;
   serial.readBuffer = {0U, veSetPage, 24U, 0U, 0U, 0U};
   serialStatusFlag = SERIAL_INACTIVE;
 
@@ -715,7 +715,7 @@ static void test_legacySerialCommand_p_zero_length(void)
 
 static void test_legacySerialCommand_r_incomplete_request(void)
 {
-  LegacyTestStream<5> serial;
+  StreamFake<5> serial;
   serial.readBuffer = {0U, 0x30U, 4U, 0U, 3U};
   serialStatusFlag = SERIAL_INACTIVE;
 
@@ -728,7 +728,7 @@ static void test_legacySerialCommand_r_incomplete_request(void)
 
 static void test_legacySerialCommand_r_output_channels(void)
 {
-  LegacyTestStream<6> serial;
+  StreamFake<6> serial;
   serial.readBuffer = {0U, 0x30U, 4U, 0U, 3U, 0U};
   serialStatusFlag = SERIAL_INACTIVE;
 
@@ -741,7 +741,7 @@ static void test_legacySerialCommand_r_output_channels(void)
 
 static void test_legacySerialCommand_r_unsupported_command(void)
 {
-  LegacyTestStream<6> serial;
+  StreamFake<6> serial;
   serial.readBuffer = {0U, 0x31U, 4U, 0U, 3U, 0U};
   serialStatusFlag = SERIAL_INACTIVE;
 
@@ -754,7 +754,7 @@ static void test_legacySerialCommand_r_unsupported_command(void)
 
 static void test_legacySerialCommand_P_and_V(void)
 {
-  LegacyTestStream<1> pageInput;
+  StreamFake<1> pageInput;
   pageInput.readBuffer[0] = '1';
   serialStatusFlag = SERIAL_INACTIVE;
 
@@ -766,7 +766,7 @@ static void test_legacySerialCommand_P_and_V(void)
   configPage2.aseTaperTime = 0xA1U;
   configPage2.aeColdPct = 0xB2U;
   configPage2.reqFuel = 0xC3U;
-  LegacyTestStream<sizeof(configPage2)> pageOutput;
+  StreamFake<sizeof(configPage2)> pageOutput;
   legacySerialCommand('V', pageOutput);
 
   TEST_ASSERT_EQUAL_UINT16(sizeof(configPage2), pageOutput.writeIndex);
@@ -777,7 +777,7 @@ static void test_legacySerialCommand_P_hexadecimal(void)
 {
   for (char asciiPage : { 'a', 'A' })
   {
-    LegacyTestStream<1> pageInput;
+    StreamFake<1> pageInput;
     pageInput.readBuffer[0] = static_cast<uint8_t>(asciiPage);
     serialStatusFlag = SERIAL_INACTIVE;
 
@@ -786,7 +786,7 @@ static void test_legacySerialCommand_P_hexadecimal(void)
     TEST_ASSERT_EQUAL_UINT16(1U, pageInput.readIndex);
     TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
 
-    LegacyTestStream<2048> pageOutput;
+    StreamFake<2048> pageOutput;
     legacySerialCommand('V', pageOutput);
     TEST_ASSERT_EQUAL_UINT16(getPageSize(warmupPage), pageOutput.writeIndex);
   }
@@ -794,7 +794,7 @@ static void test_legacySerialCommand_P_hexadecimal(void)
 
 static void test_legacySerialCommand_P_incomplete_request(void)
 {
-  LegacyTestStream<0> pageInput;
+  StreamFake<0> pageInput;
   serialStatusFlag = SERIAL_INACTIVE;
 
   legacySerialCommand('P', pageInput);
@@ -806,7 +806,7 @@ static void test_legacySerialCommand_P_incomplete_request(void)
 static void test_legacySerialCommand_W_is_read_only(void)
 {
   configPage2.aseTaperTime = 0xA1U;
-  LegacyTestStream<2> serial;
+  StreamFake<2> serial;
   serial.readBuffer = {0U, 0xFFU};
   serialStatusFlag = SERIAL_INACTIVE;
 
@@ -819,7 +819,7 @@ static void test_legacySerialCommand_W_is_read_only(void)
 
 static void test_legacySerialCommand_bootloader_caps(void)
 {
-  LegacyTestStream<1> serial;
+  StreamFake<1> serial;
   serial.readBuffer[0] = 0x5AU;
   serialStatusFlag = SERIAL_INACTIVE;
 
@@ -836,7 +836,7 @@ static void test_legacySerialCommand_G(void)
   setStorageAPI(getOneByteStorageApi(EEPROM_LENGTH, 1, BUFFER_MARKER));
 
   constexpr uint16_t BUFFER_SIZE = EEPROM_LENGTH + 3;
-  LegacyTestStream<BUFFER_SIZE> serial;
+  StreamFake<BUFFER_SIZE> serial;
 
   legacySerialCommand('G', serial);
 
@@ -853,7 +853,7 @@ static void test_legacySerialCommand_g(void)
   setStorageAPI(getOneByteStorageApi(EEPROM_LENGTH, 1, BUFFER_MARKER));
 
   constexpr uint16_t BUFFER_SIZE = EEPROM_LENGTH + 2;
-  LegacyTestStream<BUFFER_SIZE> serial;
+  StreamFake<BUFFER_SIZE> serial;
   serial.readBuffer[0] = lowByte(EEPROM_LENGTH);
   serial.readBuffer[1] = highByte(EEPROM_LENGTH);
 
@@ -870,7 +870,7 @@ static void test_legacySerialCommand_g_misnatch(void)
   setStorageAPI(getOneByteStorageApi(EEPROM_LENGTH, 1, BUFFER_MARKER));
 
   constexpr uint16_t BUFFER_SIZE = EEPROM_LENGTH + 2;
-  LegacyTestStream<BUFFER_SIZE> serial;
+  StreamFake<BUFFER_SIZE> serial;
   serial.readBuffer[0] = lowByte(16);
   serial.readBuffer[1] = highByte(16);
 
@@ -882,7 +882,7 @@ static void test_legacySerialCommand_g_misnatch(void)
 
 static void test_sendToothLog_legacy_full(void)
 {
-  LegacyTestStream<sizeof(toothHistory)> serial;
+  StreamFake<sizeof(toothHistory)> serial;
   toothHistory[0] = 0xAABBCCDDUL;
   toothHistory[1] = 0x12345678UL;
   toothHistoryIndex = 2U;
@@ -902,7 +902,7 @@ static void test_sendToothLog_legacy_full(void)
 
 static void test_sendToothLog_legacy_empty(void)
 {
-  LegacyTestStream<sizeof(toothHistory)> serial;
+  StreamFake<sizeof(toothHistory)> serial;
   currentStatus.isToothLog1Full = false;
 
   sendToothLog_legacy(serial, 0U);
@@ -917,7 +917,7 @@ static void test_sendToothLog_legacy_empty(void)
 
 static void test_legacySerialCommand_z_full(void)
 {
-  LegacyTestStream<sizeof(toothHistory)> serial;
+  StreamFake<sizeof(toothHistory)> serial;
   Stream *previousPrimarySerial = pPrimarySerial;
   pPrimarySerial = &serial;
   toothHistory[0] = 0xAABBCCDDUL;
@@ -940,7 +940,7 @@ static void test_legacySerialCommand_z_full(void)
 
 static void test_legacySerialCommand_z_empty(void)
 {
-  LegacyTestStream<sizeof(toothHistory)> serial;
+  StreamFake<sizeof(toothHistory)> serial;
   Stream *previousPrimarySerial = pPrimarySerial;
   pPrimarySerial = &serial;
   currentStatus.isToothLog1Full = false;
@@ -960,7 +960,7 @@ static void test_legacySerialCommand_z_empty(void)
 static void test_legacySerialCommand_t_temperature_calibration(void)
 {
   const uint16_t payloadLength = 65U;
-  LegacyTestStream<payloadLength> serial;
+  StreamFake<payloadLength> serial;
   serial.readBuffer[0] = 1U;
   for (uint16_t i = 1U; i < payloadLength; ++i)
   {
@@ -981,7 +981,7 @@ static void test_legacySerialCommand_t_temperature_calibration(void)
 static void test_legacySerialCommand_t_o2_calibration(void)
 {
   const uint16_t payloadLength = 1025U;
-  LegacyTestStream<payloadLength> serial;
+  StreamFake<payloadLength> serial;
   serial.readBuffer[0] = 2U;
   for (uint16_t i = 1U; i < payloadLength; ++i)
   {
@@ -999,7 +999,7 @@ static void test_legacySerialCommand_t_o2_calibration(void)
 
 static void test_legacySerialCommand_T_incomplete_request(void)
 {
-  LegacyTestStream<5> serial;
+  StreamFake<5> serial;
   serial.readBuffer = {0U, 0U, 0U, 0U, 1U};
   serialStatusFlag = SERIAL_INACTIVE;
 
@@ -1012,7 +1012,7 @@ static void test_legacySerialCommand_T_incomplete_request(void)
 
 static void test_legacySerialCommand_T_tooth_log(void)
 {
-  LegacyTestStream<6, sizeof(toothHistory)> serial;
+  StreamFake<6, sizeof(toothHistory)> serial;
   Stream *previousPrimarySerial = pPrimarySerial;
   pPrimarySerial = &serial;
   serial.readBuffer = {0U, 0U, 0U, 0U, 1U, 0U};
@@ -1039,7 +1039,7 @@ static void test_legacySerialCommand_T_tooth_log(void)
 
 static void test_legacySerialCommand_T_composite_log(void)
 {
-  LegacyTestStream<6, 5U * TOOTH_LOG_SIZE> serial;
+  StreamFake<6, 5U * TOOTH_LOG_SIZE> serial;
   Stream *previousPrimarySerial = pPrimarySerial;
   pPrimarySerial = &serial;
   serial.readBuffer = {0U, 0U, 0U, 0U, 1U, 0U};
@@ -1068,7 +1068,7 @@ static void test_legacySerialCommand_T_composite_log(void)
 
 static void test_legacySerialCommand_T_no_logger(void)
 {
-  LegacyTestStream<6> serial;
+  StreamFake<6> serial;
   serial.readBuffer = {0U, 0U, 0U, 0U, 1U, 0U};
   currentStatus.toothLogEnabled = false;
   currentStatus.compositeTriggerUsed = 0U;
@@ -1093,7 +1093,7 @@ static void test_sendCompositeLog_legacy_resume(void)
   constexpr uint16_t WRITE_PREFIX_SIZE = 0;
   constexpr uint16_t ONE_ITEM_SIZE = WRITE_PREFIX_SIZE + sizeof(toothHistory[0]) + sizeof(compositeLogHistory[0]);
   {
-    LegacyTestStream<ONE_ITEM_SIZE> serial;
+    StreamFake<ONE_ITEM_SIZE> serial;
     sendCompositeLog_legacy(serial, 0U);
 
     TEST_ASSERT_EQUAL_UINT16(serial.writeBuffer.size(), serial.writeIndex);
@@ -1111,7 +1111,7 @@ static void test_sendCompositeLog_legacy_resume(void)
   constexpr uint16_t WRITE_POSTFIX_SIZE = 0;
   constexpr uint16_t ALL_ITEM_SIZE = WRITE_PREFIX_SIZE + sizeof(toothHistory) + sizeof(compositeLogHistory) + WRITE_POSTFIX_SIZE;
   {
-    LegacyTestStream<ALL_ITEM_SIZE-ONE_ITEM_SIZE> serial;
+    StreamFake<ALL_ITEM_SIZE-ONE_ITEM_SIZE> serial;
     sendCompositeLog_legacy(serial, logItemsTransmitted);
 
     TEST_ASSERT_EQUAL_UINT16(serial.writeBuffer.size(), serial.writeIndex);
@@ -1128,7 +1128,7 @@ static void test_sendCompositeLog_legacy_resume(void)
 
 static void test_sendCompositeLog_legacy_empty(void)
 {
-  LegacyTestStream<5U * TOOTH_LOG_SIZE> serial;
+  StreamFake<5U * TOOTH_LOG_SIZE> serial;
   currentStatus.isToothLog1Full = false;
 
   sendCompositeLog_legacy(serial, 0U);
