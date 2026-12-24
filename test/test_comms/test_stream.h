@@ -11,15 +11,21 @@ public:
   std::array<uint8_t, ReadBufferSize> readBuffer{};
   uint16_t writeIndex=0;
   uint16_t readIndex=0;
+  uint8_t rejectedWrites = 0;
   
   size_t write(uint8_t value) override
   {
+    if (rejectedWrites != 0U)
+    {
+        --rejectedWrites;
+        return 0;
+    }
     if (writeIndex<writeBuffer.size())
     {
-      writeBuffer[writeIndex] = value;
+      writeBuffer[writeIndex++] = value;
+      return 1;
     }
-    ++writeIndex;
-    return 1;
+    return 0;
   }
 
   size_t write(const uint8_t *buffer, size_t size) override
