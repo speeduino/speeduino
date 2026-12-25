@@ -5,45 +5,57 @@
 // Code is not performance critical, so minimize flash usage
 #pragma GCC optimize ("Os") 
 
-static void clearToothLog(statuses &current, uint8_t &startIndex)
+using namespace decoders::tooth_logger;
+
+static void clearToothLog(tooth_log_t &toothLog, uint8_t &startIndex)
 {
   startIndex = 0;
-  current.toothLog.clear();
+  toothLog.clear();
 }
 
-SerialStatus writeCompositeLog(Stream &serial, statuses &current, uint8_t &startIndex)
+static bool writeToothLogEntry(Stream &serial, const log_entry_t &entry)
 {
-  for (; startIndex < decoders::tooth_logger::tooth_log_t::TOOTH_LOG_SIZE; startIndex++)
-  {
-    //Check whether the tx buffer still has space
-    if((uint16_t)serial.availableForWrite() < decoders::tooth_logger::tooth_log_t::COMPOSITE_LOG_ITEM_BYTES) 
-    { 
-      //tx buffer is full. Store the current state so it can be resumed later
-      return SERIAL_TRANSMIT_TOOTH_INPROGRESS;
-    }
+  //Check whether the tx buffer still has space
+  bool canWrite = (uint16_t)serial.availableForWrite() >= tooth_log_t::TOOTH_LOG_ITEM_BYTES;
 
-    (void)writeBigEndian(serial, current.toothLog.log[startIndex].toothTime); //This combined runtime (in us) that the log was going for by this record
-    //The status byte (Indicates the trigger edge, whether it was a pri/sec pulse, the sync status)
-    writeByteReliableBlocking(serial, current.toothLog.log[startIndex].flags);
+  if (canWrite)
+  {
+    (void)writeBigEndian(serial, entry.toothTime);
   }
-  clearToothLog(current, startIndex);
-  return SERIAL_INACTIVE;
+
+  return canWrite;
 }
 
-SerialStatus writeToothLog(Stream &serial, statuses &current, uint8_t &startIndex)
-{  
-  for (; startIndex < decoders::tooth_logger::tooth_log_t::TOOTH_LOG_SIZE; ++startIndex)
-  {
-    //Check whether the tx buffer still has space
-    if((uint16_t)serial.availableForWrite() < decoders::tooth_logger::tooth_log_t::TOOTH_LOG_ITEM_BYTES) 
-    { 
-      //tx buffer is full. Store the current state so it can be resumed later
-      return SERIAL_TRANSMIT_TOOTH_INPROGRESS;
-    }
+static bool writeCompositeLogEntry(Stream &serial, const log_entry_t &entry)
+{
+  //Check whether the tx buffer still has space
+  bool canWrite = (uint16_t)serial.availableForWrite() >= tooth_log_t::COMPOSITE_LOG_ITEM_BYTES;
 
-    //Transmit the tooth time
-    (void)writeBigEndian(serial, current.toothLog.log[startIndex].toothTime);
+  if (canWrite)
+  {
+    (void)writeBigEndian(serial, entry.toothTime);
+    writeByteReliableBlocking(serial, entry.flags);
   }
-  clearToothLog(current, startIndex);
+
+  return canWrite;
+}
+
+static bool writeLogEntry(Stream &serial, const log_entry_t &entry, LogType type)
+{
+  return isComposite(type) ? writeCompositeLogEntry(serial, entry) : writeToothLogEntry(serial, entry);
+}
+
+SerialStatus writeToothLog(Stream &serial, tooth_log_t &toothLog, uint8_t &startIndex)
+{
+  while ((startIndex < toothLog.log.size()) && writeLogEntry(serial, toothLog.log[startIndex], toothLog.logType))
+  {
+    ++startIndex;
+  }
+
+  if (startIndex < toothLog.log.size())
+  {
+    return SERIAL_TRANSMIT_TOOTH_INPROGRESS;
+  }
+  clearToothLog(toothLog, startIndex);
   return SERIAL_INACTIVE;
 }

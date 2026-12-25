@@ -215,7 +215,7 @@ TESTABLE_STATIC SerialStatus sendCompositeLog_legacy(Stream &serial, uint8_t &st
 {
   if (currentStatus.toothLog.isFull()) //Sanity check. Flagging system means this should always be true
   {
-    auto status = writeCompositeLog(serial, currentStatus, startIndex);
+    auto status = writeToothLog(serial, currentStatus.toothLog, startIndex);
     return status==SERIAL_TRANSMIT_TOOTH_INPROGRESS ? SERIAL_TRANSMIT_TOOTH_INPROGRESS_LEGACY : status;
   }
 
@@ -1087,10 +1087,10 @@ SerialStatus sendToothLog_legacy(Stream &serial, uint8_t startIndex) /* Blocking
   //We need TOOTH_LOG_SIZE number of records to send to TunerStudio. If there aren't that many in the buffer then we just return and wait for the next call
   if (currentStatus.toothLog.isFull()) //Sanity check. Flagging system means this should always be true
   {
-    auto status = writeToothLog(serial, currentStatus, startIndex);
+    auto status = writeToothLog(serial, currentStatus.toothLog, startIndex);
     while (status!=SERIAL_INACTIVE)
     {
-      status = writeToothLog(serial, currentStatus, startIndex);
+      status = writeToothLog(serial, currentStatus.toothLog, startIndex);
     }
   }
   else

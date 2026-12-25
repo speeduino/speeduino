@@ -1095,7 +1095,7 @@ TESTABLE_STATIC void sendToothLog(Stream &serial)
     writeByteReliableBlocking(serial, SERIAL_RC_OK);
   }
   
-  serialStatusFlag = writeToothLog(serial, currentStatus, logItemsTransmitted);
+  serialStatusFlag = writeToothLog(serial, currentStatus.toothLog, logItemsTransmitted);
   if (serialStatusFlag==SERIAL_INACTIVE)
   {
     // Send completed: transmit the CRC
@@ -1135,7 +1135,7 @@ TESTABLE_STATIC void sendCompositeLog(Stream &serial)
     writeByteReliableBlocking(serial, SERIAL_RC_OK);
   }
 
-  serialStatusFlag = writeCompositeLog(serial, currentStatus, logItemsTransmitted);
+  serialStatusFlag = writeToothLog(serial, currentStatus.toothLog, logItemsTransmitted);
   if (serialStatusFlag==SERIAL_INACTIVE)
   {
     // Send completed: transmit the CRC

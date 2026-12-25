@@ -1,6 +1,6 @@
 /**
  * @file 
- * @brief Shared tooth log write functions 
+ * @brief Shared tooth log write function
  */
 #pragma once
 
@@ -8,5 +8,4 @@
 #include "shared.h"
 #include "statuses.h"
 
-SerialStatus writeToothLog(Stream &serial, statuses &current, uint8_t &startIndex);
-SerialStatus writeCompositeLog(Stream &serial, statuses &current, uint8_t &startIndex);
+SerialStatus writeToothLog(Stream &serial, decoders::tooth_logger::tooth_log_t &toothLog, uint8_t &startIndex);
