@@ -455,8 +455,8 @@ static void prepareToothLoggerCommandTest(void)
 static void test_legacySerialCommand_H(void)
 {
   prepareToothLoggerCommandTest();
+  currentStatus.toothLog.startLogging(decoders::tooth_logger::LogType::Composite2ndCam);
   currentStatus.toothLog.pad(0U, 0U);
-  currentStatus.toothLog.logType = decoders::tooth_logger::LogType::Composite2ndCam;
   StreamFake<1> serial;
 
   legacySerialCommand('H', serial);
@@ -483,8 +483,8 @@ static void test_legacySerialCommand_h(void)
 static void test_legacySerialCommand_J(void)
 {
   prepareToothLoggerCommandTest();
+  currentStatus.toothLog.startLogging(decoders::tooth_logger::LogType::Tooth);
   currentStatus.toothLog.pad(0U, 0U);
-  currentStatus.toothLog.logType = decoders::tooth_logger::LogType::Tooth;
   StreamFake<1> serial;
 
   legacySerialCommand('J', serial);
@@ -511,8 +511,8 @@ static void test_legacySerialCommand_j(void)
 static void test_legacySerialCommand_O(void)
 {
   prepareToothLoggerCommandTest();
+  currentStatus.toothLog.startLogging(decoders::tooth_logger::LogType::Tooth);
   currentStatus.toothLog.pad(0U, 0U);
-  currentStatus.toothLog.logType = decoders::tooth_logger::LogType::Tooth;
   StreamFake<1> serial;
 
   legacySerialCommand('O', serial);
@@ -537,8 +537,8 @@ static void test_legacySerialCommand_o(void)
 static void test_legacySerialCommand_X(void)
 {
   prepareToothLoggerCommandTest();
+  currentStatus.toothLog.startLogging(decoders::tooth_logger::LogType::Tooth);
   currentStatus.toothLog.pad(0U, 0U);
-  currentStatus.toothLog.logType = decoders::tooth_logger::LogType::Tooth;
   StreamFake<1> serial;
 
   legacySerialCommand('X', serial);
@@ -865,6 +865,7 @@ static void test_legacySerialCommand_g_misnatch(void)
 
 static void test_sendToothLog_legacy_full(void)
 {
+  currentStatus.toothLog.startLogging(decoders::tooth_logger::LogType::Tooth);
   StreamFake<decoders::tooth_logger::tooth_log_t::TOOTH_HISTORY_BYTES> serial;
   currentStatus.toothLog.log.push_back({ 0xAABBCCDDUL, 0 });
   currentStatus.toothLog.log.push_back({ 0x12345678UL, 0 });
@@ -885,6 +886,7 @@ static void test_sendToothLog_legacy_full(void)
 static void test_sendToothLog_legacy_empty(void)
 {
   StreamFake<decoders::tooth_logger::tooth_log_t::TOOTH_HISTORY_BYTES> serial;
+  currentStatus.toothLog.startLogging(decoders::tooth_logger::LogType::Tooth);
 
   auto status = sendToothLog_legacy(serial, 0U);
 
@@ -899,7 +901,7 @@ static void test_sendToothLog_legacy_empty(void)
 static void test_legacySerialCommand_z_full(void)
 {
   StreamFake<decoders::tooth_logger::tooth_log_t::TOOTH_HISTORY_BYTES> serial;
-  currentStatus.toothLog.clear();
+  currentStatus.toothLog.startLogging(decoders::tooth_logger::LogType::Tooth);
   currentStatus.toothLog.log.push_back({ 0xAABBCCDDUL, 0 });
   currentStatus.toothLog.pad(0U, 0U);
   serialStatusFlag = SERIAL_INACTIVE;
@@ -919,7 +921,7 @@ static void test_legacySerialCommand_z_full(void)
 static void test_legacySerialCommand_z_empty(void)
 {
   StreamFake<decoders::tooth_logger::tooth_log_t::TOOTH_HISTORY_BYTES> serial;
-  currentStatus.toothLog.clear();
+  currentStatus.toothLog.startLogging(decoders::tooth_logger::LogType::Tooth);
   serialStatusFlag = SERIAL_INACTIVE;
 
   legacySerialCommand('z', serial);
@@ -989,10 +991,9 @@ static void test_legacySerialCommand_T_tooth_log(void)
 {
   StreamFake<decoders::tooth_logger::tooth_log_t::TOOTH_HISTORY_BYTES> serial;
   serial.readBuffer = {0U, 0U, 0U, 0U, 1U, 0U};
-  currentStatus.toothLog.clear();
+  currentStatus.toothLog.startLogging(decoders::tooth_logger::LogType::Tooth);
   currentStatus.toothLog.log.push_back({ 0xAABBCCDDUL, 0 });
   currentStatus.toothLog.pad(0U, 0U);
-  currentStatus.toothLog.logType = decoders::tooth_logger::LogType::Tooth;
   serialStatusFlag = SERIAL_INACTIVE;
 
   legacySerialCommand('T', serial);
@@ -1010,18 +1011,17 @@ static void test_legacySerialCommand_T_tooth_log(void)
 
 static void test_legacySerialCommand_T_composite_log(void)
 {
-  StreamFake<6, 5U * TOOTH_LOG_SIZE> serial;
+  StreamFake<decoders::tooth_logger::tooth_log_t::COMPOSITE_HISTORY_BYTES> serial;
   serial.readBuffer = {0U, 0U, 0U, 0U, 1U, 0U};
-  currentStatus.toothLog.clear();
+  currentStatus.toothLog.startLogging(decoders::tooth_logger::LogType::Composite2ndCam);
   currentStatus.toothLog.log.push_back({ 0x01020304UL, 0xA5U });
   currentStatus.toothLog.pad(0U, 0U);
-  currentStatus.toothLog.logType = decoders::tooth_logger::LogType::Composite2ndCam;
   serialStatusFlag = SERIAL_INACTIVE;
 
   legacySerialCommand('T', serial);
 
   TEST_ASSERT_EQUAL_UINT16(6U, serial.readIndex);
-  TEST_ASSERT_EQUAL_UINT16(5U * TOOTH_LOG_SIZE, serial.writeIndex);
+  TEST_ASSERT_EQUAL_UINT16(decoders::tooth_logger::tooth_log_t::COMPOSITE_HISTORY_BYTES, serial.writeIndex);
   TEST_ASSERT_EQUAL_UINT8(0x01U, serial.writeBuffer[0]);
   TEST_ASSERT_EQUAL_UINT8(0x02U, serial.writeBuffer[1]);
   TEST_ASSERT_EQUAL_UINT8(0x03U, serial.writeBuffer[2]);
@@ -1036,7 +1036,7 @@ static void test_legacySerialCommand_T_no_logger(void)
 {
   StreamFake<6> serial;
   serial.readBuffer = {0U, 0U, 0U, 0U, 1U, 0U};
-  currentStatus.toothLog.logType = decoders::tooth_logger::LogType::None;
+  currentStatus.toothLog.startLogging(decoders::tooth_logger::LogType::None);
 
   legacySerialCommand('T', serial);
 
@@ -1047,7 +1047,8 @@ static void test_legacySerialCommand_T_no_logger(void)
 
 static void test_sendCompositeLog_legacy_resume(void)
 {
-  currentStatus.toothLog.clear();
+  StreamFake<decoders::tooth_logger::tooth_log_t::COMPOSITE_HISTORY_BYTES> serial;
+  currentStatus.toothLog.startLogging(decoders::tooth_logger::LogType::Composite);
   currentStatus.toothLog.log.push_back({ 0x01020304UL, 0xA5U });
   currentStatus.toothLog.log.push_back({ 0x11223344UL, 0x5AU });
   currentStatus.toothLog.pad(0U, 0U);
@@ -1091,8 +1092,8 @@ static void test_sendCompositeLog_legacy_resume(void)
 
 static void test_sendCompositeLog_legacy_empty(void)
 {
-  StreamFake<5U * TOOTH_LOG_SIZE> serial;
-  currentStatus.toothLog.clear();
+  StreamFake<decoders::tooth_logger::tooth_log_t::COMPOSITE_HISTORY_BYTES> serial;
+  currentStatus.toothLog.startLogging(decoders::tooth_logger::LogType::Composite);
   logItemsTransmitted = 0;
 
   auto status = sendCompositeLog_legacy(serial, logItemsTransmitted);

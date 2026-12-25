@@ -10,9 +10,10 @@ extern void sendCompositeLog(Stream &serial);
 static void test_sendToothLog_full(void)
 {
   StreamFake<decoders::tooth_logger::tooth_log_t::TOOTH_HISTORY_BYTES + 7U> serial;
-  currentStatus.toothLog.clear();
+  currentStatus.toothLog.startLogging(decoders::tooth_logger::LogType::Tooth);
   currentStatus.toothLog.log.push_back({ 0x12345678UL, 0 });
   currentStatus.toothLog.log.push_back({ 0x9ABCDEF0UL, 0 });
+  currentStatus.toothLog.pad(0, 0);
   logItemsTransmitted = 0U;
 
   sendToothLog(serial);
@@ -43,7 +44,7 @@ static void test_sendToothLog_full(void)
 static void test_sendToothLog_pads_incomplete_log(void)
 {
   StreamFake<decoders::tooth_logger::tooth_log_t::TOOTH_HISTORY_BYTES + 7U> serial;
-  currentStatus.toothLog.clear();
+  currentStatus.toothLog.startLogging(decoders::tooth_logger::LogType::Tooth);
   currentStatus.toothLog.log.push_back({ 0xA1B2C3D4UL, 0 });
   logItemsTransmitted = 0U;
 
@@ -74,7 +75,7 @@ static void test_sendToothLog_pads_incomplete_log(void)
 static void test_sendToothLog_resumes_after_partial_write(void)
 {
   StreamFake<decoders::tooth_logger::tooth_log_t::TOOTH_HISTORY_BYTES + 7U> serial;
-  currentStatus.toothLog.clear();
+  currentStatus.toothLog.startLogging(decoders::tooth_logger::LogType::Tooth);
   currentStatus.toothLog.log.push_back({ 0x12345678UL, 0 });
   currentStatus.toothLog.log.push_back({ 0x9ABCDEF0UL, 0 });
   currentStatus.toothLog.pad(0U, 0U);
@@ -109,7 +110,7 @@ static void test_sendToothLog_resumes_after_partial_write(void)
 static void test_sendCompositeLog_full(void)
 {
   StreamFake<decoders::tooth_logger::tooth_log_t::COMPOSITE_HISTORY_BYTES + 7U> serial;
-  currentStatus.toothLog.clear();
+  currentStatus.toothLog.startLogging(decoders::tooth_logger::LogType::Composite);
   currentStatus.toothLog.log.push_back({ 0x01020304UL, 0xA5U });
   currentStatus.toothLog.log.push_back({ 0x11223344UL, 0x5AU });
   currentStatus.toothLog.pad(0, 0);
@@ -145,7 +146,7 @@ static void test_sendCompositeLog_full(void)
 static void test_sendCompositeLog_pads_incomplete_log(void)
 {
   StreamFake<decoders::tooth_logger::tooth_log_t::COMPOSITE_HISTORY_BYTES + 7U> serial;
-  currentStatus.toothLog.clear();
+  currentStatus.toothLog.startLogging(decoders::tooth_logger::LogType::Composite);
   currentStatus.toothLog.log.push_back({ 0xA1B2C3D4UL, 0x7EU });
   logItemsTransmitted = 0U;
 
@@ -179,7 +180,7 @@ static void test_sendCompositeLog_pads_incomplete_log(void)
 static void test_sendCompositeLog_resumes_after_partial_write(void)
 {
   StreamFake<decoders::tooth_logger::tooth_log_t::COMPOSITE_HISTORY_BYTES + 7U> serial;
-  currentStatus.toothLog.clear();
+  currentStatus.toothLog.startLogging(decoders::tooth_logger::LogType::CompositeBothCams);
   currentStatus.toothLog.log.push_back({ 0x01020304UL, 0xA5U });
   currentStatus.toothLog.log.push_back({ 0x11223344UL, 0x5AU });
   currentStatus.toothLog.pad(0, 0);
