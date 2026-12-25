@@ -8,7 +8,7 @@
 static void clearToothLog(statuses &current, uint8_t &startIndex)
 {
   startIndex = 0;
-  current.toothLog.toothHistoryIndex = 0;
+  current.toothLog.clear();
 }
 
 SerialStatus writeCompositeLog(Stream &serial, statuses &current, uint8_t &startIndex)

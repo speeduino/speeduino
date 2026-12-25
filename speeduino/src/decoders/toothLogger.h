@@ -27,11 +27,22 @@ namespace tooth_logger {
     bool toothLogEnabled;
     uint8_t compositeTriggerUsed; // 0 means composite logger disabled, 2 means use secondary input (1st cam), 3 means use tertiary input (2nd cam), 4 means log both cams together
 
+    // For use with comms
+    static constexpr uint16_t TOOTH_HISTORY_BYTES = TOOTH_LOG_SIZE * sizeof(toothHistory[0]);
+    static constexpr uint16_t COMPOSITE_HISTORY_BYTES = TOOTH_HISTORY_BYTES + (TOOTH_LOG_SIZE * sizeof(compositeLogHistory[0]));
+
     inline bool isFull(void) const
     {
       return toothHistoryIndex >= _countof(toothHistory);
     }
 
+    inline void clear(void)
+    {
+      toothHistoryIndex = 0;
+    }
+
+    void pad(uint32_t tooth, uint8_t composite);
+    
     // Some code relies on tooth log containing less than UINT8_MAX items.
     static_assert(_countof(toothHistory)<UINT8_MAX, "Check all uses of toothHistory/toothHistoryIndex etc.");
   };
