@@ -1054,9 +1054,22 @@ static void processSerialCommand(Stream &serial)
   }
 }
 
-/** 
- * 
-*/
+static uint32_t calcToothLogCrc(void)
+{
+  const uint8_t returnCode = SERIAL_RC_OK;
+  FastCRC32 crcCalculator;
+  
+  uint32_t crc = crcCalculator.crc32(&returnCode, 1);
+
+  for (uint8_t i = 0; i < _countof(toothHistory); ++i)
+  {
+    uint32_t transmitted = reverse_bytes(toothHistory[i]);
+    crc = crcCalculator.crc32_upd((const byte*)&transmitted, sizeof(transmitted));
+  }
+
+  return crc;
+}
+
 TESTABLE_STATIC void sendToothLog(Stream &serial)
 {
   //We need TOOTH_LOG_SIZE number of records to send to TunerStudio. If there aren't that many in the buffer then we just return and wait for the next call
@@ -1070,17 +1083,12 @@ TESTABLE_STATIC void sendToothLog(Stream &serial)
     }
   }
 
-  uint32_t CRC32_val = 0U;
   if(logItemsTransmitted == 0U)
   {
     //Transmit the size of the packet
     (void)writeBigEndian(serial, (uint16_t)(sizeof(toothHistory) + 1U)); //Size of the tooth log (uint32_t values) plus the return code
-    //Begin new CRC hash
-    const uint8_t returnCode = SERIAL_RC_OK;
-    CRC32_val = CRC32_serial.crc32(&returnCode, 1);
-
     //Send the return code
-    writeByteReliableBlocking(serial, returnCode);
+    writeByteReliableBlocking(serial, SERIAL_RC_OK);
   }
   
   for (; logItemsTransmitted < _countof(toothHistory); logItemsTransmitted++)
@@ -1094,8 +1102,7 @@ TESTABLE_STATIC void sendToothLog(Stream &serial)
     }
 
     //Transmit the tooth time
-    uint32_t transmitted = writeBigEndian(serial, toothHistory[logItemsTransmitted]);
-    CRC32_val = CRC32_serial.crc32_upd((const byte*)&transmitted, sizeof(transmitted));
+    (void)writeBigEndian(serial, toothHistory[logItemsTransmitted]);
   }
   currentStatus.isToothLog1Full = false;
   serialStatusFlag = SERIAL_INACTIVE;
@@ -1103,7 +1110,7 @@ TESTABLE_STATIC void sendToothLog(Stream &serial)
   logItemsTransmitted = 0;
 
   //Send the CRC
-  (void)writeBigEndian(serial, CRC32_val);
+  (void)writeBigEndian(serial, calcToothLogCrc());
 }
 
 
