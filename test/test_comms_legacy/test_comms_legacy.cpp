@@ -886,7 +886,7 @@ static void test_sendToothLog_legacy_full(void)
   toothHistoryIndex = 2U;
   currentStatus.isToothLog1Full = true;
 
-  sendToothLog_legacy(serial, 1U);
+  auto status = sendToothLog_legacy(serial, 1U);
 
   TEST_ASSERT_EQUAL_UINT16(4U, serial.writeIndex);
   TEST_ASSERT_EQUAL_UINT8(0x12U, serial.writeBuffer[0]);
@@ -895,7 +895,7 @@ static void test_sendToothLog_legacy_full(void)
   TEST_ASSERT_EQUAL_UINT8(0x78U, serial.writeBuffer[3]);
   TEST_ASSERT_FALSE(currentStatus.isToothLog1Full);
   TEST_ASSERT_EQUAL_UINT16(0U, toothHistoryIndex);
-  TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
+  TEST_ASSERT_EQUAL(SERIAL_INACTIVE, status);
 }
 
 static void test_sendToothLog_legacy_empty(void)
@@ -903,14 +903,14 @@ static void test_sendToothLog_legacy_empty(void)
   StreamFake<sizeof(toothHistory)> serial;
   currentStatus.isToothLog1Full = false;
 
-  sendToothLog_legacy(serial, 0U);
+  auto status = sendToothLog_legacy(serial, 0U);
 
   TEST_ASSERT_EQUAL_UINT16(sizeof(toothHistory), serial.writeIndex);
   for (uint16_t i = 0U; i < serial.writeIndex; ++i)
   {
     TEST_ASSERT_EQUAL_UINT8(0U, serial.writeBuffer[i]);
   }
-  TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
+  TEST_ASSERT_EQUAL(SERIAL_INACTIVE, status);
 }
 
 static void test_legacySerialCommand_z_full(void)
@@ -1070,7 +1070,7 @@ static void test_legacySerialCommand_T_no_logger(void)
   serial.readBuffer = {0U, 0U, 0U, 0U, 1U, 0U};
   currentStatus.toothLogEnabled = false;
   currentStatus.compositeTriggerUsed = 0U;
-  serialStatusFlag = SERIAL_INACTIVE;
+  // serialStatusFlag = SERIAL_INACTIVE;
 
   legacySerialCommand('T', serial);
 
@@ -1092,7 +1092,7 @@ static void test_sendCompositeLog_legacy_resume(void)
   constexpr uint16_t ONE_ITEM_SIZE = WRITE_PREFIX_SIZE + sizeof(toothHistory[0]) + sizeof(compositeLogHistory[0]);
   {
     StreamFake<ONE_ITEM_SIZE> serial;
-    sendCompositeLog_legacy(serial, 0U);
+    auto status = sendCompositeLog_legacy(serial, 0U);
 
     TEST_ASSERT_EQUAL_UINT16(serial.writeBuffer.size(), serial.writeIndex);
     TEST_ASSERT_EQUAL_UINT8(0x01U, serial.writeBuffer[0]);
@@ -1101,7 +1101,7 @@ static void test_sendCompositeLog_legacy_resume(void)
     TEST_ASSERT_EQUAL_UINT8(0x04U, serial.writeBuffer[3]);
     TEST_ASSERT_EQUAL_UINT8(0xA5U, serial.writeBuffer[4]);
     TEST_ASSERT_EQUAL(1U, logItemsTransmitted);
-    TEST_ASSERT_EQUAL(SERIAL_TRANSMIT_COMPOSITE_INPROGRESS_LEGACY, serialStatusFlag);
+    TEST_ASSERT_EQUAL(SERIAL_TRANSMIT_COMPOSITE_INPROGRESS_LEGACY, status);
     TEST_ASSERT_TRUE(currentStatus.isToothLog1Full);
     TEST_ASSERT_EQUAL_UINT16(2U, toothHistoryIndex);
   }
@@ -1110,7 +1110,7 @@ static void test_sendCompositeLog_legacy_resume(void)
   constexpr uint16_t ALL_ITEM_SIZE = WRITE_PREFIX_SIZE + sizeof(toothHistory) + sizeof(compositeLogHistory) + WRITE_POSTFIX_SIZE;
   {
     StreamFake<ALL_ITEM_SIZE-ONE_ITEM_SIZE> serial;
-    sendCompositeLog_legacy(serial, logItemsTransmitted);
+    auto status = sendCompositeLog_legacy(serial, logItemsTransmitted);
 
     TEST_ASSERT_EQUAL_UINT16(serial.writeBuffer.size(), serial.writeIndex);
     TEST_ASSERT_EQUAL_UINT8(0x11U, serial.writeBuffer[0]);
@@ -1120,7 +1120,7 @@ static void test_sendCompositeLog_legacy_resume(void)
     TEST_ASSERT_EQUAL_UINT8(0x5AU, serial.writeBuffer[4]);
     TEST_ASSERT_FALSE(currentStatus.isToothLog1Full);
     TEST_ASSERT_EQUAL_UINT16(0U, toothHistoryIndex);
-    TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
+    TEST_ASSERT_EQUAL(SERIAL_INACTIVE, status);
   }
 }
 
@@ -1129,14 +1129,14 @@ static void test_sendCompositeLog_legacy_empty(void)
   StreamFake<5U * TOOTH_LOG_SIZE> serial;
   currentStatus.isToothLog1Full = false;
 
-  sendCompositeLog_legacy(serial, 0U);
+  auto status = sendCompositeLog_legacy(serial, 0U);
 
   TEST_ASSERT_EQUAL_UINT16(5U * TOOTH_LOG_SIZE, serial.writeIndex);
   for (uint16_t i = 0U; i < serial.writeIndex; ++i)
   {
     TEST_ASSERT_EQUAL_UINT8(0U, serial.writeBuffer[i]);
   }
-  TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
+  TEST_ASSERT_EQUAL(SERIAL_INACTIVE, status);
 }
 
 void testLegacyComms(void)

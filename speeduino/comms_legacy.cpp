@@ -210,6 +210,34 @@ TESTABLE_STATIC void sendPage(Stream &serial, uint8_t pageNum)
   }
 }
 
+TESTABLE_STATIC SerialStatus sendCompositeLog_legacy(Stream &serial, byte startOffset) /* Non-blocking */
+{
+  if (currentStatus.isToothLog1Full) //Sanity check. Flagging system means this should always be true
+  {
+      for (uint8_t x = startOffset; x < _countof(toothHistory); ++x)
+      {
+        //Check whether the tx buffer still has space
+        if(serial.availableForWrite() < 4) 
+        { 
+          //tx buffer is full. Store the current state so it can be resumed later
+          logItemsTransmitted = x;
+          return SERIAL_TRANSMIT_COMPOSITE_INPROGRESS_LEGACY;
+        }
+
+        (void)writeBigEndian(serial, toothHistory[x]); //This combined runtime (in us) that the log was going for by this record)
+        (void)serial.write(compositeLogHistory[x]); //The status byte (Indicates the trigger edge, whether it was a pri/sec pulse, the sync status)
+      }
+      currentStatus.isToothLog1Full = false;
+      toothHistoryIndex = 0;
+  }
+  else 
+  { 
+    //TunerStudio has timed out, send a LOG of all 0s
+    fill(serial, (5U*_countof(toothHistory)), 0);
+  } 
+  return SERIAL_INACTIVE; 
+}
+
 TESTABLE_STATIC void legacySerialCommand(char cmd, Stream &serial)
 {
   startReceiveOperation();
@@ -473,9 +501,12 @@ TESTABLE_STATIC void legacySerialCommand(char cmd, Stream &serial)
       if(serial.available() >= 6)
       {
         drain(serial, 6); // Ignore first 6 bytes
-        if(currentStatus.toothLogEnabled == true) { sendToothLog_legacy(serial, 0); } //Sends tooth log values as ints
-        else if (currentStatus.compositeTriggerUsed > 0) { sendCompositeLog_legacy(serial, 0); }
-        serialStatusFlag = SERIAL_INACTIVE;
+        if(currentStatus.toothLogEnabled == true) { serialStatusFlag = sendToothLog_legacy(serial, 0); } //Sends tooth log values as ints
+        else if (currentStatus.compositeTriggerUsed > 0) { serialStatusFlag = sendCompositeLog_legacy(serial, 0); }
+        else
+        {
+          serialStatusFlag = SERIAL_INACTIVE;
+        }
       }
       break;
 
@@ -575,7 +606,7 @@ TESTABLE_STATIC void legacySerialCommand(char cmd, Stream &serial)
 // LCOV_EXCL_STOP
 
     case 'z': //Send 256 tooth log entries to a terminal emulator
-      sendToothLog_legacy(serial, 0); //Sends tooth log values as chars
+      serialStatusFlag = sendToothLog_legacy(serial, 0); //Sends tooth log values as chars
       break;
 
     case '`': //Custom 16u2 firmware is making its presence known
@@ -1055,55 +1086,22 @@ void sendPageASCII(void)
 }
 // LCOV_EXCL_STOP
 
-void sendToothLog_legacy(Stream &serial, byte startOffset) /* Blocking */
+SerialStatus sendToothLog_legacy(Stream &serial, byte startOffset) /* Blocking */
 {
   //We need TOOTH_LOG_SIZE number of records to send to TunerStudio. If there aren't that many in the buffer then we just return and wait for the next call
   if (currentStatus.isToothLog1Full) //Sanity check. Flagging system means this should always be true
   {
-      serialStatusFlag = SERIAL_TRANSMIT_TOOTH_INPROGRESS_LEGACY; 
       for (uint8_t x = startOffset; x < _countof(toothHistory); ++x)
       {
         (void)writeBigEndian(serial, toothHistory[x]);
       }
       currentStatus.isToothLog1Full = false;
-      serialStatusFlag = SERIAL_INACTIVE; 
       toothHistoryIndex = 0;
   }
   else 
   {
     //TunerStudio has timed out, send a LOG of all 0s
     fill(serial, sizeof(toothHistory), 0);
-    serialStatusFlag = SERIAL_INACTIVE; 
   } 
-}
-
-void sendCompositeLog_legacy(Stream &serial, byte startOffset) /* Non-blocking */
-{
-  if (currentStatus.isToothLog1Full) //Sanity check. Flagging system means this should always be true
-  {
-      serialStatusFlag = SERIAL_TRANSMIT_COMPOSITE_INPROGRESS_LEGACY;
-
-      for (uint8_t x = startOffset; x < _countof(toothHistory); ++x)
-      {
-        //Check whether the tx buffer still has space
-        if(serial.availableForWrite() < 4) 
-        { 
-          //tx buffer is full. Store the current state so it can be resumed later
-          logItemsTransmitted = x;
-          return;
-        }
-
-        (void)writeBigEndian(serial, toothHistory[x]); //This combined runtime (in us) that the log was going for by this record)
-        (void)serial.write(compositeLogHistory[x]); //The status byte (Indicates the trigger edge, whether it was a pri/sec pulse, the sync status)
-      }
-      currentStatus.isToothLog1Full = false;
-      toothHistoryIndex = 0;
-      serialStatusFlag = SERIAL_INACTIVE; 
-  }
-  else 
-  { 
-    //TunerStudio has timed out, send a LOG of all 0s
-    fill(serial, (5U*_countof(toothHistory)), 0);
-    serialStatusFlag = SERIAL_INACTIVE; 
-  } 
+  return SERIAL_INACTIVE;
 }

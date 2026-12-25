@@ -474,7 +474,7 @@ void serialTransmit(Stream &serial)
       break;
 
     case SERIAL_TRANSMIT_TOOTH_INPROGRESS_LEGACY:
-      sendToothLog_legacy(serial, logItemsTransmitted);
+      serialStatusFlag = sendToothLog_legacy(serial, logItemsTransmitted);
       break;
 
     case SERIAL_TRANSMIT_COMPOSITE_INPROGRESS:
