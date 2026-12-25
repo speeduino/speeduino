@@ -162,6 +162,14 @@ static inline void addToothLogEntry(unsigned long toothTime, byte whichTooth)
   }
 }
 
+static inline bool isPrimaryLogActive(const decoders::tooth_logger::tooth_log_t &toothLog, const decoders::shared::state_t &decoder)
+{
+          // Toothlog requires a valid pulse
+  return (toothLog.logType==decoders::tooth_logger::LogType::Tooth && decoder.validTrigger)
+          // Other log types
+      || (toothLog.logType!=decoders::tooth_logger::LogType::None);
+}
+
 /** Interrupt handler for primary trigger.
 * This function is called on both the rising and falling edges of the primary trigger, when either the 
 * composite or tooth loggers are turned on. 
@@ -170,25 +178,14 @@ void loggerPrimaryISR(void)
 {
   _decoderState.validTrigger = false; //This value will be set to the return value of the decoder function, indicating whether or not this pulse passed the filters
 
-  bool validEdge = false; //This is set true below if the edge 
-  
-  // **Must** call the standard decoder trigger if condtions match
+  // **Must** call the standard decoder trigger if conditions match
   if(currentStatus.decoder.primary.isTriggered())
   {
     currentStatus.decoder.primary.callback();
-    validEdge = true;
   }
-  if( (currentStatus.toothLog.logType==decoders::tooth_logger::LogType::Tooth) && (_decoderState.validTrigger) )
+
+  if (isPrimaryLogActive(currentStatus.toothLog, _decoderState))
   {
-    //Tooth logger only logs when the edge was correct
-    if(validEdge == true) 
-    { 
-      addToothLogEntry(_decoderState.curGap, TOOTH_CRANK);
-    }
-  }
-  else if( currentStatus.toothLog.logType!=decoders::tooth_logger::LogType::None )
-  {
-    //Composite logger adds an entry regardless of which edge it was
     addToothLogEntry(_decoderState.curGap, TOOTH_CRANK);
   }
 }
