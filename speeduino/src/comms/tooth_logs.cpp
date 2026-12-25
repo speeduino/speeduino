@@ -16,7 +16,7 @@ SerialStatus writeCompositeLog(Stream &serial, statuses &current, uint8_t &start
   for (; startIndex < _countof(current.toothLog.toothHistory); startIndex++)
   {
     //Check whether the tx buffer still has space
-    if((uint16_t)serial.availableForWrite() < sizeof(current.toothLog.toothHistory[startIndex])+sizeof(current.toothLog.compositeLogHistory[startIndex])) 
+    if((uint16_t)serial.availableForWrite() < decoders::tooth_logger::tooth_log_t::COMPOSITE_LOG_ITEM_BYTES) 
     { 
       //tx buffer is full. Store the current state so it can be resumed later
       return SERIAL_TRANSMIT_COMPOSITE_INPROGRESS;
@@ -35,7 +35,7 @@ SerialStatus writeToothLog(Stream &serial, statuses &current, uint8_t &startInde
   for (; startIndex < _countof(current.toothLog.toothHistory); ++startIndex)
   {
     //Check whether the tx buffer still has space
-    if(serial.availableForWrite() < 4) 
+    if((uint16_t)serial.availableForWrite() < decoders::tooth_logger::tooth_log_t::TOOTH_LOG_ITEM_BYTES) 
     { 
       //tx buffer is full. Store the current state so it can be resumed later
       return SERIAL_TRANSMIT_TOOTH_INPROGRESS;

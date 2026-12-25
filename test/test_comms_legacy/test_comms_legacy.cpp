@@ -877,7 +877,7 @@ static void test_legacySerialCommand_g_misnatch(void)
 
 static void test_sendToothLog_legacy_full(void)
 {
-  StreamFake<sizeof(decoders::tooth_logger::tooth_log_t::toothHistory)> serial;
+  StreamFake<decoders::tooth_logger::tooth_log_t::TOOTH_HISTORY_BYTES> serial;
   currentStatus.toothLog.toothHistory[0] = 0xAABBCCDDUL;
   currentStatus.toothLog.toothHistory[1] = 0x12345678UL;
   currentStatus.toothLog.toothHistoryIndex = decoders::tooth_logger::tooth_log_t::TOOTH_LOG_SIZE;
@@ -896,11 +896,11 @@ static void test_sendToothLog_legacy_full(void)
 
 static void test_sendToothLog_legacy_empty(void)
 {
-  StreamFake<sizeof(decoders::tooth_logger::tooth_log_t::toothHistory)> serial;
+  StreamFake<decoders::tooth_logger::tooth_log_t::TOOTH_HISTORY_BYTES> serial;
 
   auto status = sendToothLog_legacy(serial, 0U);
 
-  TEST_ASSERT_EQUAL_UINT16(sizeof(decoders::tooth_logger::tooth_log_t::toothHistory), serial.writeIndex);
+  TEST_ASSERT_EQUAL_UINT16(serial.writeBuffer.size(), serial.writeIndex);
   for (uint16_t i = 0U; i < serial.writeIndex; ++i)
   {
     TEST_ASSERT_EQUAL_UINT8(0U, serial.writeBuffer[i]);
@@ -910,14 +910,14 @@ static void test_sendToothLog_legacy_empty(void)
 
 static void test_legacySerialCommand_z_full(void)
 {
-  StreamFake<sizeof(decoders::tooth_logger::tooth_log_t::toothHistory)> serial;
+  StreamFake<decoders::tooth_logger::tooth_log_t::TOOTH_HISTORY_BYTES> serial;
   currentStatus.toothLog.toothHistory[0] = 0xAABBCCDDUL;
   currentStatus.toothLog.toothHistoryIndex = decoders::tooth_logger::tooth_log_t::TOOTH_LOG_SIZE;
   serialStatusFlag = SERIAL_INACTIVE;
 
   legacySerialCommand('z', serial);
 
-  TEST_ASSERT_EQUAL_UINT16(sizeof(decoders::tooth_logger::tooth_log_t::toothHistory), serial.writeIndex);
+  TEST_ASSERT_EQUAL_UINT16(serial.writeBuffer.size(), serial.writeIndex);
   TEST_ASSERT_EQUAL_UINT8(0xAAU, serial.writeBuffer[0]);
   TEST_ASSERT_EQUAL_UINT8(0xBBU, serial.writeBuffer[1]);
   TEST_ASSERT_EQUAL_UINT8(0xCCU, serial.writeBuffer[2]);
@@ -929,13 +929,13 @@ static void test_legacySerialCommand_z_full(void)
 
 static void test_legacySerialCommand_z_empty(void)
 {
-  StreamFake<sizeof(decoders::tooth_logger::tooth_log_t::toothHistory)> serial;
+  StreamFake<decoders::tooth_logger::tooth_log_t::TOOTH_HISTORY_BYTES> serial;
   currentStatus.toothLog.toothHistoryIndex = 0U;
   serialStatusFlag = SERIAL_INACTIVE;
 
   legacySerialCommand('z', serial);
 
-  TEST_ASSERT_EQUAL_UINT16(sizeof(decoders::tooth_logger::tooth_log_t::toothHistory), serial.writeIndex);
+  TEST_ASSERT_EQUAL_UINT16(serial.writeBuffer.size(), serial.writeIndex);
   for (uint16_t i = 0U; i < serial.writeIndex; ++i)
   {
     TEST_ASSERT_EQUAL_UINT8(0U, serial.writeBuffer[i]);
@@ -998,7 +998,7 @@ static void test_legacySerialCommand_T_incomplete_request(void)
 
 static void test_legacySerialCommand_T_tooth_log(void)
 {
-  StreamFake<sizeof(decoders::tooth_logger::tooth_log_t::toothHistory)> serial;
+  StreamFake<decoders::tooth_logger::tooth_log_t::TOOTH_HISTORY_BYTES> serial;
   serial.readBuffer = {0U, 0U, 0U, 0U, 1U, 0U};
   currentStatus.toothLog.toothHistory[0] = 0xAABBCCDDUL;
   currentStatus.toothLog.toothHistoryIndex = decoders::tooth_logger::tooth_log_t::TOOTH_LOG_SIZE;
@@ -1009,7 +1009,7 @@ static void test_legacySerialCommand_T_tooth_log(void)
   legacySerialCommand('T', serial);
 
   TEST_ASSERT_EQUAL_UINT16(6U, serial.readIndex);
-  TEST_ASSERT_EQUAL_UINT16(sizeof(decoders::tooth_logger::tooth_log_t::toothHistory), serial.writeIndex);
+  TEST_ASSERT_EQUAL_UINT16(serial.writeBuffer.size(), serial.writeIndex);
   TEST_ASSERT_EQUAL_UINT8(0xAAU, serial.writeBuffer[0]);
   TEST_ASSERT_EQUAL_UINT8(0xBBU, serial.writeBuffer[1]);
   TEST_ASSERT_EQUAL_UINT8(0xCCU, serial.writeBuffer[2]);
@@ -1069,7 +1069,7 @@ static void test_sendCompositeLog_legacy_resume(void)
   logItemsTransmitted = 0;
 
   constexpr uint16_t WRITE_PREFIX_SIZE = 0;
-  constexpr uint16_t ONE_ITEM_SIZE = WRITE_PREFIX_SIZE + sizeof(currentStatus.toothLog.toothHistory[0]) + sizeof(currentStatus.toothLog.compositeLogHistory[0]);
+  constexpr uint16_t ONE_ITEM_SIZE = WRITE_PREFIX_SIZE + decoders::tooth_logger::tooth_log_t::COMPOSITE_LOG_ITEM_BYTES;
   {
     StreamFake<ONE_ITEM_SIZE> serial;
     auto status = sendCompositeLog_legacy(serial, logItemsTransmitted);
@@ -1087,7 +1087,7 @@ static void test_sendCompositeLog_legacy_resume(void)
   }
 
   constexpr uint16_t WRITE_POSTFIX_SIZE = 0;
-  constexpr uint16_t ALL_ITEM_SIZE = WRITE_PREFIX_SIZE + sizeof(currentStatus.toothLog.toothHistory) + sizeof(currentStatus.toothLog.compositeLogHistory) + WRITE_POSTFIX_SIZE;
+  constexpr uint16_t ALL_ITEM_SIZE = WRITE_PREFIX_SIZE + decoders::tooth_logger::tooth_log_t::COMPOSITE_HISTORY_BYTES + WRITE_POSTFIX_SIZE;
   {
     StreamFake<ALL_ITEM_SIZE-ONE_ITEM_SIZE> serial;
     auto status = sendCompositeLog_legacy(serial, logItemsTransmitted);

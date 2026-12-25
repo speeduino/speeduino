@@ -28,8 +28,10 @@ namespace tooth_logger {
     uint8_t compositeTriggerUsed; // 0 means composite logger disabled, 2 means use secondary input (1st cam), 3 means use tertiary input (2nd cam), 4 means log both cams together
 
     // For use with comms
-    static constexpr uint16_t TOOTH_HISTORY_BYTES = TOOTH_LOG_SIZE * sizeof(toothHistory[0]);
-    static constexpr uint16_t COMPOSITE_HISTORY_BYTES = TOOTH_HISTORY_BYTES + (TOOTH_LOG_SIZE * sizeof(compositeLogHistory[0]));
+    static constexpr uint16_t TOOTH_LOG_ITEM_BYTES = sizeof(toothHistory[0]);
+    static constexpr uint16_t TOOTH_HISTORY_BYTES = TOOTH_LOG_SIZE * TOOTH_LOG_ITEM_BYTES;
+    static constexpr uint16_t COMPOSITE_LOG_ITEM_BYTES = TOOTH_LOG_ITEM_BYTES + sizeof(compositeLogHistory[0]);
+    static constexpr uint16_t COMPOSITE_HISTORY_BYTES = TOOTH_LOG_SIZE * COMPOSITE_LOG_ITEM_BYTES;
 
     inline bool isFull(void) const
     {
