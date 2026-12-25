@@ -95,6 +95,43 @@ constexpr uint8_t COMPOSITE_ENGINE_CYCLE = 5;
 /** Universal (shared between decoders) decoder routines. */
 // whichTooth - 0 for Primary (Crank), 1 for Secondary (Cam)
 
+static byte getCompositeLogEntry(uint8_t whichTooth, const decoder_t &decoder, const decoders::shared::state_t &decoderState, uint8_t logType)
+{
+  byte entry = 0;
+
+  if(logType == 4)
+  {
+    // We want to display both cams so swap the values round to display primary as cam1 and secondary as cam2,
+    // include the crank in the data as the third output
+    BIT_WRITE(entry, COMPOSITE_LOG_PRI, decoder.secondary.isPinHigh());
+    BIT_WRITE(entry, COMPOSITE_LOG_SEC, decoder.tertiary.isPinHigh());
+    BIT_WRITE(entry, COMPOSITE_LOG_THIRD, decoder.primary.isPinHigh());
+    BIT_WRITE(entry, COMPOSITE_LOG_TRIG, whichTooth > TOOTH_CAM_SECONDARY);
+  }
+  else
+  {
+    // we want to display crank and one of the cams
+    BIT_WRITE(entry, COMPOSITE_LOG_PRI, decoder.primary.isPinHigh());
+    if(logType == 3)
+    { 
+      // display cam2 and also log data for cam 1
+      BIT_WRITE(entry, COMPOSITE_LOG_SEC, decoder.tertiary.isPinHigh()); // only the COMPOSITE_LOG_SEC value is visualised hence the swapping of the data
+      BIT_WRITE(entry, COMPOSITE_LOG_THIRD, decoder.secondary.isPinHigh());
+    } 
+    else
+    { 
+      // display cam1 and also log data for cam 2 - this is the historic composite view
+      BIT_WRITE(entry, COMPOSITE_LOG_SEC, decoder.secondary.isPinHigh()); 
+      BIT_WRITE(entry, COMPOSITE_LOG_THIRD, decoder.tertiary.isPinHigh());
+    }
+    BIT_WRITE(entry, COMPOSITE_LOG_TRIG, whichTooth > TOOTH_CRANK);
+  }  
+  BIT_WRITE(entry, COMPOSITE_LOG_SYNC, decoder.getSyncStatus()==SyncStatus::Full);
+  BIT_WRITE(entry, COMPOSITE_ENGINE_CYCLE, decoderState.revolutionOne);
+
+  return entry;
+}
+
 /** Add tooth log entry to currentStatus.toothLog.toothHistory (array).
  * Enabled by (either) currentStatus.toothLog.toothLogEnabled and currentStatus.toothLog.compositeTriggerUsed.
  * @param toothTime - Tooth Time
@@ -119,40 +156,7 @@ static inline void addToothLogEntry(unsigned long toothTime, byte whichTooth)
     }
     else if(currentStatus.toothLog.compositeTriggerUsed > 0)
     {
-      currentStatus.toothLog.compositeLogHistory[currentStatus.toothLog.toothHistoryIndex] = 0;
-      if(currentStatus.toothLog.compositeTriggerUsed == 4)
-      {
-        // we want to display both cams so swap the values round to display primary as cam1 and secondary as cam2, include the crank in the data as the third output
-        if(currentStatus.decoder.secondary.isPinHigh()) { BIT_SET(currentStatus.toothLog.compositeLogHistory[currentStatus.toothLog.toothHistoryIndex], COMPOSITE_LOG_PRI); }
-        if(currentStatus.decoder.tertiary.isPinHigh()) { BIT_SET(currentStatus.toothLog.compositeLogHistory[currentStatus.toothLog.toothHistoryIndex], COMPOSITE_LOG_SEC); }
-        if(currentStatus.decoder.primary.isPinHigh()) { BIT_SET(currentStatus.toothLog.compositeLogHistory[currentStatus.toothLog.toothHistoryIndex], COMPOSITE_LOG_THIRD); }
-        if(whichTooth > TOOTH_CAM_SECONDARY) { BIT_SET(currentStatus.toothLog.compositeLogHistory[currentStatus.toothLog.toothHistoryIndex], COMPOSITE_LOG_TRIG); }
-      }
-      else
-      {
-        // we want to display crank and one of the cams
-        if(currentStatus.decoder.primary.isPinHigh()) { BIT_SET(currentStatus.toothLog.compositeLogHistory[currentStatus.toothLog.toothHistoryIndex], COMPOSITE_LOG_PRI); }
-        if(currentStatus.toothLog.compositeTriggerUsed == 3)
-        { 
-          // display cam2 and also log data for cam 1
-          if(currentStatus.decoder.tertiary.isPinHigh()) { BIT_SET(currentStatus.toothLog.compositeLogHistory[currentStatus.toothLog.toothHistoryIndex], COMPOSITE_LOG_SEC); } // only the COMPOSITE_LOG_SEC value is visualised hence the swapping of the data
-          if(currentStatus.decoder.secondary.isPinHigh()) { BIT_SET(currentStatus.toothLog.compositeLogHistory[currentStatus.toothLog.toothHistoryIndex], COMPOSITE_LOG_THIRD); } 
-        } 
-        else
-        { 
-          // display cam1 and also log data for cam 2 - this is the historic composite view
-          if(currentStatus.decoder.secondary.isPinHigh()) { BIT_SET(currentStatus.toothLog.compositeLogHistory[currentStatus.toothLog.toothHistoryIndex], COMPOSITE_LOG_SEC); } 
-          if(currentStatus.decoder.tertiary.isPinHigh()) { BIT_SET(currentStatus.toothLog.compositeLogHistory[currentStatus.toothLog.toothHistoryIndex], COMPOSITE_LOG_THIRD); }
-        }
-        if(whichTooth > TOOTH_CRANK) { BIT_SET(currentStatus.toothLog.compositeLogHistory[currentStatus.toothLog.toothHistoryIndex], COMPOSITE_LOG_TRIG); }
-      }  
-      if(_decoderState.syncStatus==SyncStatus::Full) { BIT_SET(currentStatus.toothLog.compositeLogHistory[currentStatus.toothLog.toothHistoryIndex], COMPOSITE_LOG_SYNC); }
-
-      if(_decoderState.revolutionOne == 1)
-      { BIT_SET(currentStatus.toothLog.compositeLogHistory[currentStatus.toothLog.toothHistoryIndex], COMPOSITE_ENGINE_CYCLE);}
-      else
-      { BIT_CLEAR(currentStatus.toothLog.compositeLogHistory[currentStatus.toothLog.toothHistoryIndex], COMPOSITE_ENGINE_CYCLE);}
-
+      currentStatus.toothLog.compositeLogHistory[currentStatus.toothLog.toothHistoryIndex] = getCompositeLogEntry(whichTooth, currentStatus.decoder, _decoderState, currentStatus.toothLog.compositeTriggerUsed);
       currentStatus.toothLog.toothHistory[currentStatus.toothLog.toothHistoryIndex] = micros();
       valueLogged = true;
     }
