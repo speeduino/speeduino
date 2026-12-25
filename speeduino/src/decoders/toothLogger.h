@@ -6,6 +6,7 @@
 
 #include <stdint.h>
 #include "preprocessor.h"
+#include "src/utils/static_vector.h"
 
 namespace decoders {
 
@@ -27,8 +28,7 @@ namespace tooth_logger {
     static constexpr uint8_t TOOTH_LOG_SIZE = 2U;
 #endif
 
-    log_entry_t log[TOOTH_LOG_SIZE]={};
-    uint8_t toothHistoryIndex = 0; ///< Current index to @ref log array
+    StaticVector<log_entry_t, TOOTH_LOG_SIZE> log;
     bool toothLogEnabled;
     uint8_t compositeTriggerUsed; // 0 means composite logger disabled, 2 means use secondary input (1st cam), 3 means use tertiary input (2nd cam), 4 means log both cams together
 
@@ -40,12 +40,12 @@ namespace tooth_logger {
 
     inline bool isFull(void) const
     {
-      return toothHistoryIndex >= _countof(log);
+      return log.full();
     }
 
     inline void clear(void)
     {
-      toothHistoryIndex = 0;
+      log.clear();
     }
 
     void pad(uint32_t tooth, uint8_t composite);

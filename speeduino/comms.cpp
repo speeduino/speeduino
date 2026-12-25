@@ -1062,7 +1062,7 @@ static uint32_t calcToothLogCrc(void)
   
   uint32_t crc = crcCalculator.crc32(&returnCode, 1);
 
-  for (uint8_t i = 0; i < _countof(currentStatus.toothLog.log); ++i)
+  for (uint8_t i = 0; i < decoders::tooth_logger::tooth_log_t::TOOTH_LOG_SIZE; ++i)
   {
     uint32_t transmitted = reverse_bytes(currentStatus.toothLog.log[i].toothTime);
     crc = crcCalculator.crc32_upd((const byte*)&transmitted, sizeof(transmitted));
@@ -1099,7 +1099,7 @@ static uint32_t calcCompositeLogCrc(void)
   
   uint32_t crc = crcCalculator.crc32(&returnCode, 1);
 
-  for (uint8_t i = 0; i < _countof(currentStatus.toothLog.log); ++i)
+  for (uint8_t i = 0; i < decoders::tooth_logger::tooth_log_t::TOOTH_LOG_SIZE; ++i)
   {
     uint32_t transmitted = reverse_bytes(currentStatus.toothLog.log[i].toothTime);
     crc = crcCalculator.crc32_upd((const byte*)&transmitted, sizeof(transmitted));
@@ -1112,7 +1112,7 @@ TESTABLE_STATIC void sendCompositeLog(Stream &serial)
 {
   //We need TOOTH_LOG_SIZE number of records to send to TunerStudio.
   //Composite logger needs a realistic time value to display correctly. Copy the last value
-  auto lastHistory = currentStatus.toothLog.toothHistoryIndex == 0U ? 0U : currentStatus.toothLog.log[currentStatus.toothLog.toothHistoryIndex-1U].toothTime;
+  auto lastHistory = currentStatus.toothLog.log.front().toothTime;
   currentStatus.toothLog.pad(lastHistory, 0);
 
   if(logItemsTransmitted == 0U)
