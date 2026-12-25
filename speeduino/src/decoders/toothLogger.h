@@ -71,11 +71,12 @@ namespace tooth_logger {
     /**
      * @brief Add a log entry
      * 
+     * @param curTime Time to log in the entry
      * @param whichTooth The tooth that triggered the new entry
      * @param decoder The decoder
      * @param decoderState The decoder state fields
      */
-    void addLogEntry(LogTooth whichTooth, const decoder_t &decoder, const decoders::shared::state_t &decoderState);
+    void addLogEntry(uint32_t curTime, LogTooth whichTooth, const decoder_t &decoder, const decoders::shared::state_t &decoderState);
 
     // For use with comms
     static constexpr uint16_t TOOTH_LOG_ITEM_BYTES = sizeof(log[0].toothTime);

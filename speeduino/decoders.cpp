@@ -104,7 +104,7 @@ void loggerPrimaryISR(void)
 
   if (isPrimaryLogActive(currentStatus.toothLog, _decoderState))
   {
-    currentStatus.toothLog.addLogEntry(decoders::tooth_logger::LogTooth::Primary, currentStatus.decoder, _decoderState);
+    currentStatus.toothLog.addLogEntry(micros(), decoders::tooth_logger::LogTooth::Primary, currentStatus.decoder, _decoderState);
   }
 }
 
@@ -121,7 +121,7 @@ void loggerSecondaryISR(void)
 
   if (isComposite(currentStatus.toothLog.logType))
   {
-    currentStatus.toothLog.addLogEntry(decoders::tooth_logger::LogTooth::Secondary, currentStatus.decoder, _decoderState);
+    currentStatus.toothLog.addLogEntry(micros(), decoders::tooth_logger::LogTooth::Secondary, currentStatus.decoder, _decoderState);
   }
 }
 
@@ -138,7 +138,7 @@ void loggerTertiaryISR(void)
 
   if (isComposite(currentStatus.toothLog.logType))
   {
-    currentStatus.toothLog.addLogEntry(decoders::tooth_logger::LogTooth::Tertiary, currentStatus.decoder, _decoderState);
+    currentStatus.toothLog.addLogEntry(micros(), decoders::tooth_logger::LogTooth::Tertiary, currentStatus.decoder, _decoderState);
   }
 }
 

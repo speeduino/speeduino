@@ -23,9 +23,9 @@ constexpr uint8_t BIT_COMPOSITE_LOG_TRIG = 3;
 constexpr uint8_t BIT_COMPOSITE_LOG_SYNC = 4;
 constexpr uint8_t BIT_COMPOSITE_ENGINE_CYCLE = 5;
 
-static auto createCompositeLogItem(const decoder_t &decoder, const decoders::shared::state_t &decoderState)
+static auto createCompositeLogItem(uint32_t curTime, const decoder_t &decoder, const decoders::shared::state_t &decoderState)
 {
-  decoders::tooth_logger::log_entry_t entry = { micros(), 0 };
+  decoders::tooth_logger::log_entry_t entry = { curTime, 0 };
 
   BIT_WRITE(entry.flags, BIT_COMPOSITE_LOG_SYNC, decoder.getSyncStatus()==SyncStatus::Full);
   BIT_WRITE(entry.flags, BIT_COMPOSITE_ENGINE_CYCLE, decoderState.revolutionOne);
@@ -33,7 +33,7 @@ static auto createCompositeLogItem(const decoder_t &decoder, const decoders::sha
   return entry;
 }
 
-static auto createLogItem(decoders::tooth_logger::LogType logType, LogTooth whichTooth, const decoder_t &decoder, const decoders::shared::state_t &decoderState)
+static auto createLogItem(uint32_t curTime, decoders::tooth_logger::LogType logType, LogTooth whichTooth, const decoder_t &decoder, const decoders::shared::state_t &decoderState)
 {
   decoders::tooth_logger::log_entry_t entry = {};
 
@@ -44,7 +44,7 @@ static auto createLogItem(decoders::tooth_logger::LogType logType, LogTooth whic
       break;
 
     case decoders::tooth_logger::LogType::Composite:
-      entry = createCompositeLogItem(decoder, decoderState);
+      entry = createCompositeLogItem(curTime, decoder, decoderState);
       BIT_WRITE(entry.flags, BIT_COMPOSITE_LOG_PRI, decoder.primary.isPinHigh());
       BIT_WRITE(entry.flags, BIT_COMPOSITE_LOG_SEC, decoder.secondary.isPinHigh()); 
       BIT_WRITE(entry.flags, BIT_COMPOSITE_LOG_TER, decoder.tertiary.isPinHigh());
@@ -52,7 +52,7 @@ static auto createLogItem(decoders::tooth_logger::LogType logType, LogTooth whic
       break;
   
     case decoders::tooth_logger::LogType::Composite2ndCam:
-      entry = createCompositeLogItem(decoder, decoderState);
+      entry = createCompositeLogItem(curTime, decoder, decoderState);
       BIT_WRITE(entry.flags, BIT_COMPOSITE_LOG_PRI, decoder.primary.isPinHigh());
       BIT_WRITE(entry.flags, BIT_COMPOSITE_LOG_SEC, decoder.tertiary.isPinHigh()); // only the BIT_COMPOSITE_LOG_SEC value is visualised hence the swapping of the data
       BIT_WRITE(entry.flags, BIT_COMPOSITE_LOG_TER, decoder.secondary.isPinHigh());
@@ -60,7 +60,7 @@ static auto createLogItem(decoders::tooth_logger::LogType logType, LogTooth whic
       break;
 
     case decoders::tooth_logger::LogType::CompositeBothCams:
-      entry = createCompositeLogItem(decoder, decoderState);
+      entry = createCompositeLogItem(curTime, decoder, decoderState);
       // We want to display both cams so swap the values round to display primary as cam1 and secondary as cam2,
       // include the crank in the data as the third output
       BIT_WRITE(entry.flags, BIT_COMPOSITE_LOG_PRI, decoder.secondary.isPinHigh());
@@ -76,9 +76,12 @@ static auto createLogItem(decoders::tooth_logger::LogType logType, LogTooth whic
   return entry;
 }
 
-void tooth_log_t::addLogEntry(LogTooth whichTooth, const decoder_t &decoder, const decoders::shared::state_t &decoderState)
+void tooth_log_t::addLogEntry(uint32_t curTime, LogTooth whichTooth, const decoder_t &decoder, const decoders::shared::state_t &decoderState)
 {
-  log.push_back(createLogItem(logType, whichTooth, decoder, decoderState)); 
+  if (logType!=LogType::None)
+  {
+    log.push_back(createLogItem(curTime, logType, whichTooth, decoder, decoderState));
+  }
 }
 
 }
