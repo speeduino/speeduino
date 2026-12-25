@@ -195,20 +195,14 @@ void loggerPrimaryISR(void)
 */
 void loggerSecondaryISR(void)
 {
-  _decoderState.validTrigger = true; //This value will be set to the return value of the decoder function, indicating whether or not this pulse passed the filters
-
-  // **Must** call the standard decoder trigger if condtions match
+  // **Must** call the standard decoder trigger if conditions match
   if (currentStatus.decoder.secondary.isTriggered())
   {
     currentStatus.decoder.secondary.callback();
   }
 
-  //No tooth logger for the secondary input
-  if (_decoderState.validTrigger)
-  {
-    //Composite logger adds an entry regardless of which edge it was
-    addToothLogEntry(_decoderState.curGap2, TOOTH_CAM_SECONDARY);
-  }
+  //Composite logger adds an entry regardless of which edge it was
+  addToothLogEntry(_decoderState.curGap2, TOOTH_CAM_SECONDARY);
 }
 
 /** Interrupt handler for third trigger.
@@ -216,21 +210,14 @@ void loggerSecondaryISR(void)
 */
 void loggerTertiaryISR(void)
 {
-  _decoderState.validTrigger = false; //This value will be set to the return value of the decoder function, indicating whether or not this pulse passed the filters
-  _decoderState.validTrigger = true; //This value will be set to the return value of the decoder function, indicating whether or not this pulse passed the filters
-
-  // **Must** call the standard decoder trigger if condtions match
+  // **Must** call the standard decoder trigger if conditions match
   if(currentStatus.decoder.tertiary.isTriggered())
   {
     currentStatus.decoder.tertiary.callback();
   }
 
-  //No tooth logger for the secondary input
-  if (_decoderState.validTrigger)
-  {
-    //Composite logger adds an entry regardless of which edge it was
-    addToothLogEntry(_decoderState.curGap3, TOOTH_CAM_TERTIARY);
-  }  
+  //Composite logger adds an entry regardless of which edge it was
+  addToothLogEntry(_decoderState.curGap3, TOOTH_CAM_TERTIARY);
 }
 
 static bool sharedEngineIsRunning(uint32_t curTime) {
