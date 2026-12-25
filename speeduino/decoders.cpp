@@ -80,12 +80,12 @@ using namespace decoders::shared;
 
 state_t _decoderState;
 
-static inline bool isPrimaryLogActive(const decoders::tooth_logger::tooth_log_t &toothLog, const decoders::shared::state_t &decoder)
+static inline bool isPrimaryLogActive(const decoders::tooth_logger::tooth_log_t &toothLog, const state_t &decoderState)
 {
-          // Toothlog requires a valid pulse
-  return (toothLog.logType==decoders::tooth_logger::LogType::Tooth && decoder.validTrigger)
+          // Tooth log requires a valid pulse
+  return (toothLog.logType==decoders::tooth_logger::LogType::Tooth && decoderState.validTrigger)
           // Other log types
-      || (toothLog.logType!=decoders::tooth_logger::LogType::None);
+      || (isComposite(toothLog.logType));
 }
 
 /** Interrupt handler for primary trigger.
@@ -119,8 +119,10 @@ void loggerSecondaryISR(void)
     currentStatus.decoder.secondary.callback();
   }
 
-  //Composite logger adds an entry regardless of which edge it was
-  currentStatus.toothLog.addLogEntry(decoders::tooth_logger::LogTooth::Secondary, currentStatus.decoder, _decoderState);
+  if (isComposite(currentStatus.toothLog.logType))
+  {
+    currentStatus.toothLog.addLogEntry(decoders::tooth_logger::LogTooth::Secondary, currentStatus.decoder, _decoderState);
+  }
 }
 
 /** Interrupt handler for third trigger.
@@ -134,8 +136,10 @@ void loggerTertiaryISR(void)
     currentStatus.decoder.tertiary.callback();
   }
 
-  //Composite logger adds an entry regardless of which edge it was
-  currentStatus.toothLog.addLogEntry(decoders::tooth_logger::LogTooth::Tertiary, currentStatus.decoder, _decoderState);
+  if (isComposite(currentStatus.toothLog.logType))
+  {
+    currentStatus.toothLog.addLogEntry(decoders::tooth_logger::LogTooth::Tertiary, currentStatus.decoder, _decoderState);
+  }
 }
 
 static bool sharedEngineIsRunning(uint32_t curTime) {

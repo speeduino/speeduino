@@ -40,10 +40,7 @@ static auto createLogItem(decoders::tooth_logger::LogType logType, LogTooth whic
   switch (logType)
   {
     case decoders::tooth_logger::LogType::Tooth:
-      if (whichTooth==LogTooth::Primary)
-      {
-        entry = { decoderState.curGap, 0 }; 
-      }
+      entry = { decoderState.curGap /* Tooth log is always the primary gap */, 0 }; 
       break;
 
     case decoders::tooth_logger::LogType::Composite:
@@ -81,11 +78,7 @@ static auto createLogItem(decoders::tooth_logger::LogType logType, LogTooth whic
 
 void tooth_log_t::addLogEntry(LogTooth whichTooth, const decoder_t &decoder, const decoders::shared::state_t &decoderState)
 {
-  auto logItem = createLogItem(logType, whichTooth, decoder, decoderState);
-  if (!isFull() && (logItem.toothTime!=0))
-  {
-    log.push_back(logItem); 
-  }
+  log.push_back(createLogItem(logType, whichTooth, decoder, decoderState)); 
 }
 
 }

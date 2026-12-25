@@ -26,14 +26,6 @@ static void test_start_stop(void)
     currentStatus.decoder = buildDecoder(decoderToTest);
     currentStatus.decoder.primary.edge = CHANGE;
     currentStatus.decoder.secondary.edge = CHANGE;
-    
-    // Run the decoder to populate state
-    for (size_t i = 0; i < 5; i++)
-    {
-      currentStatus.decoder.primary.callback();
-      currentStatus.decoder.secondary.callback();
-      currentStatus.decoder.tertiary.callback();
-    }
 
     startToothLogger();
     TEST_ASSERT_EQUAL(decoders::tooth_logger::LogType::Tooth, currentStatus.toothLog.logType);
@@ -46,10 +38,7 @@ static void test_start_stop(void)
         primeOptispark8BeforeNextEdge(micros());
     }
     loggerPrimaryISR();
-    if (decoderToTest!=DECODER_VMAX)
-    {
-      TEST_ASSERT_EQUAL(1, currentStatus.toothLog.log.size());
-    }
+    TEST_ASSERT_EQUAL(1, currentStatus.toothLog.log.size());
 
     stopToothLogger();
     TEST_ASSERT_EQUAL(decoders::tooth_logger::LogType::None, currentStatus.toothLog.logType);

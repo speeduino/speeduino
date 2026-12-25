@@ -30,6 +30,15 @@ namespace tooth_logger {
     CompositeBothCams,
   };
 
+  static inline bool isComposite(LogType logType)
+  {
+    return 
+         (logType==LogType::Composite)
+      || (logType==LogType::Composite2ndCam)
+      || (logType==LogType::CompositeBothCams)
+      ;
+  }
+
   /** @brief The tooth that triggered the new entry */
   enum class LogTooth : uint8_t
   {
