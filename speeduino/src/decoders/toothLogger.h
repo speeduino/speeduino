@@ -12,6 +12,15 @@ namespace decoders {
 
 namespace tooth_logger {
 
+  enum class LogType : uint8_t
+  {
+    None,   ///< Logging is not active
+    Tooth,  ///< Log the time between teeth
+    Composite,  ///<
+    Composite2ndCam,
+    CompositeBothCams,
+  };
+
   struct log_entry_t
   {
     uint32_t toothTime = 0; ///> For the tooth logger, this is the last gap. For the composite log, it's the time when logged.
@@ -29,8 +38,7 @@ namespace tooth_logger {
 #endif
 
     StaticVector<log_entry_t, TOOTH_LOG_SIZE> log;
-    bool toothLogEnabled;
-    uint8_t compositeTriggerUsed; // 0 means composite logger disabled, 2 means use secondary input (1st cam), 3 means use tertiary input (2nd cam), 4 means log both cams together
+    LogType logType = LogType::None;
 
     // For use with comms
     static constexpr uint16_t TOOTH_LOG_ITEM_BYTES = sizeof(log[0].toothTime);

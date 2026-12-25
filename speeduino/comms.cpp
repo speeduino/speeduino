@@ -848,9 +848,17 @@ static void processSerialCommand(Stream &serial)
 
     case 'T': //Send 256 tooth log entries to Tuner Studios tooth logger
       logItemsTransmitted = 0;
-      if(currentStatus.toothLog.toothLogEnabled == true) { sendToothLog(serial); } //Sends tooth log values as ints
-      else if (currentStatus.toothLog.compositeTriggerUsed > 0U) { sendCompositeLog(serial); }
-      else { /* MISRA no-op */ }
+      if (currentStatus.toothLog.logType!=decoders::tooth_logger::LogType::None)
+      {
+        if(currentStatus.toothLog.logType==decoders::tooth_logger::LogType::Tooth) 
+        { 
+          sendToothLog(serial);
+        }
+        else
+        {
+          sendCompositeLog(serial); 
+        }
+      }
       break;
 
     case 't': // receive new Calibration info. Command structure: "t", <tble_idx> <data array>.

@@ -488,8 +488,17 @@ TESTABLE_STATIC void legacySerialCommand(char cmd, Stream &serial)
       {
         drain(serial, 6); // Ignore first 6 bytes
         logItemsTransmitted = 0;
-        if(currentStatus.toothLog.toothLogEnabled == true) { serialStatusFlag = sendToothLog_legacy(serial, logItemsTransmitted); } //Sends tooth log values as ints
-        else if (currentStatus.toothLog.compositeTriggerUsed > 0) { serialStatusFlag = sendCompositeLog_legacy(serial, logItemsTransmitted); }
+        if (currentStatus.toothLog.logType!=decoders::tooth_logger::LogType::None)
+        {
+          if(currentStatus.toothLog.logType==decoders::tooth_logger::LogType::Tooth) 
+          { 
+            serialStatusFlag = sendToothLog_legacy(serial, logItemsTransmitted);
+          }
+          else 
+          {
+            serialStatusFlag = sendCompositeLog_legacy(serial, logItemsTransmitted); 
+          }
+        }
         else
         {
           serialStatusFlag = SERIAL_INACTIVE;
