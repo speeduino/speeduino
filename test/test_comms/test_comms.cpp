@@ -13,13 +13,12 @@ static void test_sendToothLog_full(void)
   currentStatus.toothLog.toothHistory[0] = 0x12345678UL;
   currentStatus.toothLog.toothHistory[1] = 0x9ABCDEF0UL;
   currentStatus.toothLog.toothHistoryIndex = decoders::tooth_logger::tooth_log_t::TOOTH_LOG_SIZE;
-  currentStatus.toothLog.isToothLog1Full = true;
   logItemsTransmitted = 0U;
 
   sendToothLog(serial);
 
   TEST_ASSERT_EQUAL_UINT16(sizeof(decoders::tooth_logger::tooth_log_t::toothHistory) + 7U, serial.writeIndex);
-  TEST_ASSERT_FALSE(currentStatus.toothLog.isToothLog1Full);
+  TEST_ASSERT_FALSE(currentStatus.toothLog.isFull());
   TEST_ASSERT_EQUAL_UINT16(0U, currentStatus.toothLog.toothHistoryIndex);
   TEST_ASSERT_EQUAL_UINT16(0U, logItemsTransmitted);
   TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
@@ -46,13 +45,12 @@ static void test_sendToothLog_pads_incomplete_log(void)
   StreamFake<sizeof(decoders::tooth_logger::tooth_log_t::toothHistory) + 7U> serial;
   currentStatus.toothLog.toothHistory[0] = 0xA1B2C3D4UL;
   currentStatus.toothLog.toothHistoryIndex = 1U;
-  currentStatus.toothLog.isToothLog1Full = false;
   logItemsTransmitted = 0U;
 
   sendToothLog(serial);
 
   TEST_ASSERT_EQUAL_UINT16(sizeof(decoders::tooth_logger::tooth_log_t::toothHistory) + 7U, serial.writeIndex);
-  TEST_ASSERT_FALSE(currentStatus.toothLog.isToothLog1Full);
+  TEST_ASSERT_FALSE(currentStatus.toothLog.isFull());
   TEST_ASSERT_EQUAL_UINT16(0U, currentStatus.toothLog.toothHistoryIndex);
   TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
 
@@ -79,7 +77,6 @@ static void test_sendToothLog_resumes_after_partial_write(void)
   currentStatus.toothLog.toothHistory[0] = 0x12345678UL;
   currentStatus.toothLog.toothHistory[1] = 0x9ABCDEF0UL;
   currentStatus.toothLog.toothHistoryIndex = decoders::tooth_logger::tooth_log_t::TOOTH_LOG_SIZE;
-  currentStatus.toothLog.isToothLog1Full = true;
   logItemsTransmitted = 0U;
 
   constexpr uint16_t WRITE_PREFIX_SIZE = 3;
@@ -91,7 +88,7 @@ static void test_sendToothLog_resumes_after_partial_write(void)
     TEST_ASSERT_EQUAL_UINT16(7U, serial.writeIndex);
     TEST_ASSERT_EQUAL_UINT8(1U, logItemsTransmitted);
     TEST_ASSERT_EQUAL(SERIAL_TRANSMIT_TOOTH_INPROGRESS, serialStatusFlag);
-    TEST_ASSERT_TRUE(currentStatus.toothLog.isToothLog1Full);
+    TEST_ASSERT_TRUE(currentStatus.toothLog.isFull());
   }
 
   constexpr uint16_t WRITE_POSTFIX_SIZE = sizeof(uint32_t);
@@ -101,7 +98,7 @@ static void test_sendToothLog_resumes_after_partial_write(void)
     sendToothLog(serial);
 
     TEST_ASSERT_EQUAL_UINT16(serial.writeBuffer.size(), serial.writeIndex);
-    TEST_ASSERT_FALSE(currentStatus.toothLog.isToothLog1Full);
+    TEST_ASSERT_FALSE(currentStatus.toothLog.isFull());
     TEST_ASSERT_EQUAL_UINT16(0U, currentStatus.toothLog.toothHistoryIndex);
     TEST_ASSERT_EQUAL_UINT16(0U, logItemsTransmitted);
     TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
@@ -116,13 +113,12 @@ static void test_sendCompositeLog_full(void)
   currentStatus.toothLog.compositeLogHistory[0] = 0xA5U;
   currentStatus.toothLog.compositeLogHistory[1] = 0x5AU;
   currentStatus.toothLog.toothHistoryIndex = decoders::tooth_logger::tooth_log_t::TOOTH_LOG_SIZE;
-  currentStatus.toothLog.isToothLog1Full = true;
   logItemsTransmitted = 0U;
 
   sendCompositeLog(serial);
 
   TEST_ASSERT_EQUAL_UINT16(sizeof(decoders::tooth_logger::tooth_log_t::toothHistory) + sizeof(decoders::tooth_logger::tooth_log_t::compositeLogHistory) + 7U, serial.writeIndex);
-  TEST_ASSERT_FALSE(currentStatus.toothLog.isToothLog1Full);
+  TEST_ASSERT_FALSE(currentStatus.toothLog.isFull());
   TEST_ASSERT_EQUAL_UINT16(0U, currentStatus.toothLog.toothHistoryIndex);
   TEST_ASSERT_EQUAL_UINT16(0U, logItemsTransmitted);
   TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
@@ -152,12 +148,11 @@ static void test_sendCompositeLog_pads_incomplete_log(void)
   currentStatus.toothLog.toothHistory[0] = 0xA1B2C3D4UL;
   currentStatus.toothLog.toothHistoryIndex = 1U;
   currentStatus.toothLog.compositeLogHistory[0] = 0x7EU;
-  currentStatus.toothLog.isToothLog1Full = false;
   logItemsTransmitted = 0U;
 
   sendCompositeLog(serial);
   
-  TEST_ASSERT_FALSE(currentStatus.toothLog.isToothLog1Full);
+  TEST_ASSERT_FALSE(currentStatus.toothLog.isFull());
   TEST_ASSERT_EQUAL_UINT16(0U, currentStatus.toothLog.toothHistoryIndex);
   TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);
   TEST_ASSERT_EQUAL_UINT16(sizeof(decoders::tooth_logger::tooth_log_t::toothHistory) + sizeof(decoders::tooth_logger::tooth_log_t::compositeLogHistory) + 7U, serial.writeIndex);
@@ -190,7 +185,6 @@ static void test_sendCompositeLog_resumes_after_partial_write(void)
   currentStatus.toothLog.compositeLogHistory[0] = 0xA5U;
   currentStatus.toothLog.compositeLogHistory[1] = 0x5AU;
   currentStatus.toothLog.toothHistoryIndex = decoders::tooth_logger::tooth_log_t::TOOTH_LOG_SIZE;
-  currentStatus.toothLog.isToothLog1Full = true;
   logItemsTransmitted = 0U;
 
   constexpr uint16_t WRITE_PREFIX_SIZE = 3;
@@ -203,7 +197,7 @@ static void test_sendCompositeLog_resumes_after_partial_write(void)
     TEST_ASSERT_EQUAL_UINT16(serial.writeBuffer.size(), serial.writeIndex);
     TEST_ASSERT_EQUAL_UINT8(1U, logItemsTransmitted);
     TEST_ASSERT_EQUAL(SERIAL_TRANSMIT_COMPOSITE_INPROGRESS, serialStatusFlag);
-    TEST_ASSERT_TRUE(currentStatus.toothLog.isToothLog1Full);
+    TEST_ASSERT_TRUE(currentStatus.toothLog.isFull());
   }
 
   constexpr uint16_t WRITE_POSTFIX_SIZE = sizeof(uint32_t);
@@ -213,7 +207,7 @@ static void test_sendCompositeLog_resumes_after_partial_write(void)
     sendCompositeLog(serial);
 
     TEST_ASSERT_EQUAL_UINT16(serial.writeBuffer.size(), serial.writeIndex);
-    TEST_ASSERT_FALSE(currentStatus.toothLog.isToothLog1Full);
+    TEST_ASSERT_FALSE(currentStatus.toothLog.isFull());
     TEST_ASSERT_EQUAL_UINT16(0U, currentStatus.toothLog.toothHistoryIndex);
     TEST_ASSERT_EQUAL_UINT16(0U, logItemsTransmitted);
     TEST_ASSERT_EQUAL(SERIAL_INACTIVE, serialStatusFlag);

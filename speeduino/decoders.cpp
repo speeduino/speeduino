@@ -103,7 +103,7 @@ constexpr uint8_t COMPOSITE_ENGINE_CYCLE = 5;
 static inline void addToothLogEntry(unsigned long toothTime, byte whichTooth)
 {
   // cppcheck-suppress misra-c2012-14.4 ; False positive - volatile is messing up the check
-  if(currentStatus.toothLog.isToothLog1Full) { return; }
+  if(currentStatus.toothLog.isFull()) { return; }
   //High speed tooth logging history
   if( (currentStatus.toothLogEnabled == true) || (currentStatus.compositeTriggerUsed > 0) ) 
   {
@@ -160,8 +160,7 @@ static inline void addToothLogEntry(unsigned long toothTime, byte whichTooth)
     //If there has been a value logged above, update the indexes
     if(valueLogged == true)
     {
-      currentStatus.toothLog.isToothLog1Full = currentStatus.toothLog.toothHistoryIndex >= (_countof(currentStatus.toothLog.toothHistory)-1);
-      if (!currentStatus.toothLog.isToothLog1Full) { ++currentStatus.toothLog.toothHistoryIndex; }
+      if (!currentStatus.toothLog.isFull()) { ++currentStatus.toothLog.toothHistoryIndex; }
     }
 
 

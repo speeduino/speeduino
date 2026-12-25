@@ -153,7 +153,7 @@ static statuses initialiseLogEntries(void)
   current.fuelTemp = i8Fill++;
   current.AEStartTime = u32Fill++;
   current.isDFCOActive = true;
-  current.toothLog.isToothLog1Full = true;
+  current.toothLog.toothHistoryIndex = decoders::tooth_logger::tooth_log_t::TOOTH_LOG_SIZE;
   current.softLimitActive = true;
   current.idleOn = true;
   current.secondFuelTableActive = true;

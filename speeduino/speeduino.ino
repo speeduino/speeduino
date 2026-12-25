@@ -298,9 +298,6 @@ BEGIN_LTO_ALWAYS_INLINE(void) loop(void)
       #if defined(NATIVE_CAN_AVAILABLE)
       sendCANBroadcast(15);
       #endif
-
-      //And check whether the tooth log buffer is ready
-      if(currentStatus.toothLog.toothHistoryIndex > _countof(currentStatus.toothLog.toothHistory)) { currentStatus.toothLog.isToothLog1Full = true; }
     }
     if(BIT_CHECK(currentStatus.LOOP_TIMER, BIT_TIMER_10HZ)) //10 hertz
     {

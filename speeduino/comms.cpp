@@ -1074,7 +1074,7 @@ static uint32_t calcToothLogCrc(void)
 TESTABLE_STATIC void sendToothLog(Stream &serial)
 {
   //We need TOOTH_LOG_SIZE number of records to send to TunerStudio. If there aren't that many in the buffer then we just return and wait for the next call
-  if (currentStatus.toothLog.isToothLog1Full == false) 
+  if (!currentStatus.toothLog.isFull()) 
   {
     //If the buffer is not yet full but TS has timed out, pad the rest of the buffer with 0s
     while(currentStatus.toothLog.toothHistoryIndex < _countof(currentStatus.toothLog.toothHistory))
@@ -1118,7 +1118,7 @@ static uint32_t calcCompositeLogCrc(void)
 }
 TESTABLE_STATIC void sendCompositeLog(Stream &serial)
 {
-  if ( currentStatus.toothLog.isToothLog1Full == false )
+  if (!currentStatus.toothLog.isFull())
   {
     //If the buffer is not yet full but TS has timed out, pad the rest of the buffer with 0s
     while(currentStatus.toothLog.toothHistoryIndex < _countof(currentStatus.toothLog.toothHistory))

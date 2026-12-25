@@ -5,6 +5,7 @@
 #pragma once
 
 #include <stdint.h>
+#include "preprocessor.h"
 
 namespace decoders {
 
@@ -22,11 +23,15 @@ namespace tooth_logger {
 
     uint32_t toothHistory[TOOTH_LOG_SIZE]={}; ///< Tooth trigger history - delta time (in uS) from last tooth (Indexed by @ref currentStatus.toothLog.toothHistoryIndex)
     uint8_t compositeLogHistory[TOOTH_LOG_SIZE]={};
-    uint8_t toothHistoryIndex = 0; ///< Current index to @ref currentStatus.toothLog.toothHistory array
-    bool isToothLog1Full = false;
+    uint8_t toothHistoryIndex = 0; ///< Current index to @ref toothHistory array
+
+    inline bool isFull(void) const
+    {
+      return toothHistoryIndex >= _countof(toothHistory);
+    }
 
     // Some code relies on tooth log containing less than UINT8_MAX items.
-    static_assert(TOOTH_LOG_SIZE<UINT8_MAX, "Check all uses of currentStatus.toothLog.toothHistory/toothHistoryIndex etc.");
+    static_assert(_countof(toothHistory)<UINT8_MAX, "Check all uses of toothHistory/toothHistoryIndex etc.");
   };
 
 }

@@ -32,7 +32,7 @@ static byte buildStatus1(const statuses &current)
     BIT_CHECK(getInjectorStatus(), 3),
     current.isDFCOActive,
     false, // Unused
-    current.toothLog.isToothLog1Full,
+    current.toothLog.isFull(),
   };
   return compressStatusBits(bits);
 }
@@ -719,7 +719,6 @@ void startToothLogger(void)
 {
   currentStatus.toothLogEnabled = true;
   currentStatus.compositeTriggerUsed = 0U; //Safety first (Should never be required)
-  currentStatus.toothLog.isToothLog1Full = false;
   currentStatus.toothLog.toothHistoryIndex = 0U;
 
   //Disconnect the standard interrupt and add the logger version
@@ -754,7 +753,6 @@ void startCompositeLogger(void)
 {
   currentStatus.compositeTriggerUsed = 2U;
   currentStatus.toothLogEnabled = false; //Safety first (Should never be required)
-  currentStatus.toothLog.isToothLog1Full = false;
   currentStatus.toothLog.toothHistoryIndex = 0U;
 
   //Disconnect the standard interrupt and add the logger version
@@ -783,7 +781,6 @@ void startCompositeLoggerTertiary(void)
 {
   currentStatus.compositeTriggerUsed = 3U;
   currentStatus.toothLogEnabled = false; //Safety first (Should never be required)
-  currentStatus.toothLog.isToothLog1Full = false;
   currentStatus.toothLog.toothHistoryIndex = 0U;
 
   //Disconnect the standard interrupt and add the logger version
@@ -805,8 +802,7 @@ void startCompositeLoggerCams(void)
 {
   currentStatus.compositeTriggerUsed = 4;
   currentStatus.toothLogEnabled = false; //Safety first (Should never be required)
-  currentStatus.toothLog.isToothLog1Full = false;
-  currentStatus.toothLog.toothHistoryIndex = 0;
+  currentStatus.toothLog.toothHistoryIndex = 0U;
 
   //Disconnect the standard interrupt and add the logger version
   if( (VSS_USES_RPM2() != true) && (FLEX_USES_RPM2() != true) )

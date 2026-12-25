@@ -7,7 +7,6 @@
 
 static void clearToothLog(statuses &current, uint8_t &startIndex)
 {
-  current.toothLog.isToothLog1Full = false;
   startIndex = 0;
   current.toothLog.toothHistoryIndex = 0;
 }
