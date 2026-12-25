@@ -10,8 +10,8 @@ extern void sendCompositeLog(Stream &serial);
 static void test_sendToothLog_full(void)
 {
   StreamFake<decoders::tooth_logger::tooth_log_t::TOOTH_HISTORY_BYTES + 7U> serial;
-  currentStatus.toothLog.toothHistory[0] = 0x12345678UL;
-  currentStatus.toothLog.toothHistory[1] = 0x9ABCDEF0UL;
+  currentStatus.toothLog.log[0] = { 0x12345678UL, 0 };
+  currentStatus.toothLog.log[1] = { 0x9ABCDEF0UL, 0 };
   currentStatus.toothLog.toothHistoryIndex = decoders::tooth_logger::tooth_log_t::TOOTH_LOG_SIZE;
   logItemsTransmitted = 0U;
 
@@ -43,7 +43,7 @@ static void test_sendToothLog_full(void)
 static void test_sendToothLog_pads_incomplete_log(void)
 {
   StreamFake<decoders::tooth_logger::tooth_log_t::TOOTH_HISTORY_BYTES + 7U> serial;
-  currentStatus.toothLog.toothHistory[0] = 0xA1B2C3D4UL;
+  currentStatus.toothLog.log[0] = { 0xA1B2C3D4UL, 0 };
   currentStatus.toothLog.toothHistoryIndex = 1U;
   logItemsTransmitted = 0U;
 
@@ -74,8 +74,8 @@ static void test_sendToothLog_pads_incomplete_log(void)
 static void test_sendToothLog_resumes_after_partial_write(void)
 {
   StreamFake<decoders::tooth_logger::tooth_log_t::TOOTH_HISTORY_BYTES + 7U> serial;
-  currentStatus.toothLog.toothHistory[0] = 0x12345678UL;
-  currentStatus.toothLog.toothHistory[1] = 0x9ABCDEF0UL;
+  currentStatus.toothLog.log[0] = { 0x12345678UL, 0 };
+  currentStatus.toothLog.log[1] = { 0x9ABCDEF0UL, 0 };
   currentStatus.toothLog.toothHistoryIndex = decoders::tooth_logger::tooth_log_t::TOOTH_LOG_SIZE;
   logItemsTransmitted = 0U;
 
@@ -108,10 +108,8 @@ static void test_sendToothLog_resumes_after_partial_write(void)
 static void test_sendCompositeLog_full(void)
 {
   StreamFake<decoders::tooth_logger::tooth_log_t::COMPOSITE_HISTORY_BYTES + 7U> serial;
-  currentStatus.toothLog.toothHistory[0] = 0x01020304UL;
-  currentStatus.toothLog.toothHistory[1] = 0x11223344UL;
-  currentStatus.toothLog.compositeLogHistory[0] = 0xA5U;
-  currentStatus.toothLog.compositeLogHistory[1] = 0x5AU;
+  currentStatus.toothLog.log[0] = { 0x01020304UL, 0xA5U };
+  currentStatus.toothLog.log[1] = { 0x11223344UL, 0x5AU };
   currentStatus.toothLog.toothHistoryIndex = decoders::tooth_logger::tooth_log_t::TOOTH_LOG_SIZE;
   logItemsTransmitted = 0U;
 
@@ -145,9 +143,8 @@ static void test_sendCompositeLog_full(void)
 static void test_sendCompositeLog_pads_incomplete_log(void)
 {
   StreamFake<decoders::tooth_logger::tooth_log_t::COMPOSITE_HISTORY_BYTES + 7U> serial;
-  currentStatus.toothLog.toothHistory[0] = 0xA1B2C3D4UL;
+  currentStatus.toothLog.log[0] = { 0xA1B2C3D4UL, 0x7EU };
   currentStatus.toothLog.toothHistoryIndex = 1U;
-  currentStatus.toothLog.compositeLogHistory[0] = 0x7EU;
   logItemsTransmitted = 0U;
 
   sendCompositeLog(serial);
@@ -180,10 +177,8 @@ static void test_sendCompositeLog_pads_incomplete_log(void)
 static void test_sendCompositeLog_resumes_after_partial_write(void)
 {
   StreamFake<decoders::tooth_logger::tooth_log_t::COMPOSITE_HISTORY_BYTES + 7U> serial;
-  currentStatus.toothLog.toothHistory[0] = 0x01020304UL;
-  currentStatus.toothLog.toothHistory[1] = 0x11223344UL;
-  currentStatus.toothLog.compositeLogHistory[0] = 0xA5U;
-  currentStatus.toothLog.compositeLogHistory[1] = 0x5AU;
+  currentStatus.toothLog.log[0] = { 0x01020304UL, 0xA5U };
+  currentStatus.toothLog.log[1] = { 0x11223344UL, 0x5AU };
   currentStatus.toothLog.toothHistoryIndex = decoders::tooth_logger::tooth_log_t::TOOTH_LOG_SIZE;
   logItemsTransmitted = 0U;
 

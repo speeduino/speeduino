@@ -220,7 +220,7 @@ TESTABLE_STATIC SerialStatus sendCompositeLog_legacy(Stream &serial, uint8_t &st
   }
 
   //TunerStudio has timed out, send a LOG of all 0s
-  fill(serial, (5U*_countof(currentStatus.toothLog.toothHistory)), 0);
+  fill(serial, decoders::tooth_logger::tooth_log_t::COMPOSITE_HISTORY_BYTES, 0);
   return SERIAL_INACTIVE; 
 }
 
@@ -1087,7 +1087,7 @@ SerialStatus sendToothLog_legacy(Stream &serial, uint8_t startIndex) /* Blocking
   else
   {
     //TunerStudio has timed out, send a LOG of all 0s
-    fill(serial, sizeof(currentStatus.toothLog.toothHistory), 0);
+    fill(serial, decoders::tooth_logger::tooth_log_t::TOOTH_HISTORY_BYTES, 0);
   }
   return SERIAL_INACTIVE; 
 }

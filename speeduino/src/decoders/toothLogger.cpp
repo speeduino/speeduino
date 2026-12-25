@@ -7,10 +7,9 @@ namespace tooth_logger {
 
 void tooth_log_t::pad(uint32_t tooth, uint8_t composite)
 {
-  while(toothHistoryIndex < _countof(toothHistory))
+  while(toothHistoryIndex < _countof(log))
   {
-    toothHistory[toothHistoryIndex] = tooth;
-    compositeLogHistory[toothHistoryIndex] = composite;
+    log[toothHistoryIndex] = { tooth, composite };
     toothHistoryIndex++;
   }
 }

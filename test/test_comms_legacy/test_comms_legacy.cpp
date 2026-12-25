@@ -878,8 +878,8 @@ static void test_legacySerialCommand_g_misnatch(void)
 static void test_sendToothLog_legacy_full(void)
 {
   StreamFake<decoders::tooth_logger::tooth_log_t::TOOTH_HISTORY_BYTES> serial;
-  currentStatus.toothLog.toothHistory[0] = 0xAABBCCDDUL;
-  currentStatus.toothLog.toothHistory[1] = 0x12345678UL;
+  currentStatus.toothLog.log[0] = { 0xAABBCCDDUL, 0 };
+  currentStatus.toothLog.log[1] = { 0x12345678UL, 0 };
   currentStatus.toothLog.toothHistoryIndex = decoders::tooth_logger::tooth_log_t::TOOTH_LOG_SIZE;
 
   auto status = sendToothLog_legacy(serial, 1U);
@@ -911,7 +911,7 @@ static void test_sendToothLog_legacy_empty(void)
 static void test_legacySerialCommand_z_full(void)
 {
   StreamFake<decoders::tooth_logger::tooth_log_t::TOOTH_HISTORY_BYTES> serial;
-  currentStatus.toothLog.toothHistory[0] = 0xAABBCCDDUL;
+  currentStatus.toothLog.log[0] = { 0xAABBCCDDUL, 0 };
   currentStatus.toothLog.toothHistoryIndex = decoders::tooth_logger::tooth_log_t::TOOTH_LOG_SIZE;
   serialStatusFlag = SERIAL_INACTIVE;
 
@@ -1000,7 +1000,7 @@ static void test_legacySerialCommand_T_tooth_log(void)
 {
   StreamFake<decoders::tooth_logger::tooth_log_t::TOOTH_HISTORY_BYTES> serial;
   serial.readBuffer = {0U, 0U, 0U, 0U, 1U, 0U};
-  currentStatus.toothLog.toothHistory[0] = 0xAABBCCDDUL;
+  currentStatus.toothLog.log[0] = { 0xAABBCCDDUL, 0 };
   currentStatus.toothLog.toothHistoryIndex = decoders::tooth_logger::tooth_log_t::TOOTH_LOG_SIZE;
   currentStatus.toothLog.toothLogEnabled = true;
   currentStatus.toothLog.compositeTriggerUsed = 0U;
@@ -1023,8 +1023,7 @@ static void test_legacySerialCommand_T_composite_log(void)
 {
   StreamFake<6, 5U * TOOTH_LOG_SIZE> serial;
   serial.readBuffer = {0U, 0U, 0U, 0U, 1U, 0U};
-  currentStatus.toothLog.toothHistory[0] = 0x01020304UL;
-  currentStatus.toothLog.compositeLogHistory[0] = 0xA5U;
+  currentStatus.toothLog.log[0] = { 0x01020304UL, 0xA5U };
   currentStatus.toothLog.toothHistoryIndex = decoders::tooth_logger::tooth_log_t::TOOTH_LOG_SIZE;
   currentStatus.toothLog.toothLogEnabled = false;
   currentStatus.toothLog.compositeTriggerUsed = 2U;
@@ -1061,10 +1060,8 @@ static void test_legacySerialCommand_T_no_logger(void)
 
 static void test_sendCompositeLog_legacy_resume(void)
 {
-  currentStatus.toothLog.toothHistory[0] = 0x01020304UL;
-  currentStatus.toothLog.toothHistory[1] = 0x11223344UL;
-  currentStatus.toothLog.compositeLogHistory[0] = 0xA5U;
-  currentStatus.toothLog.compositeLogHistory[1] = 0x5AU;
+  currentStatus.toothLog.log[0] = { 0x01020304UL, 0xA5U };
+  currentStatus.toothLog.log[1] = { 0x11223344UL, 0x5AU };
   currentStatus.toothLog.toothHistoryIndex = decoders::tooth_logger::tooth_log_t::TOOTH_LOG_SIZE;
   logItemsTransmitted = 0;
 

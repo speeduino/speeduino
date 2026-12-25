@@ -150,14 +150,14 @@ static inline void addToothLogEntry(unsigned long toothTime, byte whichTooth)
       //Tooth log only works on the Crank tooth
       if(whichTooth == TOOTH_CRANK)
       { 
-        currentStatus.toothLog.toothHistory[currentStatus.toothLog.toothHistoryIndex] = toothTime; //Set the value in the log. 
+        currentStatus.toothLog.log[currentStatus.toothLog.toothHistoryIndex].toothTime = toothTime; //Set the value in the log. 
         valueLogged = true;
       } 
     }
     else if(currentStatus.toothLog.compositeTriggerUsed > 0)
     {
-      currentStatus.toothLog.compositeLogHistory[currentStatus.toothLog.toothHistoryIndex] = getCompositeLogEntry(whichTooth, currentStatus.decoder, _decoderState, currentStatus.toothLog.compositeTriggerUsed);
-      currentStatus.toothLog.toothHistory[currentStatus.toothLog.toothHistoryIndex] = micros();
+      currentStatus.toothLog.log[currentStatus.toothLog.toothHistoryIndex].flags = getCompositeLogEntry(whichTooth, currentStatus.decoder, _decoderState, currentStatus.toothLog.compositeTriggerUsed);
+      currentStatus.toothLog.log[currentStatus.toothLog.toothHistoryIndex].toothTime = micros();
       valueLogged = true;
     }
 
