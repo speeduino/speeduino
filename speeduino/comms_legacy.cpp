@@ -210,22 +210,20 @@ TESTABLE_STATIC void sendPage(Stream &serial, uint8_t pageNum)
   }
 }
 
-TESTABLE_STATIC SerialStatus sendCompositeLog_legacy(Stream &serial, byte startOffset) /* Non-blocking */
+TESTABLE_STATIC SerialStatus sendCompositeLog_legacy(Stream &serial, uint8_t &startIndex) /* Non-blocking */
 {
   if (currentStatus.isToothLog1Full) //Sanity check. Flagging system means this should always be true
   {
-      for (uint8_t x = startOffset; x < _countof(toothHistory); ++x)
+      for (; startIndex < _countof(toothHistory); ++startIndex)
       {
         //Check whether the tx buffer still has space
         if(serial.availableForWrite() < 4) 
         { 
-          //tx buffer is full. Store the current state so it can be resumed later
-          logItemsTransmitted = x;
           return SERIAL_TRANSMIT_COMPOSITE_INPROGRESS_LEGACY;
         }
 
-        (void)writeBigEndian(serial, toothHistory[x]); //This combined runtime (in us) that the log was going for by this record)
-        (void)serial.write(compositeLogHistory[x]); //The status byte (Indicates the trigger edge, whether it was a pri/sec pulse, the sync status)
+        (void)writeBigEndian(serial, toothHistory[startIndex]); //This combined runtime (in us) that the log was going for by this record)
+        (void)serial.write(compositeLogHistory[startIndex]); //The status byte (Indicates the trigger edge, whether it was a pri/sec pulse, the sync status)
       }
       currentStatus.isToothLog1Full = false;
       toothHistoryIndex = 0;
@@ -501,8 +499,9 @@ TESTABLE_STATIC void legacySerialCommand(char cmd, Stream &serial)
       if(serial.available() >= 6)
       {
         drain(serial, 6); // Ignore first 6 bytes
-        if(currentStatus.toothLogEnabled == true) { serialStatusFlag = sendToothLog_legacy(serial, 0); } //Sends tooth log values as ints
-        else if (currentStatus.compositeTriggerUsed > 0) { serialStatusFlag = sendCompositeLog_legacy(serial, 0); }
+        logItemsTransmitted = 0;
+        if(currentStatus.toothLogEnabled == true) { serialStatusFlag = sendToothLog_legacy(serial, logItemsTransmitted); } //Sends tooth log values as ints
+        else if (currentStatus.compositeTriggerUsed > 0) { serialStatusFlag = sendCompositeLog_legacy(serial, logItemsTransmitted); }
         else
         {
           serialStatusFlag = SERIAL_INACTIVE;

@@ -16,6 +16,7 @@
 extern void sendValuesLegacy(Stream &serial, const statuses &current);
 extern void sendPage(Stream &serial, uint8_t pageNum);
 extern void legacySerialCommand(char cmd, Stream &serial);
+extern SerialStatus sendCompositeLog_legacy(Stream &serial, uint8_t &startIndex);
 extern byte buildEngineStatus(const statuses &current);
 
 static SerialStatus selectPageOne(void)
@@ -1086,13 +1087,14 @@ static void test_sendCompositeLog_legacy_resume(void)
   compositeLogHistory[0] = 0xA5U;
   compositeLogHistory[1] = 0x5AU;
   toothHistoryIndex = 2U;
+  logItemsTransmitted = 0;
   currentStatus.isToothLog1Full = true;
 
   constexpr uint16_t WRITE_PREFIX_SIZE = 0;
   constexpr uint16_t ONE_ITEM_SIZE = WRITE_PREFIX_SIZE + sizeof(toothHistory[0]) + sizeof(compositeLogHistory[0]);
   {
     StreamFake<ONE_ITEM_SIZE> serial;
-    auto status = sendCompositeLog_legacy(serial, 0U);
+    auto status = sendCompositeLog_legacy(serial, logItemsTransmitted);
 
     TEST_ASSERT_EQUAL_UINT16(serial.writeBuffer.size(), serial.writeIndex);
     TEST_ASSERT_EQUAL_UINT8(0x01U, serial.writeBuffer[0]);
@@ -1128,8 +1130,9 @@ static void test_sendCompositeLog_legacy_empty(void)
 {
   StreamFake<5U * TOOTH_LOG_SIZE> serial;
   currentStatus.isToothLog1Full = false;
+  logItemsTransmitted = 0;
 
-  auto status = sendCompositeLog_legacy(serial, 0U);
+  auto status = sendCompositeLog_legacy(serial, logItemsTransmitted);
 
   TEST_ASSERT_EQUAL_UINT16(5U * TOOTH_LOG_SIZE, serial.writeIndex);
   for (uint16_t i = 0U; i < serial.writeIndex; ++i)

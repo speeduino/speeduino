@@ -80,6 +80,4 @@ void sendValues(uint16_t offset, uint16_t packetLength, byte cmd, Stream &target
 void sendValuesLegacy(void);
 void sendPageASCII(void);
 SerialStatus sendToothLog_legacy(Stream &serial, byte startOffset);
-SerialStatus sendCompositeLog_legacy(Stream &serial, byte startOffset);
-
 #endif // COMMS_LEGACY_H
