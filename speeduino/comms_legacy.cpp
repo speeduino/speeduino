@@ -30,6 +30,7 @@ A full copy of the license may be found in the projects root directory
 #include "src/comms/write_utils.h"
 #include "src/comms/read_utils.h"
 #include "src/comms/timeout.h"
+#include "src/comms/tooth_logs.h"
 
 // This minimizes RAM usage at no performance cost
 #pragma GCC optimize ("Os") 
@@ -214,25 +215,12 @@ TESTABLE_STATIC SerialStatus sendCompositeLog_legacy(Stream &serial, uint8_t &st
 {
   if (currentStatus.isToothLog1Full) //Sanity check. Flagging system means this should always be true
   {
-      for (; startIndex < _countof(toothHistory); ++startIndex)
-      {
-        //Check whether the tx buffer still has space
-        if(serial.availableForWrite() < 4) 
-        { 
-          return SERIAL_TRANSMIT_COMPOSITE_INPROGRESS_LEGACY;
-        }
-
-        (void)writeBigEndian(serial, toothHistory[startIndex]); //This combined runtime (in us) that the log was going for by this record)
-        (void)serial.write(compositeLogHistory[startIndex]); //The status byte (Indicates the trigger edge, whether it was a pri/sec pulse, the sync status)
-      }
-      currentStatus.isToothLog1Full = false;
-      toothHistoryIndex = 0;
+    auto status = writeCompositeLog(serial, currentStatus, startIndex);
+    return status==SERIAL_TRANSMIT_COMPOSITE_INPROGRESS ? SERIAL_TRANSMIT_COMPOSITE_INPROGRESS_LEGACY : status;
   }
-  else 
-  { 
-    //TunerStudio has timed out, send a LOG of all 0s
-    fill(serial, (5U*_countof(toothHistory)), 0);
-  } 
+
+  //TunerStudio has timed out, send a LOG of all 0s
+  fill(serial, (5U*_countof(toothHistory)), 0);
   return SERIAL_INACTIVE; 
 }
 

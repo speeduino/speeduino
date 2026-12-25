@@ -33,6 +33,7 @@ A full copy of the license may be found in the projects root directory
 #include "src/comms/write_utils.h"
 #include "src/comms/timeout.h"
 #include "src/comms/read_utils.h"
+#include "src/comms/tooth_logs.h"
 
 /** @defgroup group-serial-comms-impl Serial comms implementation
  * @{
@@ -1113,7 +1114,6 @@ TESTABLE_STATIC void sendToothLog(Stream &serial)
   (void)writeBigEndian(serial, calcToothLogCrc());
 }
 
-
 static uint32_t calcCompositeLogCrc(void)
 {
   const uint8_t returnCode = SERIAL_RC_OK;
@@ -1151,27 +1151,12 @@ TESTABLE_STATIC void sendCompositeLog(Stream &serial)
     writeByteReliableBlocking(serial, SERIAL_RC_OK);
   }
 
-  for (; logItemsTransmitted < _countof(toothHistory); logItemsTransmitted++)
+  serialStatusFlag = writeCompositeLog(serial, currentStatus, logItemsTransmitted);
+  if (serialStatusFlag==SERIAL_INACTIVE)
   {
-    //Check whether the tx buffer still has space
-    if((uint16_t)serial.availableForWrite() < sizeof(toothHistory[logItemsTransmitted])+sizeof(compositeLogHistory[logItemsTransmitted])) 
-    { 
-      //tx buffer is full. Store the current state so it can be resumed later
-      serialStatusFlag = SERIAL_TRANSMIT_COMPOSITE_INPROGRESS;
-      return;
-    }
-
-    (void)writeBigEndian(serial, toothHistory[logItemsTransmitted]); //This combined runtime (in us) that the log was going for by this record
-    //The status byte (Indicates the trigger edge, whether it was a pri/sec pulse, the sync status)
-    writeByteReliableBlocking(serial, compositeLogHistory[logItemsTransmitted]);
+    // Send completed: transmit the CRC
+    (void)writeBigEndian(serial, calcCompositeLogCrc());
   }
-  currentStatus.isToothLog1Full = false;
-  toothHistoryIndex = 0;
-  serialStatusFlag = SERIAL_INACTIVE;
-  logItemsTransmitted = 0;
-
-  //Send the CRC
-  (void)writeBigEndian(serial, calcCompositeLogCrc());
 }
 
 bool storageWriteTimeoutExpired(void) {
