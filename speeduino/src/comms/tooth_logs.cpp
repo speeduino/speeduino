@@ -7,25 +7,25 @@
 
 static void clearToothLog(statuses &current, uint8_t &startIndex)
 {
-  current.isToothLog1Full = false;
+  current.toothLog.isToothLog1Full = false;
   startIndex = 0;
-  toothHistoryIndex = 0;
+  current.toothLog.toothHistoryIndex = 0;
 }
 
 SerialStatus writeCompositeLog(Stream &serial, statuses &current, uint8_t &startIndex)
 {
-  for (; startIndex < _countof(toothHistory); startIndex++)
+  for (; startIndex < _countof(current.toothLog.toothHistory); startIndex++)
   {
     //Check whether the tx buffer still has space
-    if((uint16_t)serial.availableForWrite() < sizeof(toothHistory[startIndex])+sizeof(compositeLogHistory[startIndex])) 
+    if((uint16_t)serial.availableForWrite() < sizeof(current.toothLog.toothHistory[startIndex])+sizeof(current.toothLog.compositeLogHistory[startIndex])) 
     { 
       //tx buffer is full. Store the current state so it can be resumed later
       return SERIAL_TRANSMIT_COMPOSITE_INPROGRESS;
     }
 
-    (void)writeBigEndian(serial, toothHistory[startIndex]); //This combined runtime (in us) that the log was going for by this record
+    (void)writeBigEndian(serial, current.toothLog.toothHistory[startIndex]); //This combined runtime (in us) that the log was going for by this record
     //The status byte (Indicates the trigger edge, whether it was a pri/sec pulse, the sync status)
-    writeByteReliableBlocking(serial, compositeLogHistory[startIndex]);
+    writeByteReliableBlocking(serial, current.toothLog.compositeLogHistory[startIndex]);
   }
   clearToothLog(current, startIndex);
   return SERIAL_INACTIVE;
@@ -33,7 +33,7 @@ SerialStatus writeCompositeLog(Stream &serial, statuses &current, uint8_t &start
 
 SerialStatus writeToothLog(Stream &serial, statuses &current, uint8_t &startIndex)
 {  
-  for (; startIndex < _countof(toothHistory); ++startIndex)
+  for (; startIndex < _countof(current.toothLog.toothHistory); ++startIndex)
   {
     //Check whether the tx buffer still has space
     if(serial.availableForWrite() < 4) 
@@ -43,7 +43,7 @@ SerialStatus writeToothLog(Stream &serial, statuses &current, uint8_t &startInde
     }
 
     //Transmit the tooth time
-    (void)writeBigEndian(serial, toothHistory[startIndex]);
+    (void)writeBigEndian(serial, current.toothLog.toothHistory[startIndex]);
   }
   clearToothLog(current, startIndex);
   return SERIAL_INACTIVE;

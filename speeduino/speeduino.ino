@@ -300,7 +300,7 @@ BEGIN_LTO_ALWAYS_INLINE(void) loop(void)
       #endif
 
       //And check whether the tooth log buffer is ready
-      if(toothHistoryIndex > _countof(toothHistory)) { currentStatus.isToothLog1Full = true; }
+      if(currentStatus.toothLog.toothHistoryIndex > _countof(currentStatus.toothLog.toothHistory)) { currentStatus.toothLog.isToothLog1Full = true; }
     }
     if(BIT_CHECK(currentStatus.LOOP_TIMER, BIT_TIMER_10HZ)) //10 hertz
     {

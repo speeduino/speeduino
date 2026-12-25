@@ -213,14 +213,14 @@ TESTABLE_STATIC void sendPage(Stream &serial, uint8_t pageNum)
 
 TESTABLE_STATIC SerialStatus sendCompositeLog_legacy(Stream &serial, uint8_t &startIndex) /* Non-blocking */
 {
-  if (currentStatus.isToothLog1Full) //Sanity check. Flagging system means this should always be true
+  if (currentStatus.toothLog.isToothLog1Full) //Sanity check. Flagging system means this should always be true
   {
     auto status = writeCompositeLog(serial, currentStatus, startIndex);
     return status==SERIAL_TRANSMIT_COMPOSITE_INPROGRESS ? SERIAL_TRANSMIT_COMPOSITE_INPROGRESS_LEGACY : status;
   }
 
   //TunerStudio has timed out, send a LOG of all 0s
-  fill(serial, (5U*_countof(toothHistory)), 0);
+  fill(serial, (5U*_countof(currentStatus.toothLog.toothHistory)), 0);
   return SERIAL_INACTIVE; 
 }
 
@@ -1076,7 +1076,7 @@ void sendPageASCII(void)
 SerialStatus sendToothLog_legacy(Stream &serial, uint8_t startIndex) /* Blocking */
 {
   //We need TOOTH_LOG_SIZE number of records to send to TunerStudio. If there aren't that many in the buffer then we just return and wait for the next call
-  if (currentStatus.isToothLog1Full) //Sanity check. Flagging system means this should always be true
+  if (currentStatus.toothLog.isToothLog1Full) //Sanity check. Flagging system means this should always be true
   {
     auto status = writeToothLog(serial, currentStatus, startIndex);
     while (status!=SERIAL_INACTIVE)
@@ -1087,7 +1087,7 @@ SerialStatus sendToothLog_legacy(Stream &serial, uint8_t startIndex) /* Blocking
   else
   {
     //TunerStudio has timed out, send a LOG of all 0s
-    fill(serial, sizeof(toothHistory), 0);
+    fill(serial, sizeof(currentStatus.toothLog.toothHistory), 0);
   }
   return SERIAL_INACTIVE; 
 }

@@ -1062,9 +1062,9 @@ static uint32_t calcToothLogCrc(void)
   
   uint32_t crc = crcCalculator.crc32(&returnCode, 1);
 
-  for (uint8_t i = 0; i < _countof(toothHistory); ++i)
+  for (uint8_t i = 0; i < _countof(currentStatus.toothLog.toothHistory); ++i)
   {
-    uint32_t transmitted = reverse_bytes(toothHistory[i]);
+    uint32_t transmitted = reverse_bytes(currentStatus.toothLog.toothHistory[i]);
     crc = crcCalculator.crc32_upd((const byte*)&transmitted, sizeof(transmitted));
   }
 
@@ -1074,20 +1074,20 @@ static uint32_t calcToothLogCrc(void)
 TESTABLE_STATIC void sendToothLog(Stream &serial)
 {
   //We need TOOTH_LOG_SIZE number of records to send to TunerStudio. If there aren't that many in the buffer then we just return and wait for the next call
-  if (currentStatus.isToothLog1Full == false) 
+  if (currentStatus.toothLog.isToothLog1Full == false) 
   {
     //If the buffer is not yet full but TS has timed out, pad the rest of the buffer with 0s
-    while(toothHistoryIndex < _countof(toothHistory))
+    while(currentStatus.toothLog.toothHistoryIndex < _countof(currentStatus.toothLog.toothHistory))
     {
-      toothHistory[toothHistoryIndex] = 0;
-      toothHistoryIndex++;
+      currentStatus.toothLog.toothHistory[currentStatus.toothLog.toothHistoryIndex] = 0;
+      currentStatus.toothLog.toothHistoryIndex++;
     }
   }
 
   if(logItemsTransmitted == 0U)
   {
     //Transmit the size of the packet
-    (void)writeBigEndian(serial, (uint16_t)(sizeof(toothHistory) + 1U)); //Size of the tooth log (uint32_t values) plus the return code
+    (void)writeBigEndian(serial, (uint16_t)(sizeof(currentStatus.toothLog.toothHistory) + 1U)); //Size of the tooth log (uint32_t values) plus the return code
     //Send the return code
     writeByteReliableBlocking(serial, SERIAL_RC_OK);
   }
@@ -1107,32 +1107,33 @@ static uint32_t calcCompositeLogCrc(void)
   
   uint32_t crc = crcCalculator.crc32(&returnCode, 1);
 
-  for (uint8_t i = 0; i < _countof(toothHistory); ++i)
+  for (uint8_t i = 0; i < _countof(currentStatus.toothLog.toothHistory); ++i)
   {
-    uint32_t transmitted = reverse_bytes(toothHistory[i]);
+    uint32_t transmitted = reverse_bytes(currentStatus.toothLog.toothHistory[i]);
     crc = crcCalculator.crc32_upd((const byte*)&transmitted, sizeof(transmitted));
-    crc = crcCalculator.crc32_upd((const byte*)&compositeLogHistory[i], sizeof(compositeLogHistory[i]));
+    crc = crcCalculator.crc32_upd((const byte*)&currentStatus.toothLog.compositeLogHistory[i], sizeof(currentStatus.toothLog.compositeLogHistory[i]));
   }
 
   return crc;
 }
 TESTABLE_STATIC void sendCompositeLog(Stream &serial)
 {
-  if ( currentStatus.isToothLog1Full == false )
+  if ( currentStatus.toothLog.isToothLog1Full == false )
   {
     //If the buffer is not yet full but TS has timed out, pad the rest of the buffer with 0s
-    while(toothHistoryIndex < _countof(toothHistory))
+    while(currentStatus.toothLog.toothHistoryIndex < _countof(currentStatus.toothLog.toothHistory))
     {
-      toothHistory[toothHistoryIndex] = toothHistoryIndex == 0U ? 0U : toothHistory[toothHistoryIndex-1U]; //Composite logger needs a realistic time value to display correctly. Copy the last value
-      compositeLogHistory[toothHistoryIndex] = 0U;
-      toothHistoryIndex++;
+      currentStatus.toothLog.toothHistory[currentStatus.toothLog.toothHistoryIndex] = currentStatus.toothLog.toothHistoryIndex == 0U ? 0U : currentStatus.toothLog.toothHistory[currentStatus.toothLog.toothHistoryIndex-1U]; //Composite logger needs a realistic time value to display correctly. Copy the last value
+      currentStatus.toothLog.compositeLogHistory[currentStatus.toothLog.toothHistoryIndex] = 0U;
+      currentStatus.toothLog.toothHistoryIndex++;
     }
   }
 
   if(logItemsTransmitted == 0U)
   { 
     //Transmit the size of the packet
-    (void)writeBigEndian(serial, (uint16_t)(sizeof(toothHistory) + sizeof(compositeLogHistory) + 1U)); //Size of the tooth log (uint32_t values) plus the return code
+    (void)writeBigEndian(serial, (uint16_t)(sizeof(currentStatus.toothLog.toothHistory) + sizeof(currentStatus.toothLog.compositeLogHistory) + 1U)); //Size of the tooth log (uint32_t values) plus the return code
+    
     //Send the return code
     writeByteReliableBlocking(serial, SERIAL_RC_OK);
   }

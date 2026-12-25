@@ -11,6 +11,7 @@
 #include "bit_manip.h"
 #include "maths.h"
 #include "decoder_t.h"
+#include "src/decoders/toothLogger.h"
 
 // Forward declares
 struct config4;
@@ -216,8 +217,6 @@ struct statuses {
   // Status1 fields as defined in the INI
   // cppcheck-suppress misra-c2012-6.1 ; False positive - MISRA C:2012 Rule (R 6.1) permits the use of boolean for bit fields.
   bool isDFCOActive : 1;  ///< Deceleration Fuel Cut Off status: true == active, false == inactive
-  // cppcheck-suppress misra-c2012-6.1 ; False positive - MISRA C:2012 Rule (R 6.1) permits the use of boolean for bit fields.
-  volatile bool isToothLog1Full : 1; ///< Boost Cut status: true == active, false == inactive
 
   // cppcheck-suppress misra-c2012-6.1 ; False positive - MISRA C:2012 Rule (R 6.1) permits the use of boolean for bit fields.
   bool softLimitActive : 1; ///< Soft limit status: true == on, false == off 
@@ -379,4 +378,6 @@ struct statuses {
   vvtStatus_t vvt2;
 
   launchStatus_t launchStatus;
+
+  decoders::tooth_logger::tooth_log_t toothLog;
 };

@@ -40,7 +40,7 @@ static void testToothInProgress(void)
 
 static void testToothInProgressLegacy(void)
 {
-  StreamFake<3, sizeof(toothHistory)> serial;
+  StreamFake<3, sizeof(currentStatus.toothLog.toothHistory)> serial;
 
   serialStatusFlag = SERIAL_TRANSMIT_TOOTH_INPROGRESS_LEGACY;
   serialTransmit(serial);

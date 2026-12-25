@@ -221,7 +221,7 @@ void initialiseAll(void)
     currentStatus.syncLossCounter = 0;
     currentStatus.crankRPM = ((unsigned int)configPage4.crankRPM * 10); //Crank RPM limit (Saves us calculating this over and over again. It's updated once per second in timers.ino)
     currentStatus.engineProtect.reset();
-    toothHistoryIndex = 0;
+    currentStatus.toothLog.toothHistoryIndex = 0;
     
     noInterrupts();
     currentStatus.decoder = buildDecoder(configPage4.TrigPattern);

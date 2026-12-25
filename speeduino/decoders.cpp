@@ -95,7 +95,7 @@ constexpr uint8_t COMPOSITE_ENGINE_CYCLE = 5;
 /** Universal (shared between decoders) decoder routines. */
 // whichTooth - 0 for Primary (Crank), 1 for Secondary (Cam)
 
-/** Add tooth log entry to toothHistory (array).
+/** Add tooth log entry to currentStatus.toothLog.toothHistory (array).
  * Enabled by (either) currentStatus.toothLogEnabled and currentStatus.compositeTriggerUsed.
  * @param toothTime - Tooth Time
  * @param whichTooth - 0 for Primary (Crank), 2 for Secondary (Cam) 3 for Tertiary (Cam)
@@ -103,7 +103,7 @@ constexpr uint8_t COMPOSITE_ENGINE_CYCLE = 5;
 static inline void addToothLogEntry(unsigned long toothTime, byte whichTooth)
 {
   // cppcheck-suppress misra-c2012-14.4 ; False positive - volatile is messing up the check
-  if(currentStatus.isToothLog1Full) { return; }
+  if(currentStatus.toothLog.isToothLog1Full) { return; }
   //High speed tooth logging history
   if( (currentStatus.toothLogEnabled == true) || (currentStatus.compositeTriggerUsed > 0) ) 
   {
@@ -113,55 +113,55 @@ static inline void addToothLogEntry(unsigned long toothTime, byte whichTooth)
       //Tooth log only works on the Crank tooth
       if(whichTooth == TOOTH_CRANK)
       { 
-        toothHistory[toothHistoryIndex] = toothTime; //Set the value in the log. 
+        currentStatus.toothLog.toothHistory[currentStatus.toothLog.toothHistoryIndex] = toothTime; //Set the value in the log. 
         valueLogged = true;
       } 
     }
     else if(currentStatus.compositeTriggerUsed > 0)
     {
-      compositeLogHistory[toothHistoryIndex] = 0;
+      currentStatus.toothLog.compositeLogHistory[currentStatus.toothLog.toothHistoryIndex] = 0;
       if(currentStatus.compositeTriggerUsed == 4)
       {
         // we want to display both cams so swap the values round to display primary as cam1 and secondary as cam2, include the crank in the data as the third output
-        if(currentStatus.decoder.secondary.isPinHigh()) { BIT_SET(compositeLogHistory[toothHistoryIndex], COMPOSITE_LOG_PRI); }
-        if(currentStatus.decoder.tertiary.isPinHigh()) { BIT_SET(compositeLogHistory[toothHistoryIndex], COMPOSITE_LOG_SEC); }
-        if(currentStatus.decoder.primary.isPinHigh()) { BIT_SET(compositeLogHistory[toothHistoryIndex], COMPOSITE_LOG_THIRD); }
-        if(whichTooth > TOOTH_CAM_SECONDARY) { BIT_SET(compositeLogHistory[toothHistoryIndex], COMPOSITE_LOG_TRIG); }
+        if(currentStatus.decoder.secondary.isPinHigh()) { BIT_SET(currentStatus.toothLog.compositeLogHistory[currentStatus.toothLog.toothHistoryIndex], COMPOSITE_LOG_PRI); }
+        if(currentStatus.decoder.tertiary.isPinHigh()) { BIT_SET(currentStatus.toothLog.compositeLogHistory[currentStatus.toothLog.toothHistoryIndex], COMPOSITE_LOG_SEC); }
+        if(currentStatus.decoder.primary.isPinHigh()) { BIT_SET(currentStatus.toothLog.compositeLogHistory[currentStatus.toothLog.toothHistoryIndex], COMPOSITE_LOG_THIRD); }
+        if(whichTooth > TOOTH_CAM_SECONDARY) { BIT_SET(currentStatus.toothLog.compositeLogHistory[currentStatus.toothLog.toothHistoryIndex], COMPOSITE_LOG_TRIG); }
       }
       else
       {
         // we want to display crank and one of the cams
-        if(currentStatus.decoder.primary.isPinHigh()) { BIT_SET(compositeLogHistory[toothHistoryIndex], COMPOSITE_LOG_PRI); }
+        if(currentStatus.decoder.primary.isPinHigh()) { BIT_SET(currentStatus.toothLog.compositeLogHistory[currentStatus.toothLog.toothHistoryIndex], COMPOSITE_LOG_PRI); }
         if(currentStatus.compositeTriggerUsed == 3)
         { 
           // display cam2 and also log data for cam 1
-          if(currentStatus.decoder.tertiary.isPinHigh()) { BIT_SET(compositeLogHistory[toothHistoryIndex], COMPOSITE_LOG_SEC); } // only the COMPOSITE_LOG_SEC value is visualised hence the swapping of the data
-          if(currentStatus.decoder.secondary.isPinHigh()) { BIT_SET(compositeLogHistory[toothHistoryIndex], COMPOSITE_LOG_THIRD); } 
+          if(currentStatus.decoder.tertiary.isPinHigh()) { BIT_SET(currentStatus.toothLog.compositeLogHistory[currentStatus.toothLog.toothHistoryIndex], COMPOSITE_LOG_SEC); } // only the COMPOSITE_LOG_SEC value is visualised hence the swapping of the data
+          if(currentStatus.decoder.secondary.isPinHigh()) { BIT_SET(currentStatus.toothLog.compositeLogHistory[currentStatus.toothLog.toothHistoryIndex], COMPOSITE_LOG_THIRD); } 
         } 
         else
         { 
           // display cam1 and also log data for cam 2 - this is the historic composite view
-          if(currentStatus.decoder.secondary.isPinHigh()) { BIT_SET(compositeLogHistory[toothHistoryIndex], COMPOSITE_LOG_SEC); } 
-          if(currentStatus.decoder.tertiary.isPinHigh()) { BIT_SET(compositeLogHistory[toothHistoryIndex], COMPOSITE_LOG_THIRD); }
+          if(currentStatus.decoder.secondary.isPinHigh()) { BIT_SET(currentStatus.toothLog.compositeLogHistory[currentStatus.toothLog.toothHistoryIndex], COMPOSITE_LOG_SEC); } 
+          if(currentStatus.decoder.tertiary.isPinHigh()) { BIT_SET(currentStatus.toothLog.compositeLogHistory[currentStatus.toothLog.toothHistoryIndex], COMPOSITE_LOG_THIRD); }
         }
-        if(whichTooth > TOOTH_CRANK) { BIT_SET(compositeLogHistory[toothHistoryIndex], COMPOSITE_LOG_TRIG); }
+        if(whichTooth > TOOTH_CRANK) { BIT_SET(currentStatus.toothLog.compositeLogHistory[currentStatus.toothLog.toothHistoryIndex], COMPOSITE_LOG_TRIG); }
       }  
-      if(_decoderState.syncStatus==SyncStatus::Full) { BIT_SET(compositeLogHistory[toothHistoryIndex], COMPOSITE_LOG_SYNC); }
+      if(_decoderState.syncStatus==SyncStatus::Full) { BIT_SET(currentStatus.toothLog.compositeLogHistory[currentStatus.toothLog.toothHistoryIndex], COMPOSITE_LOG_SYNC); }
 
       if(_decoderState.revolutionOne == 1)
-      { BIT_SET(compositeLogHistory[toothHistoryIndex], COMPOSITE_ENGINE_CYCLE);}
+      { BIT_SET(currentStatus.toothLog.compositeLogHistory[currentStatus.toothLog.toothHistoryIndex], COMPOSITE_ENGINE_CYCLE);}
       else
-      { BIT_CLEAR(compositeLogHistory[toothHistoryIndex], COMPOSITE_ENGINE_CYCLE);}
+      { BIT_CLEAR(currentStatus.toothLog.compositeLogHistory[currentStatus.toothLog.toothHistoryIndex], COMPOSITE_ENGINE_CYCLE);}
 
-      toothHistory[toothHistoryIndex] = micros();
+      currentStatus.toothLog.toothHistory[currentStatus.toothLog.toothHistoryIndex] = micros();
       valueLogged = true;
     }
 
     //If there has been a value logged above, update the indexes
     if(valueLogged == true)
     {
-      currentStatus.isToothLog1Full = toothHistoryIndex >= (_countof(toothHistory)-1);
-      if (!currentStatus.isToothLog1Full) { ++toothHistoryIndex; }
+      currentStatus.toothLog.isToothLog1Full = currentStatus.toothLog.toothHistoryIndex >= (_countof(currentStatus.toothLog.toothHistory)-1);
+      if (!currentStatus.toothLog.isToothLog1Full) { ++currentStatus.toothLog.toothHistoryIndex; }
     }
 
 
