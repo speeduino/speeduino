@@ -74,6 +74,17 @@ namespace tooth_logger {
     static constexpr uint16_t COMPOSITE_LOG_ITEM_BYTES = sizeof(log[0]);
     static constexpr uint16_t COMPOSITE_HISTORY_BYTES = TOOTH_LOG_SIZE * COMPOSITE_LOG_ITEM_BYTES;
 
+    void startLogging(LogType logType)
+    {
+      this->logType = logType;
+      log.clear();
+    }
+
+    void stopLogging(void)
+    {
+      logType = LogType::None;
+    }
+
     /** @brief Is the log full? */
     inline bool isFull(void) const
     {

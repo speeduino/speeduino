@@ -717,8 +717,7 @@ static inline void attachLoggerInterrupt(uint8_t pin, void (*loggerISR)(void))
 
 void startToothLogger(void)
 {
-  currentStatus.toothLog.logType = decoders::tooth_logger::LogType::Tooth;
-  currentStatus.toothLog.clear();
+  currentStatus.toothLog.startLogging(decoders::tooth_logger::LogType::Tooth);
 
   //Disconnect the standard interrupt and add the logger version
   attachLoggerInterrupt( pinNumbers.pinTrigger, loggerPrimaryISR );
@@ -737,7 +736,7 @@ static inline void detachLoggerInterrupt(uint8_t pin, interrupt_t &decoderInterr
 
 void stopToothLogger(void)
 {
-  currentStatus.toothLog.logType = decoders::tooth_logger::LogType::None;
+  currentStatus.toothLog.stopLogging();
 
   //Disconnect the logger interrupts and attach the normal ones
   detachLoggerInterrupt( pinNumbers.pinTrigger, currentStatus.decoder.primary );
@@ -750,8 +749,7 @@ void stopToothLogger(void)
 
 void startCompositeLogger(void)
 {
-  currentStatus.toothLog.logType = decoders::tooth_logger::LogType::Composite;
-  currentStatus.toothLog.clear();
+  currentStatus.toothLog.startLogging(decoders::tooth_logger::LogType::Composite);
 
   //Disconnect the standard interrupt and add the logger version
   attachLoggerInterrupt( pinNumbers.pinTrigger, loggerPrimaryISR );
@@ -764,7 +762,7 @@ void startCompositeLogger(void)
 
 void stopCompositeLogger(void)
 {
-  currentStatus.toothLog.logType = decoders::tooth_logger::LogType::None;
+  currentStatus.toothLog.stopLogging();
 
   //Disconnect the logger interrupts and attach the normal ones
   detachLoggerInterrupt( pinNumbers.pinTrigger, currentStatus.decoder.primary );
@@ -777,8 +775,7 @@ void stopCompositeLogger(void)
 
 void startCompositeLoggerTertiary(void)
 {
-  currentStatus.toothLog.logType = decoders::tooth_logger::LogType::Composite2ndCam;
-  currentStatus.toothLog.clear();
+  currentStatus.toothLog.startLogging(decoders::tooth_logger::LogType::Composite2ndCam);
 
   //Disconnect the standard interrupt and add the logger version
   attachLoggerInterrupt( pinNumbers.pinTrigger, loggerPrimaryISR );
@@ -787,7 +784,7 @@ void startCompositeLoggerTertiary(void)
 
 void stopCompositeLoggerTertiary(void)
 {
-  currentStatus.toothLog.logType = decoders::tooth_logger::LogType::None;
+  currentStatus.toothLog.stopLogging();
 
   //Disconnect the logger interrupts and attach the normal ones
   detachLoggerInterrupt( pinNumbers.pinTrigger, currentStatus.decoder.primary );
@@ -797,8 +794,7 @@ void stopCompositeLoggerTertiary(void)
 
 void startCompositeLoggerCams(void)
 {
-  currentStatus.toothLog.logType = decoders::tooth_logger::LogType::CompositeBothCams;
-  currentStatus.toothLog.clear();
+  currentStatus.toothLog.startLogging(decoders::tooth_logger::LogType::CompositeBothCams);
 
   //Disconnect the standard interrupt and add the logger version
   if( (VSS_USES_RPM2() != true) && (FLEX_USES_RPM2() != true) )
@@ -811,7 +807,7 @@ void startCompositeLoggerCams(void)
 
 void stopCompositeLoggerCams(void)
 {
-  currentStatus.toothLog.logType = decoders::tooth_logger::LogType::None;
+  currentStatus.toothLog.stopLogging();
 
   //Disconnect the logger interrupts and attach the normal ones
   if( (VSS_USES_RPM2() != true) && (FLEX_USES_RPM2() != true) )
