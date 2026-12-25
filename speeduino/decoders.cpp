@@ -80,91 +80,6 @@ using namespace decoders::shared;
 
 state_t _decoderState;
 
-enum class LogTooth : uint8_t
-{
-  Primary,    ///< Primary tooth, usually the crank
-  Secondary,  ///< Secondary tooth, usually the cam
-  Tertiary,   ///< Tertiary tooth, 2nd cam or VVT
-};
-
-// note the sequence of these defines which reference the bits used in a byte has moved when the third trigger & engine cycle was incorporated
-constexpr uint8_t COMPOSITE_LOG_PRI = 0;
-constexpr uint8_t COMPOSITE_LOG_SEC = 1;
-constexpr uint8_t COMPOSITE_LOG_THIRD = 2;
-constexpr uint8_t COMPOSITE_LOG_TRIG = 3;
-constexpr uint8_t COMPOSITE_LOG_SYNC = 4;
-constexpr uint8_t COMPOSITE_ENGINE_CYCLE = 5;
-
-static auto createCompositeLogItem(const decoder_t &decoder, const decoders::shared::state_t &decoderState)
-{
-  decoders::tooth_logger::log_entry_t entry = { micros(), 0 };
-
-  BIT_WRITE(entry.flags, COMPOSITE_LOG_SYNC, decoder.getSyncStatus()==SyncStatus::Full);
-  BIT_WRITE(entry.flags, COMPOSITE_ENGINE_CYCLE, decoderState.revolutionOne);
-
-  return entry;
-}
-
-static auto createLogItem(decoders::tooth_logger::LogType logType, uint32_t toothTime, LogTooth whichTooth, const decoder_t &decoder, const decoders::shared::state_t &decoderState)
-{
-  decoders::tooth_logger::log_entry_t entry;
-
-  switch (logType)
-  {
-    case decoders::tooth_logger::LogType::Tooth:
-      if (whichTooth==LogTooth::Primary)
-      {
-        entry = { toothTime, 0 }; 
-      }
-      break;
-
-    case decoders::tooth_logger::LogType::Composite:
-      entry = createCompositeLogItem(decoder, decoderState);
-      BIT_WRITE(entry.flags, COMPOSITE_LOG_PRI, decoder.primary.isPinHigh());
-      BIT_WRITE(entry.flags, COMPOSITE_LOG_SEC, decoder.secondary.isPinHigh()); 
-      BIT_WRITE(entry.flags, COMPOSITE_LOG_THIRD, decoder.tertiary.isPinHigh());
-      BIT_WRITE(entry.flags, COMPOSITE_LOG_TRIG, whichTooth!=LogTooth::Primary);
-      break;
-  
-    case decoders::tooth_logger::LogType::Composite2ndCam:
-      entry = createCompositeLogItem(decoder, decoderState);
-      BIT_WRITE(entry.flags, COMPOSITE_LOG_PRI, decoder.primary.isPinHigh());
-      BIT_WRITE(entry.flags, COMPOSITE_LOG_SEC, decoder.tertiary.isPinHigh()); // only the COMPOSITE_LOG_SEC value is visualised hence the swapping of the data
-      BIT_WRITE(entry.flags, COMPOSITE_LOG_THIRD, decoder.secondary.isPinHigh());
-      BIT_WRITE(entry.flags, COMPOSITE_LOG_TRIG, whichTooth!=LogTooth::Primary);
-      break;
-
-    case decoders::tooth_logger::LogType::CompositeBothCams:
-      entry = createCompositeLogItem(decoder, decoderState);
-      // We want to display both cams so swap the values round to display primary as cam1 and secondary as cam2,
-      // include the crank in the data as the third output
-      BIT_WRITE(entry.flags, COMPOSITE_LOG_PRI, decoder.secondary.isPinHigh());
-      BIT_WRITE(entry.flags, COMPOSITE_LOG_SEC, decoder.tertiary.isPinHigh());
-      BIT_WRITE(entry.flags, COMPOSITE_LOG_THIRD, decoder.primary.isPinHigh());
-      BIT_WRITE(entry.flags, COMPOSITE_LOG_TRIG, whichTooth==LogTooth::Tertiary);
-      break;
-    
-    default:
-      break;
-  }
-
-  return entry;
-}
-
-/** Add tooth log entry to currentStatus.toothLog.toothHistory (array).
- * Enabled by (either) currentStatus.toothLog.toothLogEnabled and currentStatus.toothLog.compositeTriggerUsed.
- * @param toothTime - Tooth Time
- * @param whichTooth - 0 for Primary (Crank), 2 for Secondary (Cam) 3 for Tertiary (Cam)
- */
-static inline void addToothLogEntry(unsigned long toothTime, LogTooth whichTooth)
-{
-  auto logItem = createLogItem(currentStatus.toothLog.logType, toothTime, whichTooth, currentStatus.decoder, _decoderState);
-  if (!currentStatus.toothLog.isFull() && (logItem.toothTime!=0))
-  {
-    currentStatus.toothLog.log.push_back(logItem); 
-  }
-}
-
 static inline bool isPrimaryLogActive(const decoders::tooth_logger::tooth_log_t &toothLog, const decoders::shared::state_t &decoder)
 {
           // Toothlog requires a valid pulse
@@ -189,7 +104,7 @@ void loggerPrimaryISR(void)
 
   if (isPrimaryLogActive(currentStatus.toothLog, _decoderState))
   {
-    addToothLogEntry(_decoderState.curGap, LogTooth::Primary);
+    currentStatus.toothLog.addLogEntry(decoders::tooth_logger::LogTooth::Primary, currentStatus.decoder, _decoderState);
   }
 }
 
@@ -205,7 +120,7 @@ void loggerSecondaryISR(void)
   }
 
   //Composite logger adds an entry regardless of which edge it was
-  addToothLogEntry(_decoderState.curGap2, LogTooth::Secondary);
+  currentStatus.toothLog.addLogEntry(decoders::tooth_logger::LogTooth::Secondary, currentStatus.decoder, _decoderState);
 }
 
 /** Interrupt handler for third trigger.
@@ -220,7 +135,7 @@ void loggerTertiaryISR(void)
   }
 
   //Composite logger adds an entry regardless of which edge it was
-  addToothLogEntry(_decoderState.curGap3, LogTooth::Tertiary);
+  currentStatus.toothLog.addLogEntry(decoders::tooth_logger::LogTooth::Tertiary, currentStatus.decoder, _decoderState);
 }
 
 static bool sharedEngineIsRunning(uint32_t curTime) {
