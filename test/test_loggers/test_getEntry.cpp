@@ -205,8 +205,7 @@ static statuses initialiseLogEntries(void)
   current.syncLossCounter = nextFill(u8Fill);
   current.knockRetard = nextFill(u8Fill);
   current.knockCount = nextFill(u8Fill);
-  current.toothLogEnabled = true;
-  current.compositeTriggerUsed = nextFill(u8Fill);
+  (void)nextFill(u8Fill);
   current.injAngle = nextFill(u16Fill);
   current.ASEValue = nextFill(u8Fill);
   current.vss = nextFill(u16Fill);

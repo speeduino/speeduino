@@ -96,7 +96,7 @@ constexpr uint8_t COMPOSITE_ENGINE_CYCLE = 5;
 // whichTooth - 0 for Primary (Crank), 1 for Secondary (Cam)
 
 /** Add tooth log entry to currentStatus.toothLog.toothHistory (array).
- * Enabled by (either) currentStatus.toothLogEnabled and currentStatus.compositeTriggerUsed.
+ * Enabled by (either) currentStatus.toothLog.toothLogEnabled and currentStatus.toothLog.compositeTriggerUsed.
  * @param toothTime - Tooth Time
  * @param whichTooth - 0 for Primary (Crank), 2 for Secondary (Cam) 3 for Tertiary (Cam)
  */
@@ -105,10 +105,10 @@ static inline void addToothLogEntry(unsigned long toothTime, byte whichTooth)
   // cppcheck-suppress misra-c2012-14.4 ; False positive - volatile is messing up the check
   if(currentStatus.toothLog.isFull()) { return; }
   //High speed tooth logging history
-  if( (currentStatus.toothLogEnabled == true) || (currentStatus.compositeTriggerUsed > 0) ) 
+  if( (currentStatus.toothLog.toothLogEnabled == true) || (currentStatus.toothLog.compositeTriggerUsed > 0) ) 
   {
     bool valueLogged = false;
-    if(currentStatus.toothLogEnabled == true)
+    if(currentStatus.toothLog.toothLogEnabled == true)
     {
       //Tooth log only works on the Crank tooth
       if(whichTooth == TOOTH_CRANK)
@@ -117,10 +117,10 @@ static inline void addToothLogEntry(unsigned long toothTime, byte whichTooth)
         valueLogged = true;
       } 
     }
-    else if(currentStatus.compositeTriggerUsed > 0)
+    else if(currentStatus.toothLog.compositeTriggerUsed > 0)
     {
       currentStatus.toothLog.compositeLogHistory[currentStatus.toothLog.toothHistoryIndex] = 0;
-      if(currentStatus.compositeTriggerUsed == 4)
+      if(currentStatus.toothLog.compositeTriggerUsed == 4)
       {
         // we want to display both cams so swap the values round to display primary as cam1 and secondary as cam2, include the crank in the data as the third output
         if(currentStatus.decoder.secondary.isPinHigh()) { BIT_SET(currentStatus.toothLog.compositeLogHistory[currentStatus.toothLog.toothHistoryIndex], COMPOSITE_LOG_PRI); }
@@ -132,7 +132,7 @@ static inline void addToothLogEntry(unsigned long toothTime, byte whichTooth)
       {
         // we want to display crank and one of the cams
         if(currentStatus.decoder.primary.isPinHigh()) { BIT_SET(currentStatus.toothLog.compositeLogHistory[currentStatus.toothLog.toothHistoryIndex], COMPOSITE_LOG_PRI); }
-        if(currentStatus.compositeTriggerUsed == 3)
+        if(currentStatus.toothLog.compositeTriggerUsed == 3)
         { 
           // display cam2 and also log data for cam 1
           if(currentStatus.decoder.tertiary.isPinHigh()) { BIT_SET(currentStatus.toothLog.compositeLogHistory[currentStatus.toothLog.toothHistoryIndex], COMPOSITE_LOG_SEC); } // only the COMPOSITE_LOG_SEC value is visualised hence the swapping of the data
@@ -187,7 +187,7 @@ void loggerPrimaryISR(void)
     currentStatus.decoder.primary.callback();
     validEdge = true;
   }
-  if( (currentStatus.toothLogEnabled == true) && (_decoderState.validTrigger) )
+  if( (currentStatus.toothLog.toothLogEnabled == true) && (_decoderState.validTrigger) )
   {
     //Tooth logger only logs when the edge was correct
     if(validEdge == true) 
@@ -195,7 +195,7 @@ void loggerPrimaryISR(void)
       addToothLogEntry(_decoderState.curGap, TOOTH_CRANK);
     }
   }
-  else if( (currentStatus.compositeTriggerUsed > 0) )
+  else if( (currentStatus.toothLog.compositeTriggerUsed > 0) )
   {
     //Composite logger adds an entry regardless of which edge it was
     addToothLogEntry(_decoderState.curGap, TOOTH_CRANK);
@@ -219,7 +219,7 @@ void loggerSecondaryISR(void)
     currentStatus.decoder.secondary.callback();
   }
   //No tooth logger for the secondary input
-  if( (currentStatus.compositeTriggerUsed > 0) && (_decoderState.validTrigger) )
+  if( (currentStatus.toothLog.compositeTriggerUsed > 0) && (_decoderState.validTrigger) )
   {
     //Composite logger adds an entry regardless of which edge it was
     addToothLogEntry(_decoderState.curGap2, TOOTH_CAM_SECONDARY);
@@ -246,7 +246,7 @@ void loggerTertiaryISR(void)
     currentStatus.decoder.tertiary.callback();
   }
   //No tooth logger for the secondary input
-  if( (currentStatus.compositeTriggerUsed > 0) && (_decoderState.validTrigger) )
+  if( (currentStatus.toothLog.compositeTriggerUsed > 0) && (_decoderState.validTrigger) )
   {
     //Composite logger adds an entry regardless of which edge it was
     addToothLogEntry(_decoderState.curGap3, TOOTH_CAM_TERTIARY);

@@ -24,6 +24,8 @@ namespace tooth_logger {
     uint32_t toothHistory[TOOTH_LOG_SIZE]={}; ///< Tooth trigger history - delta time (in uS) from last tooth (Indexed by @ref currentStatus.toothLog.toothHistoryIndex)
     uint8_t compositeLogHistory[TOOTH_LOG_SIZE]={};
     uint8_t toothHistoryIndex = 0; ///< Current index to @ref toothHistory array
+    bool toothLogEnabled;
+    uint8_t compositeTriggerUsed; // 0 means composite logger disabled, 2 means use secondary input (1st cam), 3 means use tertiary input (2nd cam), 4 means log both cams together
 
     inline bool isFull(void) const
     {

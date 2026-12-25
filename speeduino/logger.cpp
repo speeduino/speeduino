@@ -717,8 +717,8 @@ static inline void attachLoggerInterrupt(uint8_t pin, void (*loggerISR)(void))
 
 void startToothLogger(void)
 {
-  currentStatus.toothLogEnabled = true;
-  currentStatus.compositeTriggerUsed = 0U; //Safety first (Should never be required)
+  currentStatus.toothLog.toothLogEnabled = true;
+  currentStatus.toothLog.compositeTriggerUsed = 0U; //Safety first (Should never be required)
   currentStatus.toothLog.toothHistoryIndex = 0U;
 
   //Disconnect the standard interrupt and add the logger version
@@ -738,7 +738,7 @@ static inline void detachLoggerInterrupt(uint8_t pin, interrupt_t &decoderInterr
 
 void stopToothLogger(void)
 {
-  currentStatus.toothLogEnabled = false;
+  currentStatus.toothLog.toothLogEnabled = false;
 
   //Disconnect the logger interrupts and attach the normal ones
   detachLoggerInterrupt( pinNumbers.pinTrigger, currentStatus.decoder.primary );
@@ -751,8 +751,8 @@ void stopToothLogger(void)
 
 void startCompositeLogger(void)
 {
-  currentStatus.compositeTriggerUsed = 2U;
-  currentStatus.toothLogEnabled = false; //Safety first (Should never be required)
+  currentStatus.toothLog.compositeTriggerUsed = 2U;
+  currentStatus.toothLog.toothLogEnabled = false; //Safety first (Should never be required)
   currentStatus.toothLog.toothHistoryIndex = 0U;
 
   //Disconnect the standard interrupt and add the logger version
@@ -766,7 +766,7 @@ void startCompositeLogger(void)
 
 void stopCompositeLogger(void)
 {
-  currentStatus.compositeTriggerUsed = 0U;
+  currentStatus.toothLog.compositeTriggerUsed = 0U;
 
   //Disconnect the logger interrupts and attach the normal ones
   detachLoggerInterrupt( pinNumbers.pinTrigger, currentStatus.decoder.primary );
@@ -779,8 +779,8 @@ void stopCompositeLogger(void)
 
 void startCompositeLoggerTertiary(void)
 {
-  currentStatus.compositeTriggerUsed = 3U;
-  currentStatus.toothLogEnabled = false; //Safety first (Should never be required)
+  currentStatus.toothLog.compositeTriggerUsed = 3U;
+  currentStatus.toothLog.toothLogEnabled = false; //Safety first (Should never be required)
   currentStatus.toothLog.toothHistoryIndex = 0U;
 
   //Disconnect the standard interrupt and add the logger version
@@ -790,7 +790,7 @@ void startCompositeLoggerTertiary(void)
 
 void stopCompositeLoggerTertiary(void)
 {
-  currentStatus.compositeTriggerUsed = 0;
+  currentStatus.toothLog.compositeTriggerUsed = 0;
 
   //Disconnect the logger interrupts and attach the normal ones
   detachLoggerInterrupt( pinNumbers.pinTrigger, currentStatus.decoder.primary );
@@ -800,9 +800,9 @@ void stopCompositeLoggerTertiary(void)
 
 void startCompositeLoggerCams(void)
 {
-  currentStatus.compositeTriggerUsed = 4;
-  currentStatus.toothLogEnabled = false; //Safety first (Should never be required)
-  currentStatus.toothLog.toothHistoryIndex = 0U;
+  currentStatus.toothLog.compositeTriggerUsed = 4;
+  currentStatus.toothLog.toothLogEnabled = false; //Safety first (Should never be required)
+  currentStatus.toothLog.toothHistoryIndex = 0;
 
   //Disconnect the standard interrupt and add the logger version
   if( (VSS_USES_RPM2() != true) && (FLEX_USES_RPM2() != true) )
@@ -815,7 +815,7 @@ void startCompositeLoggerCams(void)
 
 void stopCompositeLoggerCams(void)
 {
-  currentStatus.compositeTriggerUsed = false;
+  currentStatus.toothLog.compositeTriggerUsed = false;
 
   //Disconnect the logger interrupts and attach the normal ones
   if( (VSS_USES_RPM2() != true) && (FLEX_USES_RPM2() != true) )

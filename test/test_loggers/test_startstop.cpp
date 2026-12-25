@@ -28,8 +28,8 @@ static void test_start_stop(void)
     currentStatus.decoder.secondary.edge = CHANGE;
     
     startToothLogger();
-    TEST_ASSERT_TRUE(currentStatus.toothLogEnabled);
-    TEST_ASSERT_EQUAL(0, currentStatus.compositeTriggerUsed);
+    TEST_ASSERT_TRUE(currentStatus.toothLog.toothLogEnabled);
+    TEST_ASSERT_EQUAL(0, currentStatus.toothLog.compositeTriggerUsed);
     TEST_ASSERT_FALSE(currentStatus.toothLog.isFull());
     TEST_ASSERT_EQUAL(0, currentStatus.toothLog.toothHistoryIndex);
 
@@ -42,11 +42,11 @@ static void test_start_stop(void)
     TEST_ASSERT_EQUAL(1, currentStatus.toothLog.toothHistoryIndex);
 
     stopToothLogger();
-    TEST_ASSERT_FALSE(currentStatus.toothLogEnabled);
+    TEST_ASSERT_FALSE(currentStatus.toothLog.toothLogEnabled);
 
     startCompositeLogger();
-    TEST_ASSERT_FALSE(currentStatus.toothLogEnabled);
-    TEST_ASSERT_EQUAL(2, currentStatus.compositeTriggerUsed);
+    TEST_ASSERT_FALSE(currentStatus.toothLog.toothLogEnabled);
+    TEST_ASSERT_EQUAL(2, currentStatus.toothLog.compositeTriggerUsed);
     TEST_ASSERT_FALSE(currentStatus.toothLog.isFull());
     TEST_ASSERT_EQUAL(0, currentStatus.toothLog.toothHistoryIndex);
 
@@ -54,11 +54,11 @@ static void test_start_stop(void)
     TEST_ASSERT_EQUAL(1, currentStatus.toothLog.toothHistoryIndex);
     
     stopCompositeLogger();
-    TEST_ASSERT_EQUAL(0, currentStatus.compositeTriggerUsed);
+    TEST_ASSERT_EQUAL(0, currentStatus.toothLog.compositeTriggerUsed);
     
     startCompositeLoggerTertiary();
-    TEST_ASSERT_FALSE(currentStatus.toothLogEnabled);
-    TEST_ASSERT_EQUAL(3, currentStatus.compositeTriggerUsed);
+    TEST_ASSERT_FALSE(currentStatus.toothLog.toothLogEnabled);
+    TEST_ASSERT_EQUAL(3, currentStatus.toothLog.compositeTriggerUsed);
     TEST_ASSERT_FALSE(currentStatus.toothLog.isFull());
     TEST_ASSERT_EQUAL(0, currentStatus.toothLog.toothHistoryIndex);
 
@@ -66,11 +66,11 @@ static void test_start_stop(void)
     TEST_ASSERT_EQUAL(1, currentStatus.toothLog.toothHistoryIndex);
     
     stopCompositeLoggerTertiary();
-    TEST_ASSERT_EQUAL(0, currentStatus.compositeTriggerUsed);
+    TEST_ASSERT_EQUAL(0, currentStatus.toothLog.compositeTriggerUsed);
 
     startCompositeLoggerCams();
-    TEST_ASSERT_FALSE(currentStatus.toothLogEnabled);
-    TEST_ASSERT_EQUAL(4, currentStatus.compositeTriggerUsed);
+    TEST_ASSERT_FALSE(currentStatus.toothLog.toothLogEnabled);
+    TEST_ASSERT_EQUAL(4, currentStatus.toothLog.compositeTriggerUsed);
     TEST_ASSERT_FALSE(currentStatus.toothLog.isFull());
     TEST_ASSERT_EQUAL(0, currentStatus.toothLog.toothHistoryIndex);
 
@@ -78,7 +78,7 @@ static void test_start_stop(void)
     TEST_ASSERT_EQUAL(1, currentStatus.toothLog.toothHistoryIndex);
     
     stopCompositeLoggerCams();
-    TEST_ASSERT_EQUAL(0, currentStatus.compositeTriggerUsed);
+    TEST_ASSERT_EQUAL(0, currentStatus.toothLog.compositeTriggerUsed);
 
     TEST_PASS(); // Coverege only
 }

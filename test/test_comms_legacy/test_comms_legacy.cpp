@@ -456,14 +456,14 @@ static void test_legacySerialCommand_H(void)
 {
   prepareToothLoggerCommandTest();
   currentStatus.toothLog.toothHistoryIndex = decoders::tooth_logger::tooth_log_t::TOOTH_LOG_SIZE;
-  currentStatus.toothLogEnabled = false;
-  currentStatus.compositeTriggerUsed = 3U;
+  currentStatus.toothLog.toothLogEnabled = false;
+  currentStatus.toothLog.compositeTriggerUsed = 3U;
   StreamFake<1> serial;
 
   legacySerialCommand('H', serial);
 
-  TEST_ASSERT_TRUE(currentStatus.toothLogEnabled);
-  TEST_ASSERT_EQUAL_UINT8(0U, currentStatus.compositeTriggerUsed);
+  TEST_ASSERT_TRUE(currentStatus.toothLog.toothLogEnabled);
+  TEST_ASSERT_EQUAL_UINT8(0U, currentStatus.toothLog.compositeTriggerUsed);
   TEST_ASSERT_FALSE(currentStatus.toothLog.isFull());
   TEST_ASSERT_EQUAL_UINT16(0U, currentStatus.toothLog.toothHistoryIndex);
   TEST_ASSERT_EQUAL_UINT16(1U, serial.writeIndex);
@@ -478,7 +478,7 @@ static void test_legacySerialCommand_h(void)
 
   legacySerialCommand('h', serial);
 
-  TEST_ASSERT_FALSE(currentStatus.toothLogEnabled);
+  TEST_ASSERT_FALSE(currentStatus.toothLog.toothLogEnabled);
   TEST_ASSERT_EQUAL_UINT16(0U, serial.writeIndex);
 }
 
@@ -486,14 +486,14 @@ static void test_legacySerialCommand_J(void)
 {
   prepareToothLoggerCommandTest();
   currentStatus.toothLog.toothHistoryIndex = decoders::tooth_logger::tooth_log_t::TOOTH_LOG_SIZE;
-  currentStatus.toothLogEnabled = true;
-  currentStatus.compositeTriggerUsed = 0U;
+  currentStatus.toothLog.toothLogEnabled = true;
+  currentStatus.toothLog.compositeTriggerUsed = 0U;
   StreamFake<1> serial;
 
   legacySerialCommand('J', serial);
 
-  TEST_ASSERT_EQUAL_UINT8(2U, currentStatus.compositeTriggerUsed);
-  TEST_ASSERT_FALSE(currentStatus.toothLogEnabled);
+  TEST_ASSERT_EQUAL_UINT8(2U, currentStatus.toothLog.compositeTriggerUsed);
+  TEST_ASSERT_FALSE(currentStatus.toothLog.toothLogEnabled);
   TEST_ASSERT_FALSE(currentStatus.toothLog.isFull());
   TEST_ASSERT_EQUAL_UINT16(0U, currentStatus.toothLog.toothHistoryIndex);
   TEST_ASSERT_EQUAL_UINT16(1U, serial.writeIndex);
@@ -508,7 +508,7 @@ static void test_legacySerialCommand_j(void)
 
   legacySerialCommand('j', serial);
 
-  TEST_ASSERT_EQUAL_UINT8(0U, currentStatus.compositeTriggerUsed);
+  TEST_ASSERT_EQUAL_UINT8(0U, currentStatus.toothLog.compositeTriggerUsed);
   TEST_ASSERT_EQUAL_UINT16(0U, serial.writeIndex);
 }
 
@@ -516,14 +516,14 @@ static void test_legacySerialCommand_O(void)
 {
   prepareToothLoggerCommandTest();
   currentStatus.toothLog.toothHistoryIndex = decoders::tooth_logger::tooth_log_t::TOOTH_LOG_SIZE;
-  currentStatus.toothLogEnabled = true;
-  currentStatus.compositeTriggerUsed = 0U;
+  currentStatus.toothLog.toothLogEnabled = true;
+  currentStatus.toothLog.compositeTriggerUsed = 0U;
   StreamFake<1> serial;
 
   legacySerialCommand('O', serial);
 
-  TEST_ASSERT_EQUAL_UINT8(3U, currentStatus.compositeTriggerUsed);
-  TEST_ASSERT_FALSE(currentStatus.toothLogEnabled);
+  TEST_ASSERT_EQUAL_UINT8(3U, currentStatus.toothLog.compositeTriggerUsed);
+  TEST_ASSERT_FALSE(currentStatus.toothLog.toothLogEnabled);
   TEST_ASSERT_FALSE(currentStatus.toothLog.isFull());
   TEST_ASSERT_EQUAL_UINT16(0U, currentStatus.toothLog.toothHistoryIndex);
   TEST_ASSERT_EQUAL_UINT16(1U, serial.writeIndex);
@@ -538,7 +538,7 @@ static void test_legacySerialCommand_o(void)
 
   legacySerialCommand('o', serial);
 
-  TEST_ASSERT_EQUAL_UINT8(0U, currentStatus.compositeTriggerUsed);
+  TEST_ASSERT_EQUAL_UINT8(0U, currentStatus.toothLog.compositeTriggerUsed);
   TEST_ASSERT_EQUAL_UINT16(0U, serial.writeIndex);
 }
 
@@ -546,14 +546,14 @@ static void test_legacySerialCommand_X(void)
 {
   prepareToothLoggerCommandTest();
   currentStatus.toothLog.toothHistoryIndex = decoders::tooth_logger::tooth_log_t::TOOTH_LOG_SIZE;
-  currentStatus.toothLogEnabled = true;
-  currentStatus.compositeTriggerUsed = 0U;
+  currentStatus.toothLog.toothLogEnabled = true;
+  currentStatus.toothLog.compositeTriggerUsed = 0U;
   StreamFake<1> serial;
 
   legacySerialCommand('X', serial);
 
-  TEST_ASSERT_EQUAL_UINT8(4U, currentStatus.compositeTriggerUsed);
-  TEST_ASSERT_FALSE(currentStatus.toothLogEnabled);
+  TEST_ASSERT_EQUAL_UINT8(4U, currentStatus.toothLog.compositeTriggerUsed);
+  TEST_ASSERT_FALSE(currentStatus.toothLog.toothLogEnabled);
   TEST_ASSERT_FALSE(currentStatus.toothLog.isFull());
   TEST_ASSERT_EQUAL_UINT16(0U, currentStatus.toothLog.toothHistoryIndex);
   TEST_ASSERT_EQUAL_UINT16(1U, serial.writeIndex);
@@ -568,7 +568,7 @@ static void test_legacySerialCommand_x(void)
 
   legacySerialCommand('x', serial);
 
-  TEST_ASSERT_EQUAL_UINT8(0U, currentStatus.compositeTriggerUsed);
+  TEST_ASSERT_EQUAL_UINT8(0U, currentStatus.toothLog.compositeTriggerUsed);
   TEST_ASSERT_EQUAL_UINT16(0U, serial.writeIndex);
 }
 
@@ -1002,8 +1002,8 @@ static void test_legacySerialCommand_T_tooth_log(void)
   serial.readBuffer = {0U, 0U, 0U, 0U, 1U, 0U};
   currentStatus.toothLog.toothHistory[0] = 0xAABBCCDDUL;
   currentStatus.toothLog.toothHistoryIndex = decoders::tooth_logger::tooth_log_t::TOOTH_LOG_SIZE;
-  currentStatus.toothLogEnabled = true;
-  currentStatus.compositeTriggerUsed = 0U;
+  currentStatus.toothLog.toothLogEnabled = true;
+  currentStatus.toothLog.compositeTriggerUsed = 0U;
   serialStatusFlag = SERIAL_INACTIVE;
 
   legacySerialCommand('T', serial);
@@ -1026,8 +1026,8 @@ static void test_legacySerialCommand_T_composite_log(void)
   currentStatus.toothLog.toothHistory[0] = 0x01020304UL;
   currentStatus.toothLog.compositeLogHistory[0] = 0xA5U;
   currentStatus.toothLog.toothHistoryIndex = decoders::tooth_logger::tooth_log_t::TOOTH_LOG_SIZE;
-  currentStatus.toothLogEnabled = false;
-  currentStatus.compositeTriggerUsed = 2U;
+  currentStatus.toothLog.toothLogEnabled = false;
+  currentStatus.toothLog.compositeTriggerUsed = 2U;
   serialStatusFlag = SERIAL_INACTIVE;
 
   legacySerialCommand('T', serial);
@@ -1048,8 +1048,8 @@ static void test_legacySerialCommand_T_no_logger(void)
 {
   StreamFake<6> serial;
   serial.readBuffer = {0U, 0U, 0U, 0U, 1U, 0U};
-  currentStatus.toothLogEnabled = false;
-  currentStatus.compositeTriggerUsed = 0U;
+  currentStatus.toothLog.toothLogEnabled = false;
+  currentStatus.toothLog.compositeTriggerUsed = 0U;
   // serialStatusFlag = SERIAL_INACTIVE;
 
   legacySerialCommand('T', serial);
