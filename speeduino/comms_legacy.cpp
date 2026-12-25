@@ -1073,22 +1073,21 @@ void sendPageASCII(void)
 }
 // LCOV_EXCL_STOP
 
-SerialStatus sendToothLog_legacy(Stream &serial, byte startOffset) /* Blocking */
+SerialStatus sendToothLog_legacy(Stream &serial, uint8_t startIndex) /* Blocking */
 {
   //We need TOOTH_LOG_SIZE number of records to send to TunerStudio. If there aren't that many in the buffer then we just return and wait for the next call
   if (currentStatus.isToothLog1Full) //Sanity check. Flagging system means this should always be true
   {
-      for (uint8_t x = startOffset; x < _countof(toothHistory); ++x)
-      {
-        (void)writeBigEndian(serial, toothHistory[x]);
-      }
-      currentStatus.isToothLog1Full = false;
-      toothHistoryIndex = 0;
+    auto status = writeToothLog(serial, currentStatus, startIndex);
+    while (status!=SERIAL_INACTIVE)
+    {
+      status = writeToothLog(serial, currentStatus, startIndex);
+    }
   }
-  else 
+  else
   {
     //TunerStudio has timed out, send a LOG of all 0s
     fill(serial, sizeof(toothHistory), 0);
-  } 
-  return SERIAL_INACTIVE;
+  }
+  return SERIAL_INACTIVE; 
 }

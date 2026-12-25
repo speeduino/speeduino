@@ -1092,26 +1092,12 @@ TESTABLE_STATIC void sendToothLog(Stream &serial)
     writeByteReliableBlocking(serial, SERIAL_RC_OK);
   }
   
-  for (; logItemsTransmitted < _countof(toothHistory); logItemsTransmitted++)
+  serialStatusFlag = writeToothLog(serial, currentStatus, logItemsTransmitted);
+  if (serialStatusFlag==SERIAL_INACTIVE)
   {
-    //Check whether the tx buffer still has space
-    if(serial.availableForWrite() < 4) 
-    { 
-      //tx buffer is full. Store the current state so it can be resumed later
-      serialStatusFlag = SERIAL_TRANSMIT_TOOTH_INPROGRESS;
-      return;
-    }
-
-    //Transmit the tooth time
-    (void)writeBigEndian(serial, toothHistory[logItemsTransmitted]);
+    // Send completed: transmit the CRC
+    (void)writeBigEndian(serial, calcToothLogCrc());
   }
-  currentStatus.isToothLog1Full = false;
-  serialStatusFlag = SERIAL_INACTIVE;
-  toothHistoryIndex = 0;
-  logItemsTransmitted = 0;
-
-  //Send the CRC
-  (void)writeBigEndian(serial, calcToothLogCrc());
 }
 
 static uint32_t calcCompositeLogCrc(void)
