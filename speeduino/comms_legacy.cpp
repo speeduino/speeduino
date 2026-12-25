@@ -216,7 +216,7 @@ TESTABLE_STATIC SerialStatus sendCompositeLog_legacy(Stream &serial, uint8_t &st
   if (currentStatus.toothLog.isFull()) //Sanity check. Flagging system means this should always be true
   {
     auto status = writeCompositeLog(serial, currentStatus, startIndex);
-    return status==SERIAL_TRANSMIT_COMPOSITE_INPROGRESS ? SERIAL_TRANSMIT_COMPOSITE_INPROGRESS_LEGACY : status;
+    return status==SERIAL_TRANSMIT_TOOTH_INPROGRESS ? SERIAL_TRANSMIT_TOOTH_INPROGRESS_LEGACY : status;
   }
 
   //TunerStudio has timed out, send a LOG of all 0s

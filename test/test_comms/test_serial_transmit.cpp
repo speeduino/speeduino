@@ -53,7 +53,7 @@ static void testCompositeInProgress(void)
 {
   StreamFake<3, 11> serial;
 
-  serialStatusFlag = SERIAL_TRANSMIT_COMPOSITE_INPROGRESS;
+  serialStatusFlag = SERIAL_TRANSMIT_TOOTH_INPROGRESS;
   serialTransmit(serial);
 
   TEST_ASSERT_EQUAL(8, serial.writeIndex);

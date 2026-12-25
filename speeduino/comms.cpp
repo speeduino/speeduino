@@ -471,15 +471,18 @@ void serialTransmit(Stream &serial)
       break;
 
     case SERIAL_TRANSMIT_TOOTH_INPROGRESS:
-      sendToothLog(serial);
+      if (currentStatus.toothLog.logType==decoders::tooth_logger::LogType::Tooth)
+      {
+        sendToothLog(serial);
+      }
+      else
+      {
+        sendCompositeLog(serial);
+      }
       break;
 
     case SERIAL_TRANSMIT_TOOTH_INPROGRESS_LEGACY:
       serialStatusFlag = sendToothLog_legacy(serial, logItemsTransmitted);
-      break;
-
-    case SERIAL_TRANSMIT_COMPOSITE_INPROGRESS:
-      sendCompositeLog(serial);
       break;
 
     case SERIAL_TRANSMIT_INPROGRESS:

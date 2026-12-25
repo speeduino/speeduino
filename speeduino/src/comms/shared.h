@@ -18,10 +18,6 @@ enum SerialStatus {
   SERIAL_TRANSMIT_TOOTH_INPROGRESS, 
   /** We are part way through transmitting the tooth log (legacy send) */
   SERIAL_TRANSMIT_TOOTH_INPROGRESS_LEGACY, 
-  /** We are part way through transmitting the composite log */
-  SERIAL_TRANSMIT_COMPOSITE_INPROGRESS,
-  /** We are part way through transmitting the composite log (legacy send) */
-  SERIAL_TRANSMIT_COMPOSITE_INPROGRESS_LEGACY,
   /** Whether or not a serial request has only been partially received.
    * This occurs when a the length has been received in the serial buffer,
    * but not all of the payload or CRC has yet been received. 

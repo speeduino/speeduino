@@ -1066,7 +1066,7 @@ static void test_sendCompositeLog_legacy_resume(void)
     TEST_ASSERT_EQUAL_UINT8(0x04U, serial.writeBuffer[3]);
     TEST_ASSERT_EQUAL_UINT8(0xA5U, serial.writeBuffer[4]);
     TEST_ASSERT_EQUAL(1U, logItemsTransmitted);
-    TEST_ASSERT_EQUAL(SERIAL_TRANSMIT_COMPOSITE_INPROGRESS_LEGACY, status);
+    TEST_ASSERT_EQUAL(SERIAL_TRANSMIT_TOOTH_INPROGRESS_LEGACY, status);
     TEST_ASSERT_TRUE(currentStatus.toothLog.isFull());
     TEST_ASSERT_EQUAL_UINT16(2U, currentStatus.toothLog.log.size());
   }

@@ -194,7 +194,7 @@ static void test_sendCompositeLog_resumes_after_partial_write(void)
 
     TEST_ASSERT_EQUAL_UINT16(serial.writeBuffer.size(), serial.writeIndex);
     TEST_ASSERT_EQUAL_UINT8(1U, logItemsTransmitted);
-    TEST_ASSERT_EQUAL(SERIAL_TRANSMIT_COMPOSITE_INPROGRESS, serialStatusFlag);
+    TEST_ASSERT_EQUAL(SERIAL_TRANSMIT_TOOTH_INPROGRESS, serialStatusFlag);
     TEST_ASSERT_TRUE(currentStatus.toothLog.isFull());
   }
 

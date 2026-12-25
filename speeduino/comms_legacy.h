@@ -27,8 +27,7 @@ inline bool serialTransmitInProgress(void) {
     || serialStatusFlag==SERIAL_TRANSMIT_INPROGRESS_LEGACY
     || serialStatusFlag==SERIAL_TRANSMIT_TOOTH_INPROGRESS
     || serialStatusFlag==SERIAL_TRANSMIT_TOOTH_INPROGRESS_LEGACY
-    || serialStatusFlag==SERIAL_TRANSMIT_COMPOSITE_INPROGRESS
-    || serialStatusFlag==SERIAL_TRANSMIT_COMPOSITE_INPROGRESS_LEGACY;
+  ;
 }
 
 /**

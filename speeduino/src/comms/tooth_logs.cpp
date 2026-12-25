@@ -19,7 +19,7 @@ SerialStatus writeCompositeLog(Stream &serial, statuses &current, uint8_t &start
     if((uint16_t)serial.availableForWrite() < decoders::tooth_logger::tooth_log_t::COMPOSITE_LOG_ITEM_BYTES) 
     { 
       //tx buffer is full. Store the current state so it can be resumed later
-      return SERIAL_TRANSMIT_COMPOSITE_INPROGRESS;
+      return SERIAL_TRANSMIT_TOOTH_INPROGRESS;
     }
 
     (void)writeBigEndian(serial, current.toothLog.log[startIndex].toothTime); //This combined runtime (in us) that the log was going for by this record
