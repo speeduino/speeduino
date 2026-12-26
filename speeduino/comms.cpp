@@ -127,6 +127,7 @@ static void setStorageWriteTimeout(uint32_t delay_uS) {
  * This is supposed to be called multiple times for the same buffer until
  * it's all sent.
  * 
+ * @param serial Stream to read/write from
  * @param buffer The buffer
  * @param start Index into the buffer to start sending at. [0, length)
  * @param length Total size of the buffer
@@ -154,6 +155,7 @@ static uint16_t sendBufferAndCrcNonBlocking(Stream &serial, const byte *buffer, 
  * ::serialStatusFlag == SERIAL_TRANSMIT_INPROGRESS: partial send, subsequent calls to continueSerialTransmission
  * will finish sending serialPayload
  * 
+ * @param serial Stream to read/write from
  * @param payloadLength How many bytes to send [0, sizeof(serialPayload))
 */
 static void sendSerialPayloadNonBlocking(Stream &serial, uint16_t payloadLength)
@@ -328,7 +330,8 @@ static uint8_t toTemperature(byte lo, byte hi)
 
 /**
  * @brief Update a temperature calibration table from serialPayload
-  * 
+ * 
+ * @param serial Stream to read/write from
  * @param calibrationLength The chunk size received from TS
  * @param calibrationPage Index of the table
  * @param values The table values

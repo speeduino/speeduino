@@ -8,7 +8,6 @@ namespace optispark8 {
 
 /** GM Gen II LT1 Optispark, eight-slot low-resolution track only.
  * @defgroup dec_optispark8 GM LT1 Optispark (8-slot only)
- * @ingroup dec
  * @{
  * Both edges of one cam-speed input identify the 720-degree cycle. Geometry:
  * https://github.com/speeduino/Ardu-Stim/blob/51f624a9ae369035211952862befe099c2b93a58/ardustim/ardustim/wheel_defs.h
