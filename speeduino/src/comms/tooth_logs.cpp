@@ -13,40 +13,24 @@ static void clearToothLog(tooth_log_t &toothLog, uint8_t &startIndex)
   toothLog.clear();
 }
 
-static bool writeToothLogEntry(Stream &serial, const log_entry_t &entry)
-{
-  //Check whether the tx buffer still has space
-  bool canWrite = (uint16_t)serial.availableForWrite() >= tooth_log_t::TOOTH_LOG_ITEM_BYTES;
-
-  if (canWrite)
-  {
-    (void)writeBigEndian(serial, entry.toothTime);
-  }
-
-  return canWrite;
-}
-
-static bool writeCompositeLogEntry(Stream &serial, const log_entry_t &entry)
-{
-  //Check whether the tx buffer still has space
-  bool canWrite = (uint16_t)serial.availableForWrite() >= tooth_log_t::COMPOSITE_LOG_ITEM_BYTES;
-
-  if (canWrite)
-  {
-    (void)writeBigEndian(serial, entry.toothTime);
-    writeByteReliableBlocking(serial, entry.flags);
-  }
-
-  return canWrite;
-}
-
 static bool writeLogEntry(Stream &serial, const log_entry_t &entry, LogType type)
 {
-  return isComposite(type) ? writeCompositeLogEntry(serial, entry) : writeToothLogEntry(serial, entry);
+  const bool composite = isComposite(type);
+  const uint16_t needed = composite ? tooth_log_t::COMPOSITE_LOG_ITEM_BYTES
+                               : tooth_log_t::TOOTH_LOG_ITEM_BYTES;
+  if (serial.availableForWrite() < (int)needed) { return false; }
+
+  (void)writeBigEndian(serial, entry.toothTime);
+  if (composite) { writeByteReliableBlocking(serial, entry.flags); }
+  return true;
 }
 
 SerialStatus writeToothLog(Stream &serial, tooth_log_t &toothLog, uint8_t &startIndex)
 {
+  static_assert(tooth_log_t::TOOTH_LOG_SIZE<UINT8_MAX, "Tooth log is too big");
+  static_assert(tooth_log_t::TOOTH_LOG_ITEM_BYTES == sizeof(log_entry_t::toothTime), "size mismatch");
+  static_assert(tooth_log_t::COMPOSITE_LOG_ITEM_BYTES == sizeof(log_entry_t::toothTime) + sizeof(log_entry_t::flags), "size mismatch");
+
   while ((startIndex < toothLog.log.size()) && writeLogEntry(serial, toothLog.log[startIndex], toothLog.logType))
   {
     ++startIndex;
