@@ -367,7 +367,7 @@ static void test_updatePwAngleCache_basic(void)
 {
   setAngleConverterRevolutionTime(MICROS_PER_MIN/4000);
 
-  injectorAngleCalcCache cache = { 0, 0 };
+  injectorAngleCalcCache cache;
   TEST_ASSERT_EQUAL(72, updatePwAngleCache(3000, &cache));
   TEST_ASSERT_EQUAL(72, cache.pwDegrees);
   // Repeat
@@ -377,7 +377,8 @@ static void test_updatePwAngleCache_basic(void)
 
 static void test_updatePwAngleCache_within_threshold(void)
 {
-  injectorAngleCalcCache cache = { 3000, 1 };
+  injectorAngleCalcCache cache;
+  cache.pwDegrees = 1;
   // Within threshold - positive
   TEST_ASSERT_EQUAL(1, updatePwAngleCache(cache.pw + 32, &cache));
   TEST_ASSERT_EQUAL(1, cache.pwDegrees);

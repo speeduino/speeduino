@@ -3,6 +3,7 @@
 #include "units.h"
 #include "table2d.h"
 #include "globals.h"
+#include "elapsed_time.h"
 
 FuelSchedule fuelSchedule1(FUEL1_COUNTER, FUEL1_COMPARE); //cppcheck-suppress misra-c2012-8.4
 #if (INJ_CHANNELS >= 2)
@@ -234,6 +235,7 @@ TESTABLE_INLINE_STATIC void setFuelChannelSchedule(FuelSchedule &schedule, uint8
   {
     uint32_t timeOut = calculateInjectorTimeout(schedule, crankAngle, 
                                                 _calculateOpenAngle(schedule, updatePwAngleCache(schedule.pw, pCache), injAngle));
+    
     // A PENDING squirt may be corrected, but never moved by more than half a cycle beyond the time left on its timer.
     // A jump that big is the same squirt seen across the angle wrap: the crank angle passed the wrap point just before
     // the timer fired, so the angle calculation puts it almost a full cycle away. Rescheduling it would skip this squirt.
@@ -241,19 +243,25 @@ TESTABLE_INLINE_STATIC void setFuelChannelSchedule(FuelSchedule &schedule, uint8
     {
       uint32_t remaining = 0U;
       ATOMIC() { remaining = ticksToMicros((COMPARE_TYPE)(schedule._compare - schedule._counter)); }
-      if (timeOut > (remaining + angleToTime((uint16_t)CRANK_ANGLE_MAX_INJ / 2U))) { timeOut = 0U; }
+      if (timeOut > (remaining + pCache->halfCycleMicros)) { timeOut = 0U; }
     }
     if (timeOut>0U)
     {
       // Only queue up the next schedule if the maximum time between squirts (Based on CRANK_ANGLE_MAX_INJ) is less than the max timer period
-      setSchedule(schedule, timeOut, schedule.pw, angleToTime((uint16_t)CRANK_ANGLE_MAX_INJ) < MAX_TIMER_PERIOD);
+      setSchedule(schedule, timeOut, schedule.pw, (pCache->halfCycleMicros*2UL)<MAX_TIMER_PERIOD);
     }
   }
+}
+
+injectorAngleCalcCache::injectorAngleCalcCache()
+: halfCycleMicros(angleToTime((uint16_t)CRANK_ANGLE_MAX_INJ / 2U))
+{
 }
 
 TESTABLE_INLINE_STATIC uint16_t setFuelChannelSchedules(uint16_t crankAngle, byte injChannelMask, uint16_t injAngle)
 {
   injectorAngleCalcCache angleCalcCache;
+
 #define SET_FUEL_CHANNEL(channel) \
   setFuelChannelSchedule(fuelSchedule ##channel, UINT8_C(channel), crankAngle, injChannelMask, injAngle, &angleCalcCache);
 

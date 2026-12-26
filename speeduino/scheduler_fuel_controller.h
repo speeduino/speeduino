@@ -71,6 +71,9 @@ void closeAllInjectors(void);
 
 // Unit test support
 struct injectorAngleCalcCache {
-  uint16_t pw = 0U;
-  uint16_t pwDegrees = 0U;
+
+  injectorAngleCalcCache();
+  uint16_t pw = 0U;               ///< Pulse width in microseconds
+  uint16_t pwDegrees = 0U;        ///< Pulse width in degrees
+  uint32_t halfCycleMicros = 0U;  ///< Time in microseconds for half a cycle
 };
