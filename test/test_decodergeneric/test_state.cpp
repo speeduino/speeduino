@@ -1,5 +1,6 @@
 #include "../test_utils.h"
 #include "src/decoders/shared/decoder_state.h"
+#include "config_pages.h"
 
 static void test_toothWithinMaxStallTime(void)
 {

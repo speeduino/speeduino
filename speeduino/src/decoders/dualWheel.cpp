@@ -13,7 +13,7 @@ namespace dual_wheel {
     {
         shared::state_t state = {};
 
-        state.decoderStatus.toothAngleIsCorrect = true; //This is always true for this pattern
+        state.toothAngleIsValid = true; //This is always true for this pattern
 
         uint16_t degreeTracking = (page4.TrigSpeed == CAM_SPEED) ? 720 : 360;
         state.setTriggerToothAngle(degreeTracking / page4.triggerTeeth);
@@ -31,12 +31,12 @@ namespace dual_wheel {
         if ( decoderState.curGap >= decoderState.triggerFilterTime )
         {
             decoderState.toothCurrentCount++; //Increment the tooth counter
-            decoderState.decoderStatus.validTrigger = true; //Flag this pulse as being a valid trigger (ie that it passed filters)
+            decoderState.validTrigger = true; //Flag this pulse as being a valid trigger (ie that it passed filters)
 
             decoderState.toothLastMinusOneToothTime = decoderState.toothLastToothTime;
             decoderState.toothLastToothTime = curTime;
 
-            if ( decoderState.decoderStatus.syncStatus==SyncStatus::Full )
+            if ( decoderState.syncStatus==SyncStatus::Full )
             {
                 if ( (decoderState.toothCurrentCount == 1) || (decoderState.toothCurrentCount > page4.triggerTeeth) )
                 {
@@ -75,14 +75,14 @@ namespace dual_wheel {
             decoderState.toothLastSecToothTime = curTime;
             decoderState.triggerSecFilterTime = decoderState.curGap2*ONE_QUARTER; //Set filter at 25% of the current speed
 
-            if( (decoderState.decoderStatus.syncStatus!=SyncStatus::Full) || (current.startRevolutions <= page4.StgCycles) )
+            if( (decoderState.syncStatus!=SyncStatus::Full) || (current.startRevolutions <= page4.StgCycles) )
             {
                 decoderState.toothLastToothTime = curTime;
                 decoderState.toothLastMinusOneToothTime = curTime - ((MICROS_PER_MIN/10U) / page4.triggerTeeth); //Fixes RPM at 10rpm until a full revolution has taken place
                 decoderState.toothCurrentCount = page4.triggerTeeth;
                 decoderState.triggerFilterTime = 0; //Need to turn the filter off here otherwise the first primary tooth after achieving sync is ignored
 
-                decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+                decoderState.syncStatus = SyncStatus::Full;
             }
             else 
             {
@@ -100,7 +100,7 @@ namespace dual_wheel {
 
     uint32_t getRevolutionTime(const statuses &current, const shared::state_t &decoderState, const config4 &page4)
     {
-        if( decoderState.decoderStatus.syncStatus==SyncStatus::Full )
+        if( decoderState.syncStatus==SyncStatus::Full )
         {
             //Account for cam speed
             if( current.RPM < current.crankRPM )

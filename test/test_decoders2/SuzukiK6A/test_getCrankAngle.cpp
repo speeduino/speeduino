@@ -1,5 +1,6 @@
 #include "../../test_utils.h"
 #include "test_context.h"
+#include "crankMaths.h"
 
 static void test_getCrankAngle(uint8_t toothNum, uint16_t expectedCrankAngle, uint16_t expectedToothAngle) 
 {
@@ -35,7 +36,7 @@ static void test_getRevolutionTime(void)
   ctx.setup_primaryfilter(120000UL, 1000);
   
   // Standard calculation at cam speed: half the time between the last 2 tooth #1
-  ctx.decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  ctx.decoderState.syncStatus = SyncStatus::Full;
   ctx.current.startRevolutions = 1; // not cranking
   TEST_ASSERT_EQUAL_UINT32(60000UL, ctx.getRevolutionTime());
 }

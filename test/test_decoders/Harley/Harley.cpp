@@ -1,6 +1,7 @@
 #include "../../test_utils.h"
 #include "src/decoders/harley.h"
 #include "units.h"
+#include "crankMaths.h"
 
 static void test_getCrankAngle(void)
 {
@@ -65,7 +66,7 @@ static void test_getRevolutionTime(void)
   auto decoderState = decoders::harley::initialise(1000, current);
 
   // Ensure sync present
-  decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  decoderState.syncStatus = SyncStatus::Full;
 
   // --- Cranking calculation below the configured RPM/10 threshold
   current.setRpm(0);
@@ -96,7 +97,7 @@ static void test_getRevolutionTime(void)
   TEST_ASSERT_EQUAL_UINT32(60000UL, decoders::harley::getRevolutionTime(current, decoderState));
 
   // --- Fallback: when not synced, the speed is unknown
-  decoderState.decoderStatus.syncStatus = SyncStatus::None;
+  decoderState.syncStatus = SyncStatus::None;
   TEST_ASSERT_EQUAL_UINT32(0UL, decoders::harley::getRevolutionTime(current, decoderState));
 }
 
@@ -111,7 +112,7 @@ static void assert_getRevolutionTime_at_cranking_boundary(uint16_t rpm, uint32_t
   current.setRpm(rpm);
   current.startRevolutions = 1;
   current.revolutionTime = UINT32_MAX;
-  decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  decoderState.syncStatus = SyncStatus::Full;
 
   // Deliberately different results distinguish which calculation was selected:
   // last-tooth angle/gap -> 60000uS (1000 RPM); complete revolution -> 40000uS (1500 RPM).
@@ -169,7 +170,7 @@ static void test_triggerPrimary_filter_fail_early(void)
   context.triggerPrimary(shortTime);
   
   TEST_ASSERT_EQUAL(0, context.decoderState.toothCurrentCount); // Should not increment/change
-  TEST_ASSERT_FALSE(context.decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_FALSE(context.decoderState.validTrigger);
 }
 
 static void test_triggerPrimary_valid_trigger_start_of_cycle(void)
@@ -183,7 +184,7 @@ static void test_triggerPrimary_valid_trigger_start_of_cycle(void)
   context.decoderState.curGap = 2000;
   context.decoderState.targetGap = 1000; // Mocked target gap
   context.decoderState.toothCurrentCount = 10;
-  context.decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  context.decoderState.syncStatus = SyncStatus::Full;
   context.current.decoder.primary._pin._pin.setPinHigh();
 
   // Trigger time
@@ -193,9 +194,9 @@ static void test_triggerPrimary_valid_trigger_start_of_cycle(void)
   
   // Verify reset to 1 and sync status
   TEST_ASSERT_EQUAL(1, context.decoderState.toothCurrentCount);
-  TEST_ASSERT_EQUAL(SyncStatus::Full, context.decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::Full, context.decoderState.syncStatus);
   TEST_ASSERT_EQUAL(0, context.decoderState.triggerToothAngle);
-  TEST_ASSERT_TRUE(context.decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_TRUE(context.decoderState.validTrigger);
   TEST_ASSERT_EQUAL(startTime + 1000, context.decoderState.toothLastToothTime);
   TEST_ASSERT_EQUAL(1, context.current.startRevolutions);
 }
@@ -211,7 +212,7 @@ static void test_triggerPrimary_valid_trigger_mid_cycle(void)
   context.decoderState.curGap = 500; // Gap maintained
   context.decoderState.targetGap = 1000; // Mocked target gap
   context.decoderState.toothCurrentCount = 2;
-  context.decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  context.decoderState.syncStatus = SyncStatus::Full;
   context.current.decoder.primary._pin._pin.setPinHigh();
 
   // Trigger time
@@ -222,7 +223,7 @@ static void test_triggerPrimary_valid_trigger_mid_cycle(void)
   // Verify increment to 2 and angle 157
   TEST_ASSERT_EQUAL(2, context.decoderState.toothCurrentCount);
   TEST_ASSERT_EQUAL(157, context.decoderState.triggerToothAngle);
-  TEST_ASSERT_TRUE(context.decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_TRUE(context.decoderState.validTrigger);
   TEST_ASSERT_EQUAL(triggerTime, context.decoderState.toothLastToothTime);
   TEST_ASSERT_EQUAL(1, context.current.startRevolutions);
 }
@@ -234,7 +235,7 @@ static void test_triggerPrimary_invalid_pin_low(void)
   context.init(startTime);
 
   // Setup state to indicate sync is full
-  context.decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  context.decoderState.syncStatus = SyncStatus::Full;
   context.decoderState.toothCurrentCount = 5;
   context.decoderState.targetGap = 1000; 
   context.decoderState.curGap = 2000; // Passed filter
@@ -248,7 +249,7 @@ static void test_triggerPrimary_invalid_pin_low(void)
   context.triggerPrimary(triggerTime);
   
   // Verify sync loss and reset
-  TEST_ASSERT_EQUAL(SyncStatus::None, context.decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::None, context.decoderState.syncStatus);
   TEST_ASSERT_EQUAL(0, context.decoderState.toothCurrentCount);
   TEST_ASSERT_EQUAL(1, context.current.syncLossCounter);
 }
@@ -260,7 +261,7 @@ static void test_triggerPrimary_invalid_pin_low_no_sync(void)
   context.init(startTime);
 
   // Setup state to indicate no sync
-  context.decoderState.decoderStatus.syncStatus = SyncStatus::None;
+  context.decoderState.syncStatus = SyncStatus::None;
   context.decoderState.toothCurrentCount = 5;
   context.decoderState.targetGap = 1000; 
   context.decoderState.curGap = 2000; // Passed filter
@@ -274,7 +275,7 @@ static void test_triggerPrimary_invalid_pin_low_no_sync(void)
   context.triggerPrimary(triggerTime);
   
   // Verify sync status remains None and sync counter does not increment
-  TEST_ASSERT_EQUAL(SyncStatus::None, context.decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::None, context.decoderState.syncStatus);
   TEST_ASSERT_EQUAL(0, context.decoderState.toothCurrentCount);
   TEST_ASSERT_EQUAL(0, context.current.syncLossCounter);
 }

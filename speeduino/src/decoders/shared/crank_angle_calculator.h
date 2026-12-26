@@ -17,6 +17,7 @@
 #include "config_pages.h"
 #include "atomic.h"
 #include "decoder_state.h"
+#include "crankMaths.h"
 
 namespace decoders {
 

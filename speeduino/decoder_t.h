@@ -2,6 +2,7 @@
 
 #include <stdint.h>
 #include "src/pins/boardInputPin.h"
+#include "src/decoders/shared/decoderStatus.h"
 
 /** @brief This constant represents no trigger edge */
 static constexpr uint8_t TRIGGER_EDGE_NONE = 99;
@@ -54,27 +55,6 @@ struct interrupt_t
   }
 
   boardInputPin_t _pin;
-};
-
-/** \enum SyncStatus
- * @brief The decoder trigger status
- * */
-enum class SyncStatus : uint8_t {
-  /** No trigger pulses are being received. Either loss of sync or engine has stopped */
-  None, 
-  /** Primary & secondary triggers are configured, but we are only receiving pulses from the primary.
-   *  *Not a valid state if no secondary trigger is configured* 
-   */
-  Partial,
-  /** We are receiving pulses from both primary & secondary (where specified) triggers */
-  Full,
-}; 
-
-/** @brief Current decoder status */
-struct decoder_status_t {
-  bool validTrigger = false; ///> Is set true when the last trigger (Primary or secondary) was valid (ie passed filters)
-  bool toothAngleIsCorrect = false; ///> Whether or not the triggerToothAngle variable is currently accurate. Some patterns have times when the triggerToothAngle variable cannot be accurately set.ly set.
-  SyncStatus syncStatus = SyncStatus::None; ///> Current sync status (none/partial/full)
 };
 
 struct decoder_features_t {
@@ -156,17 +136,15 @@ struct decoder_t
   engine_running_t isEngineRunning;
   /// @}
 
-  /// @{
-  /** @brief The function to get the current decoder status. */
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wnoexcept-type"  
-  using status_fun_t = decoder_status_t(*)(void)noexcept;
-#pragma GCC diagnostic pop
-  status_fun_t getStatus;
-  /// @}  
-
   /** @brief Get the current decoder feature set. */
   decoder_features_t getFeatures(void) const { return features_; }
+
+  /** @brief Get the decoder sync status */
+  SyncStatus getSyncStatus(void) const;
+
+#if defined(UNIT_TEST)
+  void setSyncStatus(SyncStatus status);
+#endif
 
 #if !defined(UNIT_TEST)
 private:

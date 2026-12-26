@@ -1,5 +1,6 @@
 #include "../../test_utils.h"
 #include "src/decoders/subaru6_7.h"
+#include "crankMaths.h"
 
 static void test_getCrankAngle(void)
 {
@@ -12,8 +13,8 @@ static void test_getCrankAngle(void)
     decoderState.toothLastToothTime = 2000; // toothTime = 500
     decoderState.triggerToothAngle = 90; // scale interval-based angle to make delta noticeable
     decoderState.toothCurrentCount = toothNum;
-    decoderState.decoderStatus.syncStatus = SyncStatus::Full;
-    decoderState.decoderStatus.toothAngleIsCorrect = true;
+    decoderState.syncStatus = SyncStatus::Full;
+    decoderState.toothAngleIsValid = true;
     page4.triggerAngle = trigAngle;
   };
 
@@ -44,10 +45,10 @@ static void test_getCrankAngle(void)
 
   // Zero if not full sync
   setup_case(1, 0);
-  decoderState.decoderStatus.syncStatus = SyncStatus::None;
+  decoderState.syncStatus = SyncStatus::None;
   TEST_ASSERT_EQUAL(0, decoders::subaru67::getCrankAngle(decoderState.toothLastToothTime + 100, decoderState, page4));
   setup_case(1, 0);
-  decoderState.decoderStatus.syncStatus = SyncStatus::Partial;
+  decoderState.syncStatus = SyncStatus::Partial;
   TEST_ASSERT_EQUAL(0, decoders::subaru67::getCrankAngle(decoderState.toothLastToothTime + 100, decoderState, page4));
 }
 
@@ -56,7 +57,7 @@ static void test_getRevolutionTime(void)
   statuses current={};
   auto decoderState = decoders::subaru67::initialise();
 
-  decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  decoderState.syncStatus = SyncStatus::Full;
   current.revolutionTime = 12345UL;
   decoderState.toothOneMinusOneTime = 1000UL;
   decoderState.toothOneTime = decoderState.toothOneMinusOneTime + 120000UL; // Cam speed: >>1 -> 60000

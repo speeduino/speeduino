@@ -24,13 +24,13 @@ static void test_primary_trigger(decoder_t &decoder, uint8_t decoderNum)
     }
 
     decoder.reset();
-    configureStateForPrimaryTrigger(decoderNum, _decoderState.decoderStatus);
-    TEST_ASSERT_FALSE_MESSAGE(decoder.getStatus().validTrigger, szMsg);
+    configureStateForPrimaryTrigger(decoderNum);
+    TEST_ASSERT_FALSE_MESSAGE(_decoderState.validTrigger, szMsg);
 
     decoder.primary.callback();
     if (DECODER_RENIX!=decoderNum   // See issue #1347
         && DECODER_ROVERMEMS!=decoderNum) { // See issue #1348
-        TEST_ASSERT_TRUE_MESSAGE(decoder.getStatus().validTrigger, szMsg);
+        TEST_ASSERT_TRUE_MESSAGE(_decoderState.validTrigger, szMsg);
     }
 }
 
@@ -106,7 +106,7 @@ static void test_getRevolutionTime_coverage(uint8_t decoderNum)
     currentStatus.revolutionTime = 3333;
     currentStatus.crankRPM = 400;
     currentStatus.setRpm(currentStatus.crankRPM*3U);
-    _decoderState.decoderStatus.syncStatus = SyncStatus::Full; 
+    _decoderState.syncStatus = SyncStatus::Full; 
     _decoderState.toothLastMinusOneToothTime = 1111;
     _decoderState.toothOneMinusOneTime = _decoderState.toothLastMinusOneToothTime*5U;
     _decoderState.toothLastToothTime = 5555;
@@ -128,7 +128,7 @@ static void test_getCrankAngle_coverage(uint8_t decoderNum)
     currentStatus.revolutionTime = 3333;
     currentStatus.crankRPM = 400;
     currentStatus.setRpm(currentStatus.crankRPM*3U);
-    _decoderState.decoderStatus.syncStatus = SyncStatus::Full; 
+    _decoderState.syncStatus = SyncStatus::Full; 
     _decoderState.toothLastMinusOneToothTime = 1111;
     _decoderState.toothOneMinusOneTime = _decoderState.toothLastMinusOneToothTime*5U;
     _decoderState.toothLastToothTime = 5555;

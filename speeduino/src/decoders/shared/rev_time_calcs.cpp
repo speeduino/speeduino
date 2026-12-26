@@ -2,6 +2,7 @@
 #include "atomic.h"
 #include "elapsed_time.h"
 #include "crankMaths.h"
+#include "config_pages.h"
 
 namespace decoders {
 
@@ -25,7 +26,7 @@ tooth_speed_sample_t atomicToothSpeedSample(const statuses &current, const state
     sample.prevToothOneTime = decoderState.toothOneMinusOneTime;
     sample.startRevolutions = current.startRevolutions;
     sample.toothAngle = decoderState.triggerToothAngle;
-    sample.syncStatus = decoderState.decoderStatus.syncStatus;
+    sample.syncStatus = decoderState.syncStatus;
   }
   return sample;
 }

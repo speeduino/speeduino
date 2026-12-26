@@ -1,5 +1,6 @@
 #include "../../test_utils.h"
 #include "src/decoders/missingTooth.h"
+#include "crankMaths.h"
 
 static config4 test_setup_36_1(void)
 {
@@ -23,8 +24,8 @@ static void test_getCrankAngle(void)
         decoderState.toothLastToothTime = 2000;
         decoderState.toothCurrentCount = toothCount;
         decoderState.revolutionOne = revOne;
-        decoderState.decoderStatus.syncStatus = SyncStatus::Full;
-        decoderState.decoderStatus.toothAngleIsCorrect = true;
+        decoderState.syncStatus = SyncStatus::Full;
+        decoderState.toothAngleIsValid = true;
         page4.triggerAngle = trigAngle;
         CRANK_ANGLE_MAX_IGN = CRANK_ANGLE_MAX_INJ = 720;
         setAngleConverterRevolutionTime(2000);

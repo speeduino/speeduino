@@ -1,6 +1,7 @@
 #include "../test_utils.h"
 #include "src/decoders/mazdaau.h"
 #include "../test_decoder_shared.h"
+#include "crankMaths.h"
 
 static void test_getCrankAngle(void)
 {
@@ -10,8 +11,8 @@ static void test_getCrankAngle(void)
   auto setup_case = [&](int toothNum, int trigAngle) {
     decoderState.toothLastToothTime = 2000;
     decoderState.toothCurrentCount = toothNum;
-    decoderState.decoderStatus.toothAngleIsCorrect = true;
-    decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+    decoderState.toothAngleIsValid = true;
+    decoderState.syncStatus = SyncStatus::Full;
     page4.triggerAngle = trigAngle;
     CRANK_ANGLE_MAX_IGN = CRANK_ANGLE_MAX_INJ = 720;
     setAngleConverterRevolutionTime(2000);
@@ -36,10 +37,10 @@ static void test_getCrankAngle(void)
 
   // Zero if not full sync
   setup_case(1, 0);
-  decoderState.decoderStatus.syncStatus = SyncStatus::None;
+  decoderState.syncStatus = SyncStatus::None;
   TEST_ASSERT_EQUAL(0, decoders::mazdaau::getCrankAngle(decoderState.toothLastToothTime + 100, decoderState, page4));
   setup_case(1, 0);
-  decoderState.decoderStatus.syncStatus = SyncStatus::Partial;
+  decoderState.syncStatus = SyncStatus::Partial;
   TEST_ASSERT_EQUAL(0, decoders::mazdaau::getCrankAngle(decoderState.toothLastToothTime + 100, decoderState, page4));
 }
 
@@ -49,7 +50,7 @@ static void test_getRevolutionTime(void)
   auto decoderState = decoders::mazdaau::initialise();
 
   // Ensure sync present
-  decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  decoderState.syncStatus = SyncStatus::Full;
 
   // --- Cranking branch: current.RPM < current.crankRPM
   // Revolution time is calculated from the last tooth gap, whichever of the uneven gaps that is.
@@ -78,7 +79,7 @@ static void test_getRevolutionTime(void)
   TEST_ASSERT_EQUAL_UINT32(60000UL, decoders::mazdaau::getRevolutionTime(current, decoderState));
 
   // --- Fallback: when not full sync, the speed is unknown
-  decoderState.decoderStatus.syncStatus = SyncStatus::None;
+  decoderState.syncStatus = SyncStatus::None;
   TEST_ASSERT_EQUAL_UINT32(0UL, decoders::mazdaau::getRevolutionTime(current, decoderState));
 }
 
@@ -87,7 +88,7 @@ static void test_triggerPrimary_gapcheck(void)
   statuses current = {};
   config4 page4 = {};
   auto decoderState = decoders::mazdaau::initialise();
-  decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  decoderState.syncStatus = SyncStatus::Full;
 
   constexpr uint16_t TOOTH_COUNT = 5; // Arbitrary
   constexpr uint32_t LAST_TOOTHTIME = 777777;
@@ -124,7 +125,7 @@ static void test_triggerPrimary_wrapCount(void)
   decoderState.triggerFilterTime = 1000;
 
   decoders::mazdaau::triggerPrimary(calcNextTimePassPrimaryFilter(decoderState), current, decoderState, page4);
-  TEST_ASSERT_TRUE(decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_TRUE(decoderState.validTrigger);
   TEST_ASSERT_EQUAL(1, decoderState.toothCurrentCount);
   TEST_ASSERT_EQUAL(2, current.startRevolutions);
 }
@@ -134,7 +135,7 @@ static void test_primaryTrigger_toothAngle(uint16_t toothNum, uint16_t expectedA
   statuses current = {};
   config4 page4 = {};
   auto decoderState = decoders::mazdaau::initialise();
-  decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  decoderState.syncStatus = SyncStatus::Full;
 
   constexpr uint32_t LAST_TOOTHTIME = 777777;
 
@@ -142,10 +143,10 @@ static void test_primaryTrigger_toothAngle(uint16_t toothNum, uint16_t expectedA
   decoderState.toothLastToothTime = LAST_TOOTHTIME;
   decoderState.toothOneMinusOneTime = 0;
   decoderState.triggerFilterTime = 1000;
-  decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  decoderState.syncStatus = SyncStatus::Full;
 
   decoders::mazdaau::triggerPrimary(calcNextTimePassPrimaryFilter(decoderState), current, decoderState, page4);
-  TEST_ASSERT_TRUE(decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_TRUE(decoderState.validTrigger);
   TEST_ASSERT_EQUAL(expectedAngle, decoderState.triggerToothAngle);
   TEST_ASSERT_EQUAL(expectedFilterTime, decoderState.triggerFilterTime);
 }
@@ -176,18 +177,18 @@ static void test_triggerSecondary_toFullSyncOnTooth2(void)
 {
   auto decoderState = decoders::mazdaau::initialise();
 
-  decoderState.decoderStatus.syncStatus = SyncStatus::None;
+  decoderState.syncStatus = SyncStatus::None;
   decoderState.secondaryToothCount = 2;
   
   decoders::mazdaau::triggerSecondary(1500, decoderState);
-  TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.syncStatus);
   TEST_ASSERT_EQUAL(1, decoderState.toothCurrentCount);
   TEST_ASSERT_EQUAL(3, decoderState.secondaryToothCount);
 }
 
 static void setup_triggerSecondary_gapFilter(decoders::shared::state_t &decoderState)
 {
-  decoderState.decoderStatus.syncStatus = SyncStatus::None;
+  decoderState.syncStatus = SyncStatus::None;
   decoderState.secondaryToothCount = 3;
   decoderState.curGap2 = 1000;
   decoderState.toothLastSecToothTime = 499;

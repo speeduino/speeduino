@@ -858,14 +858,14 @@ TESTABLE_INLINE_STATIC bool changeToSemiSequentialInjection(const statuses &curr
 {
   return isSwitchableConfig(page2)
       && (current.injLayout == INJ_SEQUENTIAL)
-      && (current.decoder.getStatus().syncStatus==SyncStatus::Partial);
+      && (current.decoder.getSyncStatus()==SyncStatus::Partial);
 }
 
 TESTABLE_INLINE_STATIC bool changeToFullSequentialInjection(const statuses &current, const config2 &page2)
 {
   return isSwitchableConfig(page2)
       && (current.injLayout == INJ_SEMISEQUENTIAL)
-      && (current.decoder.getStatus().syncStatus==SyncStatus::Full);
+      && (current.decoder.getSyncStatus()==SyncStatus::Full);
 }
 
 static inline void changeFuellingToFullSequential(const config2 &page2, const config4 &page4, const config10 &page10, statuses &current)

@@ -1,5 +1,6 @@
 #include "../test_utils.h"
 #include "src/decoders/jeep2000.h"
+#include "crankMaths.h"
 
 static void test_getCrankAngle(void)
 {
@@ -10,7 +11,7 @@ static void test_getCrankAngle(void)
   auto run_case = [&](uint8_t toothNum, int16_t expected, int trigAngle = 0) {
     decoderState.toothLastToothTime = 2000;
     decoderState.toothCurrentCount = toothNum;
-    decoderState.decoderStatus.toothAngleIsCorrect = true;
+    decoderState.toothAngleIsValid = true;
     page4.triggerAngle = trigAngle;
     CRANK_ANGLE_MAX_IGN = CRANK_ANGLE_MAX_INJ = 720;
     setAngleConverterRevolutionTime(2000);
@@ -51,8 +52,8 @@ static void test_primary_waits_for_first_revolution(void)
   decoders::jeep2000::triggerPrimary(200, current, decoderState, page4);
 
   TEST_ASSERT_EQUAL_UINT16(13, decoderState.toothCurrentCount);
-  TEST_ASSERT_EQUAL(SyncStatus::None, decoderState.decoderStatus.syncStatus);
-  TEST_ASSERT_FALSE(decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_EQUAL(SyncStatus::None, decoderState.syncStatus);
+  TEST_ASSERT_FALSE(decoderState.validTrigger);
   TEST_ASSERT_EQUAL_UINT32(100, decoderState.toothLastToothTime);
   TEST_ASSERT_EQUAL_UINT32(0, current.startRevolutions);
 }
@@ -71,7 +72,7 @@ static void test_primary_rejects_filtered_pulse(void)
 
   TEST_ASSERT_EQUAL_UINT32(50, decoderState.curGap);
   TEST_ASSERT_EQUAL_UINT16(1, decoderState.toothCurrentCount);
-  TEST_ASSERT_FALSE(decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_FALSE(decoderState.validTrigger);
   TEST_ASSERT_EQUAL_UINT32(1000, decoderState.toothLastToothTime);
 }
 
@@ -87,8 +88,8 @@ static void test_primary_synchronizes_on_tooth_one(void)
   decoders::jeep2000::triggerPrimary(1200, current, decoderState, page4);
 
   TEST_ASSERT_EQUAL_UINT16(1, decoderState.toothCurrentCount);
-  TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.decoderStatus.syncStatus);
-  TEST_ASSERT_TRUE(decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.syncStatus);
+  TEST_ASSERT_TRUE(decoderState.validTrigger);
   TEST_ASSERT_EQUAL_UINT32(1, current.startRevolutions);
   TEST_ASSERT_EQUAL_UINT16(60, decoderState.triggerToothAngle);
   TEST_ASSERT_EQUAL_UINT32(1200, decoderState.toothOneTime);

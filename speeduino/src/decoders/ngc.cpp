@@ -66,19 +66,19 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
   if ( decoderState.curGap >= decoderState.triggerFilterTime ) //Pulses should never be less than decoderState.triggerFilterTime, so if they are it means a false trigger.
   {
     decoderState.toothCurrentCount++;
-    decoderState.decoderStatus.validTrigger = true; //Flag this pulse as being a valid trigger (ie that it passed filters)
+    decoderState.validTrigger = true; //Flag this pulse as being a valid trigger (ie that it passed filters)
     bool isMissingTooth = false;
 
     if ( decoderState.toothLastToothTime > 0 && decoderState.toothLastMinusOneToothTime > 0 ) { //Make sure we haven't enough tooth information to calculate missing tooth length
 
       //Only check for missing tooth if we expect this one to be it or if we haven't found one yet
-      if (decoderState.toothCurrentCount == 17 || decoderState.toothCurrentCount == 35 || ( decoderState.decoderStatus.syncStatus==SyncStatus::None) ) {
+      if (decoderState.toothCurrentCount == 17 || decoderState.toothCurrentCount == 35 || ( decoderState.syncStatus==SyncStatus::None) ) {
         //If the time between the current tooth and the last is greater than 2x the time between the last tooth and the tooth before that, we make the assertion that we must be at the first tooth after the gap
         if (decoderState.curGap > ( (decoderState.toothLastToothTime - decoderState.toothLastMinusOneToothTime) * 2 ) )
         {
           isMissingTooth = true; //Missing tooth detected
           decoderState.triggerFilterTime = 0; //This is used to prevent a condition where serious intermittent signals (Eg someone furiously plugging the sensor wire in and out) can leave the filter in an unrecoverable state
-          decoderState.decoderStatus.toothAngleIsCorrect = false; //The tooth angle is double at this point
+          decoderState.toothAngleIsValid = false; //The tooth angle is double at this point
           
           // Figure out the polarity of the missing tooth by comparing how far ago the last tooth rose
           if ((decoderState.toothLastToothRisingTime - decoderState.toothLastToothTime) < (curTime - decoderState.toothLastToothRisingTime)) {
@@ -88,7 +88,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
             decoderState.toothOneMinusOneTime = decoderState.toothOneTime;
             decoderState.toothOneTime = curTime;
 
-            if (decoderState.decoderStatus.syncStatus==SyncStatus::Full) { current.startRevolutions++; }
+            if (decoderState.syncStatus==SyncStatus::Full) { current.startRevolutions++; }
             else { current.startRevolutions = 0; }
           }
           else {
@@ -106,7 +106,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
               ( page2.nCylinders == 8 && ( (decoderState.toothCurrentCount == 1 && (decoderState.toothSystemCount == 1    || decoderState.toothSystemCount == 2) )    || (decoderState.toothCurrentCount == 19 && (decoderState.toothSystemCount == 3 || decoderState.toothSystemCount == 4) ) ) ) )
             {
               decoderState.revolutionOne = false;
-              decoderState.decoderStatus.syncStatus = SyncStatus::Full; //the engine is fully synced so clear the Half Sync bit
+              decoderState.syncStatus = SyncStatus::Full; //the engine is fully synced so clear the Half Sync bit
             }
             else if (
               ( page2.nCylinders == 4 && ( (decoderState.toothCurrentCount == 1 && decoderState.secondaryToothCount == 5)                          || (decoderState.toothCurrentCount == 19 && decoderState.secondaryToothCount == 7) ) ) ||
@@ -114,21 +114,21 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
               ( page2.nCylinders == 8 && ( (decoderState.toothCurrentCount == 1 && (decoderState.toothSystemCount == 5 || decoderState.toothSystemCount == 6) ) || (decoderState.toothCurrentCount == 19 && (decoderState.toothSystemCount == 7 || decoderState.toothSystemCount == 8) ) ) ) )
             {
               decoderState.revolutionOne = true;
-              decoderState.decoderStatus.syncStatus = SyncStatus::Full; //the engine is fully synced so clear the Half Sync bit
+              decoderState.syncStatus = SyncStatus::Full; //the engine is fully synced so clear the Half Sync bit
             }
             // If tooth counters are not valid, set half sync bit
             else {
-              if (decoderState.decoderStatus.syncStatus==SyncStatus::Full) { current.syncLossCounter++; }
-              decoderState.decoderStatus.syncStatus = SyncStatus::Partial; //If there is primary trigger but no secondary we only have half sync.
+              if (decoderState.syncStatus==SyncStatus::Full) { current.syncLossCounter++; }
+              decoderState.syncStatus = SyncStatus::Partial; //If there is primary trigger but no secondary we only have half sync.
             }
           }
-          else { decoderState.decoderStatus.syncStatus = SyncStatus::Full; } //If nothing is using sequential, we have sync and also clear half sync bit
+          else { decoderState.syncStatus = SyncStatus::Full; } //If nothing is using sequential, we have sync and also clear half sync bit
 
         }
         else {
           // If we have found a missing tooth and don't get the next one at the correct tooth we end up here -> Resync
-          if (decoderState.decoderStatus.syncStatus==SyncStatus::Full) { current.syncLossCounter++; }
-          decoderState.decoderStatus.syncStatus = SyncStatus::None;
+          if (decoderState.syncStatus==SyncStatus::Full) { current.syncLossCounter++; }
+          decoderState.syncStatus = SyncStatus::None;
         }
       }
 
@@ -136,7 +136,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
       {
         //Regular (non-missing) tooth
         decoderState.setFilter(decoderState.curGap, page4);
-        decoderState.decoderStatus.toothAngleIsCorrect = true;
+        decoderState.toothAngleIsValid = true;
       }
     }
 
@@ -272,7 +272,7 @@ uint32_t getRevolutionTime(const statuses &current, const shared::state_t &decod
   uint32_t revolutionTime = 0;
   if( current.RPM < current.crankRPM)
   {
-    if (decoderState.decoderStatus.toothAngleIsCorrect) { revolutionTime = crankingGetRevolutionTime(current, decoderState, page4, 36, CRANK_SPEED); }
+    if (decoderState.toothAngleIsValid) { revolutionTime = crankingGetRevolutionTime(current, decoderState, page4, 36, CRANK_SPEED); }
     else { revolutionTime = shared::publishedRevolutionTime(current); } //Can't do per tooth calculation if we're at any of the missing teeth as it messes the calculation
   }
   else

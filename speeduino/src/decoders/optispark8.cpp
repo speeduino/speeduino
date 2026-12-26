@@ -54,14 +54,14 @@ void __attribute__((optimize("Os"))) reset(statuses &current, shared::state_t &s
     state.toothOneTime = state.toothOneMinusOneTime = 0;
     state.revolutionOne = false;
     current.startRevolutions = 0;
-    state.decoderStatus.toothAngleIsCorrect = false;
+    state.toothAngleIsValid = false;
     state.MAX_STALL_TIME = OPTISPARK_MAX_GAP;
   }
 }
 
 static void loseOptispark8Sync(statuses &current, shared::state_t &state)
 {
-  if (state.decoderStatus.syncStatus == SyncStatus::Full) { ++current.syncLossCounter; }
+  if (state.syncStatus == SyncStatus::Full) { ++current.syncLossCounter; }
   reset(current, state);
 }
 
@@ -82,12 +82,12 @@ static bool isOptispark8Sync(uint32_t gap, const shared::state_t &state)
 
 static bool updateToothPosition(bool high, bool syncEdge, uint32_t gap, shared::state_t &state)
 {
-  if (state.decoderStatus.syncStatus != SyncStatus::Full)
+  if (state.syncStatus != SyncStatus::Full)
   {
     if (syncEdge && (state.targetGap != 0U))
     {
       state.toothCurrentCount = 2; // Falling edge at 100 reference crank degrees
-      state.decoderStatus.syncStatus = SyncStatus::Full;
+      state.syncStatus = SyncStatus::Full;
     }
     return true;
   }
@@ -113,7 +113,7 @@ void triggerPrimary(uint32_t now, statuses &current, shared::state_t &state, con
 {
   const bool high = current.decoder.primary.isPinHigh() != (page4.TrigEdge != 0U);
   const uint32_t gap = now - state.toothLastToothTime;
-  state.decoderStatus.validTrigger = false;
+  state.validTrigger = false;
   // A timeout, duplicate edge or impossible interval invalidates the history.
   if ((state.toothSystemCount != 0U)
       && ((gap == 0U) || (gap > state.MAX_STALL_TIME) || (high == (state.secondaryToothCount != 0U))))
@@ -150,9 +150,9 @@ void triggerPrimary(uint32_t now, statuses &current, shared::state_t &state, con
   state.curGap = gap; // The common tooth logger uses this interval.
   state.secondaryToothCount = high;
   if (state.toothSystemCount < 5U) { ++state.toothSystemCount; }
-  state.decoderStatus.validTrigger = true;
+  state.validTrigger = true;
 
-  if (state.decoderStatus.syncStatus == SyncStatus::Full)
+  if (state.syncStatus == SyncStatus::Full)
   {
     state.MAX_STALL_TIME = std::min(OPTISPARK_MAX_GAP, (uint32_t)state.targetGap * 2U);
     state.revolutionOne = (state.toothCurrentCount >= 8U) && (state.toothCurrentCount < 16U);
@@ -171,14 +171,14 @@ void triggerPrimary(uint32_t now, statuses &current, shared::state_t &state, con
 
 uint32_t getRevolutionTime(const shared::state_t &state)
 {
-  const auto data = atomic_copy(state.decoderStatus.syncStatus, state.targetGap);
+  const auto data = atomic_copy(state.syncStatus, state.targetGap);
   if ((std::get<0>(data) != SyncStatus::Full) || (std::get<1>(data) == 0U)) { return 0; }
   return std::get<1>(data) * 4U;
 }
 
 int16_t getCrankAngle(uint32_t now, const shared::state_t &state, const config4 &page4, int16_t cycleAngle)
 {
-  const auto data = atomic_copy(state.decoderStatus.syncStatus, state.toothCurrentCount, state.toothLastToothTime, state.targetGap);
+  const auto data = atomic_copy(state.syncStatus, state.toothCurrentCount, state.toothLastToothTime, state.targetGap);
   const uint16_t tooth = std::get<1>(data);
   const uint32_t period = std::get<3>(data);
   if ((std::get<0>(data) != SyncStatus::Full) || (tooth == 0U) || (tooth > 16U) || (period == 0U)) { return 0; }

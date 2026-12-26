@@ -21,14 +21,14 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
   decoderState.curGap = curTime - decoderState.toothLastToothTime;
   decoderState.toothCurrentCount++; //Increment the tooth counter
 
-  decoderState.decoderStatus.validTrigger = true; //Flag this pulse as being a valid trigger (ie that it passed filters)
+  decoderState.validTrigger = true; //Flag this pulse as being a valid trigger (ie that it passed filters)
 
   //
-  if( (decoderState.toothCurrentCount == 13) && (decoderState.decoderStatus.syncStatus==SyncStatus::Full) )
+  if( (decoderState.toothCurrentCount == 13) && (decoderState.syncStatus==SyncStatus::Full) )
   {
     decoderState.toothCurrentCount = 0;
   }
-  else if( (decoderState.toothCurrentCount == 1) && (decoderState.decoderStatus.syncStatus==SyncStatus::Full) )
+  else if( (decoderState.toothCurrentCount == 1) && (decoderState.syncStatus==SyncStatus::Full) )
   {
     decoderState.toothOneMinusOneTime = decoderState.toothOneTime;
     decoderState.toothOneTime = curTime;
@@ -44,7 +44,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
     if ( decoderState.curGap < decoderState.targetGap) //If the gap between this tooth and the last one is less than half of the previous gap, then we are very likely at the magical 13th tooth
     {
       decoderState.toothCurrentCount = 0;
-      decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+      decoderState.syncStatus = SyncStatus::Full;
     }
     else
     {

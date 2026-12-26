@@ -78,7 +78,7 @@ A full copy of the license may be found in the projects root directory
 
 using namespace decoders::shared;
 
-TESTABLE_STATIC state_t _decoderState;
+state_t _decoderState;
 
 #define TOOTH_CRANK 0
 #define TOOTH_CAM_SECONDARY 1
@@ -146,7 +146,7 @@ static inline void addToothLogEntry(unsigned long toothTime, byte whichTooth)
         }
         if(whichTooth > TOOTH_CRANK) { BIT_SET(compositeLogHistory[toothHistoryIndex], COMPOSITE_LOG_TRIG); }
       }  
-      if(_decoderState.decoderStatus.syncStatus==SyncStatus::Full) { BIT_SET(compositeLogHistory[toothHistoryIndex], COMPOSITE_LOG_SYNC); }
+      if(_decoderState.syncStatus==SyncStatus::Full) { BIT_SET(compositeLogHistory[toothHistoryIndex], COMPOSITE_LOG_SYNC); }
 
       if(_decoderState.revolutionOne == 1)
       { BIT_SET(compositeLogHistory[toothHistoryIndex], COMPOSITE_ENGINE_CYCLE);}
@@ -174,7 +174,7 @@ static inline void addToothLogEntry(unsigned long toothTime, byte whichTooth)
 */
 void loggerPrimaryISR(void)
 {
-  _decoderState.decoderStatus.validTrigger = false; //This value will be set to the return value of the decoder function, indicating whether or not this pulse passed the filters
+  _decoderState.validTrigger = false; //This value will be set to the return value of the decoder function, indicating whether or not this pulse passed the filters
   bool validEdge = false; //This is set true below if the edge 
   /* 
   Need to still call the standard decoder trigger. 
@@ -188,7 +188,7 @@ void loggerPrimaryISR(void)
     currentStatus.decoder.primary.callback();
     validEdge = true;
   }
-  if( (currentStatus.toothLogEnabled == true) && (_decoderState.decoderStatus.validTrigger) )
+  if( (currentStatus.toothLogEnabled == true) && (_decoderState.validTrigger) )
   {
     //Tooth logger only logs when the edge was correct
     if(validEdge == true) 
@@ -208,7 +208,7 @@ void loggerPrimaryISR(void)
 */
 void loggerSecondaryISR(void)
 {
-  _decoderState.decoderStatus.validTrigger = true; //This value will be set to the return value of the decoder function, indicating whether or not this pulse passed the filters
+  _decoderState.validTrigger = true; //This value will be set to the return value of the decoder function, indicating whether or not this pulse passed the filters
   /* 3 checks here:
   1) If the primary trigger is RISING, then check whether the primary is currently HIGH
   2) If the primary trigger is FALLING, then check whether the primary is currently LOW
@@ -220,7 +220,7 @@ void loggerSecondaryISR(void)
     currentStatus.decoder.secondary.callback();
   }
   //No tooth logger for the secondary input
-  if( (currentStatus.compositeTriggerUsed > 0) && (_decoderState.decoderStatus.validTrigger) )
+  if( (currentStatus.compositeTriggerUsed > 0) && (_decoderState.validTrigger) )
   {
     //Composite logger adds an entry regardless of which edge it was
     addToothLogEntry(_decoderState.curGap2, TOOTH_CAM_SECONDARY);
@@ -232,8 +232,8 @@ void loggerSecondaryISR(void)
 */
 void loggerTertiaryISR(void)
 {
-  _decoderState.decoderStatus.validTrigger = false; //This value will be set to the return value of the decoder function, indicating whether or not this pulse passed the filters
-  _decoderState.decoderStatus.validTrigger = true; //This value will be set to the return value of the decoder function, indicating whether or not this pulse passed the filters
+  _decoderState.validTrigger = false; //This value will be set to the return value of the decoder function, indicating whether or not this pulse passed the filters
+  _decoderState.validTrigger = true; //This value will be set to the return value of the decoder function, indicating whether or not this pulse passed the filters
   /* 3 checks here:
   1) If the primary trigger is RISING, then check whether the primary is currently HIGH
   2) If the primary trigger is FALLING, then check whether the primary is currently LOW
@@ -247,20 +247,11 @@ void loggerTertiaryISR(void)
     currentStatus.decoder.tertiary.callback();
   }
   //No tooth logger for the secondary input
-  if( (currentStatus.compositeTriggerUsed > 0) && (_decoderState.decoderStatus.validTrigger) )
+  if( (currentStatus.compositeTriggerUsed > 0) && (_decoderState.validTrigger) )
   {
     //Composite logger adds an entry regardless of which edge it was
     addToothLogEntry(_decoderState.curGap3, TOOTH_CAM_TERTIARY);
   }  
-}
-
-static decoder_status_t sharedGetStatus(void) noexcept
-{
-  // NOTE: we are deliberately returning a copy of the struct to avoid read tearing since it's written to within interrupts
-  ATOMIC() {
-    return _decoderState.decoderStatus;
-  }
-  __builtin_unreachable(); 
 }
 
 static bool sharedEngineIsRunning(uint32_t curTime) {
@@ -323,7 +314,6 @@ decoder_t __attribute__((optimize("Os"))) triggerSetup_missingTooth(void)
                   .setSetEndTeeth(setEndTeeth)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
-                  .setGetStatus(sharedGetStatus)
                   .build();
 }
 
@@ -356,7 +346,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_DualWheel(void)
                   .setSetEndTeeth(setEndTeeth)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
-                  .setGetStatus(sharedGetStatus)
                   .build();
 }
 
@@ -390,7 +379,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_BasicDistributor(void)
                 .setSetEndTeeth(setEndTeeth)
                 .setReset(sharedDecoderReset)
                 .setIsEngineRunning(sharedEngineIsRunning)
-                .setGetStatus(sharedGetStatus)
                 .build();
 }
 
@@ -423,7 +411,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_GM7X(void)
                   .setSetEndTeeth(setEndTeeth)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
-                  .setGetStatus(sharedGetStatus)
                   .build();
 }
 
@@ -462,7 +449,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_4G63(void)
                   .setSetEndTeeth(setEndTeeth)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
-                  .setGetStatus(sharedGetStatus)
                   .build();
 }
 
@@ -498,7 +484,6 @@ decoder_t __attribute__((optimize("Os"))) triggerSetup_24X(void)
                   .setGetCrankAngle(getCrankAngle)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
-                  .setGetStatus(sharedGetStatus)
                   .build();
 }
 
@@ -533,7 +518,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_Jeep2000(void)
                   .setGetCrankAngle(getCrankAngle)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
-                  .setGetStatus(sharedGetStatus)
                   .build();
 }
 
@@ -566,7 +550,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_Audi135(void)
                   .setGetCrankAngle(getCrankAngle)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
-                  .setGetStatus(sharedGetStatus)
                   .build();
 }
 
@@ -593,7 +576,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_HondaD17(void)
                   .setGetCrankAngle(getCrankAngle)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
-                  .setGetStatus(sharedGetStatus)
                   .build();
 }
 
@@ -633,7 +615,6 @@ decoder_t __attribute__((optimize("Os"))) triggerSetup_HondaJ32(void)
                   .setGetCrankAngle(getCrankAngle)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
-                  .setGetStatus(sharedGetStatus)
                   .build();
 }
 
@@ -684,7 +665,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_Miata9905(void)
                   .setSetEndTeeth(setEndTeeth)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
-                  .setGetStatus(sharedGetStatus)
                   .build();
 }
 
@@ -717,7 +697,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_MazdaAU(void)
                   .setGetCrankAngle(getCrankAngle)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
-                  .setGetStatus(sharedGetStatus)
                   .build();
 }
 
@@ -775,7 +754,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_Nissan360(void)
                   .setSetEndTeeth(setEndTeeth)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
-                  .setGetStatus(sharedGetStatus)
                   .build();
 }
 
@@ -811,7 +789,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_Subaru67(void)
                   .setSetEndTeeth(setEndTeeth)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
-                  .setGetStatus(sharedGetStatus)
                   .build();
 }
 
@@ -841,7 +818,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_Daihatsu(void)
                   .setGetCrankAngle(getCrankAngle)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
-                  .setGetStatus(sharedGetStatus)
                   .build();
 }
 
@@ -869,7 +845,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_Harley(void)
                   .setGetCrankAngle(getCrankAngle)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
-                  .setGetStatus(sharedGetStatus)
                   .build();
 }
 
@@ -906,7 +881,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_ThirtySixMinus222(void)
                   .setSetEndTeeth(setEndTeeth)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
-                  .setGetStatus(sharedGetStatus)
                   .build();
 }
 
@@ -943,7 +917,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_ThirtySixMinus21(void)
                   .setSetEndTeeth(setEndTeeth)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
-                  .setGetStatus(sharedGetStatus)
                   .build();
 }
 
@@ -983,7 +956,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_420a(void)
                   .setSetEndTeeth(setEndTeeth)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
-                  .setGetStatus(sharedGetStatus)
                   .build();
 }
 
@@ -1037,7 +1009,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_FordST170(void)
                   .setSetEndTeeth(setEndTeeth)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
-                  .setGetStatus(sharedGetStatus)
                   .build();
 }
 
@@ -1098,7 +1069,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_NGC(void)
                   .setSetEndTeeth(setEndTeeth)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
-                  .setGetStatus(sharedGetStatus)
                   .build();
 }
 
@@ -1127,7 +1097,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_Vmax(void)
                   .setGetCrankAngle(getCrankAngle)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
-                  .setGetStatus(sharedGetStatus)
                   .build();
 }
 
@@ -1163,7 +1132,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_Renix(void)
                   .setSetEndTeeth(setEndTeeth)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
-                  .setGetStatus(sharedGetStatus)
                   .build();
 }
 
@@ -1207,7 +1175,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_RoverMEMS(void)
                   .setGetCrankAngle(getCrankAngle)   
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
-                  .setGetStatus(sharedGetStatus)
                   .build();
 }
 
@@ -1240,7 +1207,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_SuzukiK6A(void)
                   .setSetEndTeeth(setEndTeeth)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
-                  .setGetStatus(sharedGetStatus)
                   .build();
 }
 
@@ -1276,7 +1242,6 @@ decoder_t  __attribute__((optimize("Os"))) triggerSetup_FordTFI(void)
                   .setSetEndTeeth(setEndTeeth)
                   .setReset(sharedDecoderReset)
                   .setIsEngineRunning(sharedEngineIsRunning)
-                  .setGetStatus(sharedGetStatus)
                   .build();
 }
 
@@ -1298,6 +1263,5 @@ decoder_t __attribute__((optimize("Os"))) triggerSetup_Optispark8(void)
       .setGetCrankAngle([](uint32_t now) { return decoders::optispark8::getCrankAngle(now, _decoderState, configPage4, std::max(CRANK_ANGLE_MAX_IGN, CRANK_ANGLE_MAX_INJ)); })
       .setReset(reset)
       .setIsEngineRunning(sharedEngineIsRunning)
-      .setGetStatus(sharedGetStatus)
       .build();
 }

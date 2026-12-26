@@ -2,6 +2,7 @@
 #include "src/decoders/vmax.h"
 #include "units.h"
 #include "../../test_decoders/test_decoder_shared.h"
+#include "crankMaths.h"
 
 constexpr uint32_t BASE_1ST_TOOTH_TIME = 100000UL;
 
@@ -49,8 +50,8 @@ static void test_getCrankAngle(void)
   auto run_case = [&](int secTooth, int delta, int trigAngle, int16_t expected) {
     context.decoderState.toothLastToothTime = 2000;
     context.decoderState.secondaryToothCount = secTooth;
-    context.decoderState.decoderStatus.syncStatus = SyncStatus::Full;
-    context.decoderState.decoderStatus.toothAngleIsCorrect = true;
+    context.decoderState.syncStatus = SyncStatus::Full;
+    context.decoderState.toothAngleIsValid = true;
     context.page4.triggerAngle = trigAngle;
     CRANK_ANGLE_MAX_IGN = CRANK_ANGLE_MAX_INJ = 720;
     setAngleConverterRevolutionTime(2000);
@@ -81,7 +82,7 @@ static void test_getRevolutionTime(void)
   context.page4.crankRPM = 40; // 400 RPM
   context.current.crankRPM = RPM_MEDIUM.toUser(context.page4.crankRPM);
   context.current.startRevolutions = 0; // cranking
-  context.decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  context.decoderState.syncStatus = SyncStatus::Full;
   context.current.revolutionTime = 12345UL;
   // Set a non-zero triggerToothAngle so calculation yields non-zero result
   context.decoderState.triggerToothAngle = 10;
@@ -104,13 +105,13 @@ static void test_getRevolutionTime(void)
   context.page4.crankRPM = 10; // 100 RPM
   context.current.crankRPM = RPM_MEDIUM.toUser(context.page4.crankRPM);
   context.current.startRevolutions = 1; // not cranking
-  context.decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  context.decoderState.syncStatus = SyncStatus::Full;
   context.decoderState.toothOneMinusOneTime = 1000UL;
   context.decoderState.toothOneTime = context.decoderState.toothOneMinusOneTime + 60000UL; // revTime = 60000
   TEST_ASSERT_EQUAL_UINT32(60000UL, context.getRevolutionTime());
 
   // --- Sync lost: the speed is unknown
-  context.decoderState.decoderStatus.syncStatus = SyncStatus::None;
+  context.decoderState.syncStatus = SyncStatus::None;
   TEST_ASSERT_EQUAL_UINT32(0UL, context.getRevolutionTime());
 }
 
@@ -124,7 +125,7 @@ static void assert_getRevolutionTime_at_cranking_boundary(uint16_t rpm, uint32_t
   context.current.setRpm(rpm);
   context.current.startRevolutions = 1;
   context.current.revolutionTime = UINT32_MAX;
-  context.decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  context.decoderState.syncStatus = SyncStatus::Full;
 
   // Deliberately different results distinguish which calculation was selected:
   // last-tooth angle/gap -> 60000uS (1000 RPM); complete revolution -> 40000uS (1500 RPM).
@@ -167,7 +168,7 @@ static void test_triggerPrimary_accepts_valid_tooth(uint16_t toothCurrentCount,
   auto nextTime = calcNextTimePassPrimaryFilter(context.decoderState);
   context.triggerPrimary(nextTime);
 
-  TEST_ASSERT_TRUE(context.decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_TRUE(context.decoderState.validTrigger);
   TEST_ASSERT_EQUAL_UINT16(expectedSecondaryToothCount, context.decoderState.secondaryToothCount);
   TEST_ASSERT_EQUAL_UINT16(expectedTriggerToothAngle, context.decoderState.triggerToothAngle);
   TEST_ASSERT_EQUAL_UINT32(BASE_1ST_TOOTH_TIME, context.decoderState.toothLastMinusOneToothTime);
@@ -200,7 +201,7 @@ static void test_triggerPrimary_first_tooth_sets_sync(void)
   auto nextTime = calcNextTimePassPrimaryFilter(context.decoderState);
   context.triggerPrimary(nextTime);
 
-  TEST_ASSERT_EQUAL(SyncStatus::Full, context.decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::Full, context.decoderState.syncStatus);
   TEST_ASSERT_EQUAL_UINT16(1, context.decoderState.secondaryToothCount);
   TEST_ASSERT_EQUAL_UINT16(70, context.decoderState.triggerToothAngle);
   TEST_ASSERT_EQUAL_UINT32(nextTime, context.decoderState.toothOneTime);
@@ -217,7 +218,7 @@ static void test_triggerPrimary_rejects_filtered_tooth(void)
 
   context.triggerPrimary(calcNextTimePassPrimaryFilter(context.decoderState)-2);
 
-  TEST_ASSERT_FALSE(context.decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_FALSE(context.decoderState.validTrigger);
   TEST_ASSERT_EQUAL_UINT32(BASE_1ST_TOOTH_TIME, context.decoderState.toothLastToothTime);
   TEST_ASSERT_EQUAL_UINT16(0, context.decoderState.secondaryToothCount);
 }
@@ -243,14 +244,14 @@ static void test_triggerPrimary_wide_lobe_acquires_sync(void)
   context_vmax_t context;
   context.init();
   context.current.decoder.primary._pin._pin.setPinLow();
-  context.decoderState.decoderStatus.validTrigger = true;
+  context.decoderState.validTrigger = true;
   context.decoderState.curGap2 = 10000;
   context.decoderState.lastGap = 500;
   context.decoderState.toothCurrentCount = 0;
 
   context.triggerPrimary(11001);
 
-  TEST_ASSERT_EQUAL(SyncStatus::Full, context.decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::Full, context.decoderState.syncStatus);
   TEST_ASSERT_EQUAL_UINT16(1, context.decoderState.toothCurrentCount);
   TEST_ASSERT_EQUAL_UINT32(1001, context.decoderState.lastGap);
 }
@@ -260,7 +261,7 @@ static void test_triggerPrimary_fallinglobe_syncerror(void)
   context_vmax_t context;
   context.init();
   context.current.decoder.primary._pin._pin.setPinLow();
-  context.decoderState.decoderStatus.validTrigger = true;
+  context.decoderState.validTrigger = true;
   context.decoderState.curGap2 = 10000;
   context.decoderState.lastGap = 500;
   context.decoderState.toothCurrentCount = 6;
@@ -276,7 +277,7 @@ static void test_triggerPrimary_fallinglobe_small(void)
   context_vmax_t context;
   context.init();
   context.current.decoder.primary._pin._pin.setPinLow();
-  context.decoderState.decoderStatus.validTrigger = true;
+  context.decoderState.validTrigger = true;
   context.decoderState.curGap2 = 10000;
   context.decoderState.lastGap = 500;
   context.decoderState.toothCurrentCount = 5;
@@ -291,7 +292,7 @@ static void test_triggerPrimary_wide_lobe_out_of_position_counts_sync_error(void
   context_vmax_t context;
   context.init();
   context.current.decoder.primary._pin._pin.setPinLow();
-  context.decoderState.decoderStatus.validTrigger = true;
+  context.decoderState.validTrigger = true;
   context.decoderState.curGap2 = 10000;
   context.decoderState.lastGap = 500;
   context.decoderState.toothCurrentCount = 3;
@@ -308,11 +309,11 @@ static void test_triggerPrimary_validTrigger_reset(void)
   context.init();
   context.current.decoder.primary._pin._pin.setPinLow();
   context.setup_primaryfilter(1000, 100);
-  context.decoderState.decoderStatus.validTrigger = false;
+  context.decoderState.validTrigger = false;
 
   context.triggerPrimary(calcNextTimePassPrimaryFilter(context.decoderState));
  
-  TEST_ASSERT_TRUE(context.decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_TRUE(context.decoderState.validTrigger);
 }
 
 static void test_triggerPrimary_firstpulse_resetfilter(void)

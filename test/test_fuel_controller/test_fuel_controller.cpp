@@ -2,7 +2,6 @@
 #include "scheduler_fuel_controller.h"
 #include "units.h"
 #include "../channel_test_helpers.h"
-#include "../fake_decoder_status.h"
 #include "decoder_builder.h"
 
 extern uint8_t calulateNumSquirts(const statuses &current, const config2 &page2);
@@ -659,10 +658,9 @@ static void test_setFuelChannelSchedules_returnsInjectionAngle(void)
 static void setup_changeToFullSequentialInjection(statuses &current, config2 &page2, uint8_t nCylinders)
 {
   current.injLayout = INJ_SEMISEQUENTIAL;
-  current.decoder = decoder_builder_t().setGetStatus(getFakeDecoderStatus).build();
   page2.nCylinders = nCylinders;
   page2.injLayout = INJ_SEQUENTIAL;
-  fakeDecoderStatus.syncStatus=SyncStatus::Full;
+  current.decoder.setSyncStatus(SyncStatus::Full);
 }
 
 static void test_changeToFullSequentialInjection(void)
@@ -690,7 +688,7 @@ static void test_changeToFullSequentialInjection(void)
   TEST_ASSERT_FALSE(changeToFullSequentialInjection(current, page2));
 
   setup_changeToFullSequentialInjection(current, page2, 4);
-  fakeDecoderStatus.syncStatus=SyncStatus::Partial;
+  current.decoder.setSyncStatus(SyncStatus::Partial);
   TEST_ASSERT_FALSE(changeToFullSequentialInjection(current, page2));
 
   setup_changeToFullSequentialInjection(current, page2, 4);
@@ -701,10 +699,9 @@ static void test_changeToFullSequentialInjection(void)
 static void setup_changeToSemiSequentialInjection(statuses &current, config2 &page2, uint8_t nCylinders)
 {
   current.injLayout = INJ_SEQUENTIAL;
-  current.decoder = decoder_builder_t().setGetStatus(getFakeDecoderStatus).build();
   page2.injLayout = INJ_SEQUENTIAL;
   page2.nCylinders = nCylinders;
-  fakeDecoderStatus.syncStatus=SyncStatus::Partial;
+  current.decoder.setSyncStatus(SyncStatus::Partial);
 }
 
 static void test_changeToSemiSequentialInjection(void)
@@ -732,7 +729,7 @@ static void test_changeToSemiSequentialInjection(void)
   TEST_ASSERT_FALSE(changeToSemiSequentialInjection(current, page2));
 
   setup_changeToSemiSequentialInjection(current, page2, 4);
-  fakeDecoderStatus.syncStatus=SyncStatus::Full;
+  current.decoder.setSyncStatus(SyncStatus::Full);
   TEST_ASSERT_FALSE(changeToSemiSequentialInjection(current, page2));
 
   setup_changeToSemiSequentialInjection(current, page2, 4);

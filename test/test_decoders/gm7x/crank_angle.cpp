@@ -1,5 +1,6 @@
 #include "../../test_utils.h"
 #include "src/decoders/gm7x.h"
+#include "crankMaths.h"
 
 static void test_getCrankAngle(void)
 {
@@ -9,7 +10,7 @@ static void test_getCrankAngle(void)
   // Setup a simple timing window: last tooth at 2000us, previous at 1500us
   decoderState.toothLastToothTime = 2000;
   decoderState.toothLastMinusOneToothTime = decoderState.toothLastToothTime - 500;
-  decoderState.decoderStatus.toothAngleIsCorrect = true;
+  decoderState.toothAngleIsValid = true;
   CRANK_ANGLE_MAX_IGN = CRANK_ANGLE_MAX_INJ = 720;
   setAngleConverterRevolutionTime(2000);
 

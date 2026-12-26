@@ -41,14 +41,14 @@ shared::state_t __attribute__((optimize("Os"), noinline)) initialise(uint32_t cu
 
   state.MAX_STALL_TIME = ((MICROS_PER_DEG_1_RPM/50U) * state.triggerToothAngle); //Minimum 50rpm. (3333uS is the time per degree at 50rpm)
   if(current.initialisationComplete == false) { state.toothCurrentCount = 25; state.toothLastToothTime = curMicros; } //Set a startup value here to avoid filter errors when starting. This MUST have the init check to prevent the fuel pump just staying on all the time
-  state.decoderStatus.toothAngleIsCorrect = true;
+  state.toothAngleIsValid = true;
 
   return state;
 
 }
 void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decoderState)
 {
-  if(decoderState.toothCurrentCount == 25) { decoderState.decoderStatus.syncStatus = SyncStatus::None; } //Indicates sync has not been achieved (Still waiting for 1 revolution of the crank to take place)
+  if(decoderState.toothCurrentCount == 25) { decoderState.syncStatus = SyncStatus::None; } //Indicates sync has not been achieved (Still waiting for 1 revolution of the crank to take place)
   else
   {
     decoderState.curGap = curTime - decoderState.toothLastToothTime;
@@ -59,7 +59,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
        decoderState.toothOneMinusOneTime = decoderState.toothOneTime;
        decoderState.toothOneTime = curTime;
        decoderState.revolutionOne = !decoderState.revolutionOne; //Sequential revolution flip
-       decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+       decoderState.syncStatus = SyncStatus::Full;
        current.startRevolutions++; //Counter
        decoderState.triggerToothAngle = 15; //Always 15 degrees for tooth #15
     }
@@ -69,7 +69,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
       decoderState.triggerToothAngle = decoderState.toothAngles[decoderState.toothCurrentCount-1] - decoderState.toothAngles[decoderState.toothCurrentCount-2]; //Calculate the last tooth gap in degrees
     }
 
-    decoderState.decoderStatus.validTrigger = true; //Flag this pulse as being a valid trigger (ie that it passed filters)
+    decoderState.validTrigger = true; //Flag this pulse as being a valid trigger (ie that it passed filters)
 
     decoderState.toothLastToothTime = curTime;
   }

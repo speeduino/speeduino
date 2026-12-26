@@ -166,7 +166,7 @@ static void test_primary_per_tooth_ignition_adjusts_timing(void)
     decoderState.toothCurrentCount = 2;
     decoderState.triggerActualTeeth = 36;
     decoderState.triggerToothAngle = 10;
-    decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+    decoderState.syncStatus = SyncStatus::Full;
     decoderState.ignitionEndTeeth[0] = 3;
  
     for (auto ignMode: { IGN_MODE_WASTED, IGN_MODE_SINGLE, IGN_MODE_WASTEDCOP, IGN_MODE_SEQUENTIAL, IGN_MODE_ROTARY})
@@ -212,7 +212,7 @@ static void test_primary_skips_per_tooth_ignition_while_cranking(void)
     decoderState.toothLastToothTime = 900;
     decoderState.toothCurrentCount = 2;
     decoderState.triggerActualTeeth = 36;
-    decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+    decoderState.syncStatus = SyncStatus::Full;
     decoderState.ignitionEndTeeth[0] = 3;
     ignitionSchedule1._status = PENDING;
     ignitionSchedule1._counter = 100;

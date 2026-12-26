@@ -32,7 +32,7 @@ shared::state_t __attribute__((optimize("Os"), noinline)) initialise(uint32_t cu
 
   state.MAX_STALL_TIME = ((MICROS_PER_DEG_1_RPM/50U) * state.triggerToothAngle); //Minimum 50rpm. (3333uS is the time per degree at 50rpm)
   state.triggerFilterTime = 1500; //10000 rpm, assuming we're triggering on both edges off the crank tooth.
-  state.decoderStatus.toothAngleIsCorrect = true;
+  state.toothAngleIsValid = true;
 
   return state;
 }
@@ -43,7 +43,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
   if ( (decoderState.curGap >= decoderState.triggerFilterTime) || (current.startRevolutions == 0) )
   {
     decoderState.toothCurrentCount++;
-    decoderState.decoderStatus.validTrigger = true; //Flag this pulse as being a valid trigger (ie that it passed filters)
+    decoderState.validTrigger = true; //Flag this pulse as being a valid trigger (ie that it passed filters)
     if (decoderState.toothCurrentCount == (decoderState.triggerActualTeeth + 1))
     {
        decoderState.toothCurrentCount = 1; //Reset the counter
@@ -53,15 +53,15 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
     }
     else
     {
-      if( ((decoderState.decoderStatus.syncStatus!=SyncStatus::Full) || (page4.useResync == true))
+      if( ((decoderState.syncStatus!=SyncStatus::Full) || (page4.useResync == true))
         && (decoderState.secondaryToothCount == 2))
       {
         decoderState.toothCurrentCount = 6;
-        decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+        decoderState.syncStatus = SyncStatus::Full;
       }
     }
 
-    if (decoderState.decoderStatus.syncStatus==SyncStatus::Full)
+    if (decoderState.syncStatus==SyncStatus::Full)
     {
 
       //Whilst this is an uneven tooth pattern, if the specific angle between the last 2 teeth is specified, 1st deriv prediction can be used
@@ -131,7 +131,7 @@ void triggerSecondary(uint32_t curTime, const statuses &current, shared::state_t
 {
   decoderState.curGap2 = curTime - decoderState.toothLastSecToothTime;
 
-  if((current.rotationStatus==EngineRotationStatus::Cranking) || (decoderState.decoderStatus.syncStatus!=SyncStatus::Full) )
+  if((current.rotationStatus==EngineRotationStatus::Cranking) || (decoderState.syncStatus!=SyncStatus::Full) )
   {
     decoderState.triggerFilterTime = 1500; //If this is removed, can have trouble getting sync again after the engine is turned off (but ECU not reset).
   }

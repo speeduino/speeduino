@@ -85,7 +85,7 @@ static void test_triggerPrimary_rejects_filtered_pulse(void)
   TEST_ASSERT_EQUAL_UINT32(BASE_1ST_TOOTH_TIME - 1000, context.decoderState.toothLastMinusOneToothTime);
   TEST_ASSERT_EQUAL_UINT16(0, context.decoderState.toothCurrentCount);
   TEST_ASSERT_EQUAL_UINT32(0, context.decoderState.roverMEMSTeethSeen);
-  TEST_ASSERT_FALSE(context.decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_FALSE(context.decoderState.validTrigger);
 }
 
 static void test_triggerPrimary_tracks_regular_tooth(void)
@@ -101,7 +101,7 @@ static void test_triggerPrimary_tracks_regular_tooth(void)
   TEST_ASSERT_EQUAL_UINT32(1, context.decoderState.roverMEMSTeethSeen);
   TEST_ASSERT_EQUAL_UINT32(BASE_1ST_TOOTH_TIME, context.decoderState.toothLastMinusOneToothTime);
   TEST_ASSERT_EQUAL_UINT32(BASE_1ST_TOOTH_TIME + 1000, context.decoderState.toothLastToothTime);
-  TEST_ASSERT_TRUE(context.decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_TRUE(context.decoderState.validTrigger);
 }
 
 static void test_triggerPrimary_tracks_missing_gap(void)
@@ -119,7 +119,7 @@ static void test_triggerPrimary_tracks_missing_gap(void)
   TEST_ASSERT_EQUAL_UINT32(100, context.decoderState.triggerFilterTime);
   TEST_ASSERT_EQUAL_UINT32(BASE_1ST_TOOTH_TIME, context.decoderState.toothLastMinusOneToothTime);
   TEST_ASSERT_EQUAL_UINT32(BASE_1ST_TOOTH_TIME + 2000, context.decoderState.toothLastToothTime);
-  TEST_ASSERT_TRUE(context.decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_TRUE(context.decoderState.validTrigger);
 }
 
 static void test_triggerPrimary_accepts_first_tooth_without_history(void)
@@ -134,7 +134,7 @@ static void test_triggerPrimary_accepts_first_tooth_without_history(void)
   TEST_ASSERT_EQUAL_UINT16(0, context.decoderState.toothCurrentCount);
   TEST_ASSERT_EQUAL_UINT32(BASE_1ST_TOOTH_TIME, context.decoderState.toothLastMinusOneToothTime);
   TEST_ASSERT_EQUAL_UINT32(BASE_1ST_TOOTH_TIME + 1000, context.decoderState.toothLastToothTime);
-  TEST_ASSERT_TRUE(context.decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_TRUE(context.decoderState.validTrigger);
 }
 
 static void assert_primary_pattern(uint32_t pattern, uint8_t expectedPattern, uint8_t skipTooth1,
@@ -160,7 +160,7 @@ static void assert_primary_pattern(uint32_t pattern, uint8_t expectedPattern, ui
   TEST_ASSERT_EQUAL_UINT8(missingTeeth, context.page4.triggerMissingTeeth);
   TEST_ASSERT_EQUAL_UINT16(1, context.decoderState.toothCurrentCount);
   TEST_ASSERT_EQUAL_UINT16(1, context.current.startRevolutions);
-  TEST_ASSERT_EQUAL(SyncStatus::Full, context.decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::Full, context.decoderState.syncStatus);
   TEST_ASSERT_EQUAL_UINT16(0, context.decoderState.secondaryToothCount);
 }
 
@@ -191,17 +191,17 @@ static void test_triggerPrimary_partial_sync_branches(void)
 
   context.triggerPrimary(BASE_1ST_TOOTH_TIME + 1000);
 
-  TEST_ASSERT_EQUAL(SyncStatus::Partial, context.decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::Partial, context.decoderState.syncStatus);
   TEST_ASSERT_EQUAL_UINT16(1, context.current.startRevolutions);
 
   context = context_rovermems_t();
   prepare_primary_common_pattern(context);
   context.page4.sparkMode = IGN_MODE_SEQUENTIAL;
-  context.decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  context.decoderState.syncStatus = SyncStatus::Full;
 
   context.triggerPrimary(BASE_1ST_TOOTH_TIME + 1000);
 
-  TEST_ASSERT_EQUAL(SyncStatus::Full, context.decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::Full, context.decoderState.syncStatus);
 
   context = context_rovermems_t();
   prepare_primary_common_pattern(context);
@@ -210,16 +210,16 @@ static void test_triggerPrimary_partial_sync_branches(void)
 
   context.triggerPrimary(BASE_1ST_TOOTH_TIME + 1000);
 
-  TEST_ASSERT_EQUAL(SyncStatus::Partial, context.decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::Partial, context.decoderState.syncStatus);
 
   context = context_rovermems_t();
   prepare_primary_common_pattern(context);
   context.page4.sparkMode = IGN_MODE_WASTED;
-  context.decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  context.decoderState.syncStatus = SyncStatus::Full;
 
   context.triggerPrimary(BASE_1ST_TOOTH_TIME + 1000);
 
-  TEST_ASSERT_EQUAL(SyncStatus::Partial, context.decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::Partial, context.decoderState.syncStatus);
 
   context = context_rovermems_t();
   prepare_primary_common_pattern(context);
@@ -228,7 +228,7 @@ static void test_triggerPrimary_partial_sync_branches(void)
 
   context.triggerPrimary(BASE_1ST_TOOTH_TIME + 1000);
 
-  TEST_ASSERT_EQUAL(SyncStatus::Full, context.decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::Full, context.decoderState.syncStatus);
 }
 
 static void test_triggerPrimary_loses_sync_on_unknown_wheel_pattern(void)
@@ -237,11 +237,11 @@ static void test_triggerPrimary_loses_sync_on_unknown_wheel_pattern(void)
   context.init();
   context.setup_primaryfilter(1000, 100);
   context.decoderState.toothCurrentCount = 37;
-  context.decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  context.decoderState.syncStatus = SyncStatus::Full;
 
   context.triggerPrimary(BASE_1ST_TOOTH_TIME + 1000);
 
-  TEST_ASSERT_EQUAL(SyncStatus::None, context.decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::None, context.decoderState.syncStatus);
   TEST_ASSERT_EQUAL_UINT16(1, context.current.syncLossCounter);
   TEST_ASSERT_EQUAL_UINT16(38, context.decoderState.toothCurrentCount);
 }
@@ -449,7 +449,7 @@ static void test_getRevolutionTime(void)
   context.current.setRpm(context.current.crankRPM/2U);
   context.current.startRevolutions = 0; // cranking
   context.current.revolutionTime = 99999UL;
-  context.decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  context.decoderState.syncStatus = SyncStatus::Full;
   context.decoderState.toothCurrentCount = 1; // not a skip tooth
   context.decoderState.toothLastMinusOneToothTime = 1000UL;
   context.decoderState.toothLastToothTime = context.decoderState.toothLastMinusOneToothTime + 1667UL; // gap -> revTime ~=1667*36 ~=60012
@@ -468,13 +468,13 @@ static void test_getRevolutionTime(void)
   // --- Running path: stdGetRevolutionTime(CRANK_SPEED)
   context.current.setRpm(context.current.crankRPM*2U);
   context.current.startRevolutions = 1; // not cranking
-  context.decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  context.decoderState.syncStatus = SyncStatus::Full;
   context.decoderState.toothOneMinusOneTime = 1000UL;
   context.decoderState.toothOneTime = context.decoderState.toothOneMinusOneTime + 60000UL; // revTime = 60000
   TEST_ASSERT_EQUAL_UINT32(60000UL, context.getRevolutionTime());
 
   // --- Fallback: when sync lost, stdGetRevolutionTime returns context.current.revolutionTime
-  context.decoderState.decoderStatus.syncStatus = SyncStatus::None;
+  context.decoderState.syncStatus = SyncStatus::None;
   TEST_ASSERT_EQUAL_UINT32(99999UL, context.getRevolutionTime());
 }
 
@@ -527,7 +527,7 @@ static void setup_perTooth(context_rovermems_t &context)
   context.decoderState.triggerToothAngle = 13;
   context.decoderState.toothSystemCount = 11;
   context.decoderState.ignitionEndTeeth[0] = context.decoderState.toothCurrentCount+1;
-  context.decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  context.decoderState.syncStatus = SyncStatus::Full;
   context.setup_primaryfilter(1000, 500);
   context.page2.perToothIgn = true;
 

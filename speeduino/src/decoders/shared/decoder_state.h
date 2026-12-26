@@ -6,8 +6,14 @@
 #ifdef USE_LIBDIVIDE
 #include <libdivide.h>
 #endif
-#include "config_pages.h"
-#include "scheduler.h"
+#include "src/decoders/shared/decoderStatus.h"
+#include "src/hal/board_definition.h"
+
+/// @cond
+// Forward declarations
+struct config4;
+struct IgnitionSchedule;
+/// @endcond
 
 namespace decoders {
 
@@ -47,11 +53,13 @@ namespace shared {
         unsigned long lastVVTtime = 0; //The time between the vvt reference pulse and the last crank pulse        
         uint16_t ignitionEndTeeth[IGN_CHANNELS]{};
         int16_t toothAngles[24]{}; //An array for storing fixed tooth angles. Currently sized at 24 for the GM 24X decoder, but may grow later if there are other decoders that use this style        
-        decoder_status_t decoderStatus{};
 #ifdef USE_LIBDIVIDE
         libdivide::libdivide_s16_t divTriggerToothAngle{};
 #endif
         uint32_t roverMEMSTeethSeen = 0; // used for flywheel gap pattern matching
+        bool validTrigger = false; ///> Is set true when the last trigger (Primary or secondary) was valid (ie passed filters)
+        bool toothAngleIsValid = false; ///> Whether or not the triggerToothAngle variable is currently accurate. Some patterns have times when the triggerToothAngle variable cannot be accurately set.ly set.
+        SyncStatus syncStatus = SyncStatus::None; ///> Current sync status (none/partial/full)
 
         /**
          * Sets the new filter time based on the current settings.
@@ -77,21 +85,9 @@ namespace shared {
          */
         void setTriggerToothAngle(uint16_t angle);
 
-        inline uint16_t clampToActualTeeth(const config4 &page4, uint16_t toothNum, uint8_t toothAdder) const {
-            if(toothNum > triggerActualTeeth && toothNum <= page4.triggerTeeth) { toothNum = triggerActualTeeth; }
-            return (std::min)(toothNum, (uint16_t)(triggerActualTeeth + toothAdder));
-        }
+        uint16_t clampToActualTeeth(const config4 &page4, uint16_t toothNum, uint8_t toothAdder) const;
 
-        int16_t toothNumFromScheduleAngles(const config4 &page4, const IgnitionSchedule &schedule) const {
-            int16_t angle = schedule.dischargeAngle - page4.triggerAngle;
-#ifdef USE_LIBDIVIDE
-            // LCOV_EXCL_BR_START
-            return libdivide::libdivide_s16_do(angle, &divTriggerToothAngle);
-            // LCOV_EXCL_BR_STOP
-#else
-            return angle / (int16_t)triggerToothAngle;
-#endif
-        }
+        int16_t toothNumFromScheduleAngles(const config4 &page4, const IgnitionSchedule &schedule) const;
     };
 }
 }

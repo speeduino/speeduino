@@ -56,7 +56,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
   if ( (decoderState.curGap >= decoderState.triggerFilterTime) || (current.startRevolutions == 0U) )
   {    
     decoderState.toothCurrentCount++;
-    decoderState.decoderStatus.validTrigger = true; //Flag this pulse as being a valid trigger (ie that it passed filters)
+    decoderState.validTrigger = true; //Flag this pulse as being a valid trigger (ie that it passed filters)
 
     decoderState.toothLastMinusOneToothTime = decoderState.toothLastToothTime;
     decoderState.toothLastToothTime = curTime;
@@ -70,14 +70,14 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
     {
       // cur Gap is smaller than last gap & last gap is smaller than gap before that - means we must be on sync tooth
       decoderState.toothCurrentCount = 6; // set tooth counter to correct tooth
-      decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+      decoderState.syncStatus = SyncStatus::Full;
     }
     
     decoderState.curGap3 = decoderState.curGap2; // update values for next time we're in the loop
     decoderState.curGap2 = decoderState.curGap;
     
     
-    if( (decoderState.toothCurrentCount == (decoderState.triggerActualTeeth + 1U)) && decoderState.decoderStatus.syncStatus==SyncStatus::Full  )
+    if( (decoderState.toothCurrentCount == (decoderState.triggerActualTeeth + 1U)) && decoderState.syncStatus==SyncStatus::Full  )
     {
       // seen enough teeth to have a revolution of the crank
       decoderState.toothCurrentCount = 1; //Reset the counter
@@ -88,7 +88,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
     else if (decoderState.toothCurrentCount > (decoderState.triggerActualTeeth + 1U))
     {
       // Lost sync
-      decoderState.decoderStatus.syncStatus = SyncStatus::None; 
+      decoderState.syncStatus = SyncStatus::None; 
       current.syncLossCounter++;
       decoderState.triggerFilterTime = 0;
       decoderState.toothCurrentCount=0;
@@ -112,7 +112,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
         // eg tooth 3 should be smaller than tooth 2 gap, if its not then we've lost sync and the tooth 3 we've just seen isn't really tooth 3
         if (decoderState.curGap > decoderState.curGap2)
         { 
-          decoderState.decoderStatus.syncStatus = SyncStatus::None; 
+          decoderState.syncStatus = SyncStatus::None; 
           current.syncLossCounter++;
           decoderState.triggerFilterTime = 0;
           decoderState.toothCurrentCount=2;
@@ -127,7 +127,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
         // eg tooth 2 should be bigger than tooth 1, if its not then we've got syncloss
         if (decoderState.curGap < decoderState.curGap2)
         { 
-          decoderState.decoderStatus.syncStatus = SyncStatus::None; 
+          decoderState.syncStatus = SyncStatus::None; 
           current.syncLossCounter++;
           decoderState.triggerFilterTime = 0;
           decoderState.toothCurrentCount=1;
@@ -139,7 +139,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
     // Setup data to allow other areas of the system to work due to odd sized teeth - this could be merged with sync checking above, left separate to keep code clearer as its doing only one function at once
     // % of filter are not based on previous tooth size but expected next tooth size
     // decoderState.triggerToothAngle is the size of the previous tooth not the future tooth
-    if (decoderState.decoderStatus.syncStatus==SyncStatus::Full )
+    if (decoderState.syncStatus==SyncStatus::Full )
     {
       decoderState.triggerFilterTime = 0;
       switch (decoderState.toothCurrentCount) // Set tooth angle based on previous gap and decoderState.triggerFilterTime based on previous gap and next gap

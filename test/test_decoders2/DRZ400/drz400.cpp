@@ -38,7 +38,7 @@ static void test_triggerSecondary_acquires_sync(void)
 
   TEST_ASSERT_EQUAL_UINT32(100100, context.decoderState.toothLastSecToothTime);
   TEST_ASSERT_EQUAL_UINT8(4, context.decoderState.toothCurrentCount);
-  TEST_ASSERT_EQUAL(SyncStatus::Full, context.decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::Full, context.decoderState.syncStatus);
   TEST_ASSERT_EQUAL_UINT16(1, context.current.syncLossCounter);
 }
 
@@ -50,14 +50,14 @@ static void test_triggerSecondary_already_synced(void)
 
   context.decoderState.toothLastSecToothTime = 100000;
   context.decoderState.triggerSecFilterTime = 100;
-  context.decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  context.decoderState.syncStatus = SyncStatus::Full;
   context.decoderState.toothCurrentCount = 3;
 
   context.triggerSecondary(100100);
 
   TEST_ASSERT_EQUAL_UINT32(100100, context.decoderState.toothLastSecToothTime);
   TEST_ASSERT_EQUAL_UINT8(6, context.decoderState.toothCurrentCount);
-  TEST_ASSERT_EQUAL(SyncStatus::Full, context.decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::Full, context.decoderState.syncStatus);
   TEST_ASSERT_EQUAL_UINT16(0, context.current.syncLossCounter);
 }
 
@@ -69,14 +69,14 @@ static void test_triggerSecondary_rejects_filtered_pulse(void)
 
   context.decoderState.toothLastSecToothTime = 100000;
   context.decoderState.triggerSecFilterTime = 101;
-  context.decoderState.decoderStatus.syncStatus = SyncStatus::None;
+  context.decoderState.syncStatus = SyncStatus::None;
   context.decoderState.toothOneTime = 3000;
   context.decoderState.toothOneMinusOneTime = 1000;
 
   context.triggerSecondary(100100); // Gap is 100, below the filter.
 
   TEST_ASSERT_EQUAL_UINT32(100000, context.decoderState.toothLastSecToothTime);
-  TEST_ASSERT_EQUAL(SyncStatus::None, context.decoderState.decoderStatus.syncStatus);
+  TEST_ASSERT_EQUAL(SyncStatus::None, context.decoderState.syncStatus);
   TEST_ASSERT_EQUAL_UINT16(0, context.current.syncLossCounter);
   TEST_ASSERT_EQUAL_UINT32(1000, context.decoderState.triggerSecFilterTime);
 }

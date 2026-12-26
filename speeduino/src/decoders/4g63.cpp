@@ -15,7 +15,7 @@ shared::state_t __attribute__((optimize("Os"), noinline)) initialise(uint32_t cu
 {
   shared::state_t state;
 
-  state.decoderStatus.toothAngleIsCorrect = true;
+  state.toothAngleIsValid = true;
 
   state.triggerToothAngle = 180; //The number of degrees that passes from tooth to tooth (primary)
   state.toothCurrentCount = 99; //Fake tooth count represents no sync
@@ -79,7 +79,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
   decoderState.curGap = curTime - decoderState.toothLastToothTime;
   if ( (decoderState.curGap >= decoderState.triggerFilterTime) || (current.startRevolutions == 0) )
   {
-    decoderState.decoderStatus.validTrigger = true; //Flag this pulse as being a valid trigger (ie that it passed filters)
+    decoderState.validTrigger = true; //Flag this pulse as being a valid trigger (ie that it passed filters)
     decoderState.triggerFilterTime = decoderState.curGap*ONE_QUARTER; //This only applies during non-sync conditions. If there is sync then decoderState.triggerFilterTime gets changed again below with a better value.
 
     decoderState.toothLastMinusOneToothTime = decoderState.toothLastToothTime;
@@ -97,7 +97,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
 
     // LCOV_EXCL_START
     // Not testable ATM
-    if (decoderState.decoderStatus.syncStatus==SyncStatus::Full)
+    if (decoderState.syncStatus==SyncStatus::Full)
     {
       if ( (current.rotationStatus==EngineRotationStatus::Cranking) && page4.ignCranklock && (current.startRevolutions >= page4.StgCycles))
       {
@@ -258,7 +258,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
           { 
             //Crank is low, cam is high and the crank pulse STARTED when the cam was high. 
             if(page2.nCylinders == 4) { decoderState.toothCurrentCount = 5; } //Means we're at 5* BTDC on a 4G63 4 cylinder
-            else { decoderState.toothCurrentCount = 2; decoderState.decoderStatus.syncStatus = SyncStatus::Full; } //Means we're at 45* ATDC on 6G72 6 cylinder
+            else { decoderState.toothCurrentCount = 2; decoderState.syncStatus = SyncStatus::Full; } //Means we're at 45* ATDC on 6G72 6 cylinder
           }
         }
       }
@@ -272,10 +272,10 @@ void triggerSecondary(uint32_t curTime, statuses &current, shared::state_t &deco
   if (decoderState.curGap2 >= decoderState.triggerSecFilterTime)
   {
     decoderState.toothLastSecToothTime = curTime;
-    decoderState.decoderStatus.validTrigger = true; //Flag this pulse as being a valid trigger (ie that it passed filters)
+    decoderState.validTrigger = true; //Flag this pulse as being a valid trigger (ie that it passed filters)
     decoderState.triggerSecFilterTime = decoderState.curGap2*ONE_HALF; //Basic 50% filter for the secondary reading
 
-    if (decoderState.decoderStatus.syncStatus!=SyncStatus::Full)
+    if (decoderState.syncStatus!=SyncStatus::Full)
     {
 
       decoderState.triggerFilterTime = 1500; //If this is removed, can have trouble getting sync again after the engine is turned off (but ECU not reset).
@@ -284,11 +284,11 @@ void triggerSecondary(uint32_t curTime, statuses &current, shared::state_t &deco
       {
         if(page2.nCylinders == 4)
         { 
-          if(decoderState.toothCurrentCount == 8) { decoderState.decoderStatus.syncStatus = SyncStatus::Full; } //Is 8 for sequential, was 4
+          if(decoderState.toothCurrentCount == 8) { decoderState.syncStatus = SyncStatus::Full; } //Is 8 for sequential, was 4
         }
         else 
         { 
-          if(decoderState.toothCurrentCount == 7) { decoderState.decoderStatus.syncStatus = SyncStatus::Full; }
+          if(decoderState.toothCurrentCount == 7) { decoderState.syncStatus = SyncStatus::Full; }
         }
 
       }
@@ -296,7 +296,7 @@ void triggerSecondary(uint32_t curTime, statuses &current, shared::state_t &deco
       {
         if ((page2.nCylinders == 4) && (decoderState.toothCurrentCount == 5))
         { 
-          decoderState.decoderStatus.syncStatus = SyncStatus::Full; //Is 5 for sequential, was 1
+          decoderState.syncStatus = SyncStatus::Full; //Is 5 for sequential, was 1
         }
         //Cannot gain sync for 6 cylinder here. 
       }
@@ -304,7 +304,7 @@ void triggerSecondary(uint32_t curTime, statuses &current, shared::state_t &deco
 
     if ( (current.RPM < current.crankRPM) || (page4.useResync == 1) )
     {
-      if ( (decoderState.decoderStatus.syncStatus==SyncStatus::Full) 
+      if ( (decoderState.syncStatus==SyncStatus::Full) 
         && (page2.nCylinders == 4) 
         && (current.decoder.primary.isPinHigh())
         && (decoderState.toothCurrentCount != 8)
@@ -312,7 +312,7 @@ void triggerSecondary(uint32_t curTime, statuses &current, shared::state_t &deco
       {
         //Whilst we're cranking and have sync, we need to watch for noise pulses.
         // This should never be true, except when there's noise
-        decoderState.decoderStatus.syncStatus = SyncStatus::None;
+        decoderState.syncStatus = SyncStatus::None;
         current.syncLossCounter++;
       } //Has sync and 4 cylinder 
     } // Use resync or cranking
@@ -353,9 +353,9 @@ uint32_t getRevolutionTime(const statuses &current, shared::state_t &decoderStat
 int16_t getCrankAngle(uint32_t currMicros, const shared::state_t &decoderState, const config4 &page4)
 {
   int16_t crankAngle = 0;
-  if(decoderState.decoderStatus.syncStatus==SyncStatus::Full)
+  if(decoderState.syncStatus==SyncStatus::Full)
   {
-    auto data = atomic_copy(decoderState.toothLastToothTime, decoderState.toothLastMinusOneToothTime, decoderState.revolutionOne, decoderState.toothCurrentCount, decoderState.triggerToothAngle, decoderState.decoderStatus.toothAngleIsCorrect);
+    auto data = atomic_copy(decoderState.toothLastToothTime, decoderState.toothLastMinusOneToothTime, decoderState.revolutionOne, decoderState.toothCurrentCount, decoderState.triggerToothAngle, decoderState.toothAngleIsValid);
     crankAngle = decoders::shared::lookup_crank_angle_calculator_tooth_interval_t(data).calculateCrankAngle(currMicros, decoderState.toothAngles, page4);
   }
   return decoders::shared::clampCrankAngle(crankAngle);

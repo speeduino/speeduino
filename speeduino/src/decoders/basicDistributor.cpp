@@ -13,7 +13,7 @@ shared::state_t __attribute__((optimize("Os"), noinline)) initialise(const confi
 {
   shared::state_t state = {};
 
-  state.decoderStatus.toothAngleIsCorrect = true;
+  state.toothAngleIsValid = true;
 
   state.triggerActualTeeth = page2.nCylinders;
   if(state.triggerActualTeeth == 0) { state.triggerActualTeeth = 1; }
@@ -34,15 +34,15 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
   decoderState.curGap = curTime - decoderState.toothLastToothTime;
   if (decoderState.curGap >= decoderState.triggerFilterTime)
   {
-    if(decoderState.decoderStatus.syncStatus==SyncStatus::Full) { decoderState.setFilter(decoderState.curGap, page4); } //Recalc the new filter value
+    if(decoderState.syncStatus==SyncStatus::Full) { decoderState.setFilter(decoderState.curGap, page4); } //Recalc the new filter value
     else { decoderState.triggerFilterTime = 0; } //If we don't yet have sync, ensure that the filter won't prevent future valid pulses from being ignored. 
     
-    if( (decoderState.toothCurrentCount == decoderState.triggerActualTeeth) || (decoderState.decoderStatus.syncStatus!=SyncStatus::Full) ) //Check if we're back to the beginning of a revolution
+    if( (decoderState.toothCurrentCount == decoderState.triggerActualTeeth) || (decoderState.syncStatus!=SyncStatus::Full) ) //Check if we're back to the beginning of a revolution
     {
       decoderState.toothCurrentCount = 1; //Reset the counter
       decoderState.toothOneMinusOneTime = decoderState.toothOneTime;
       decoderState.toothOneTime = curTime;
-      decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+      decoderState.syncStatus = SyncStatus::Full;
       current.startRevolutions++; //Counter
     }
     else
@@ -52,15 +52,15 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
       {
         //This means decoderState.toothCurrentCount is greater than decoderState.triggerActualTeeth, which is bad.
         //If we have sync here then there's a problem. Throw a sync loss
-        if( decoderState.decoderStatus.syncStatus==SyncStatus::Full ) 
+        if( decoderState.syncStatus==SyncStatus::Full ) 
         { 
           current.syncLossCounter++;
-          decoderState.decoderStatus.syncStatus = SyncStatus::None;
+          decoderState.syncStatus = SyncStatus::None;
         }
       }
     }
 
-    decoderState.decoderStatus.validTrigger = true; //Flag this pulse as being a valid trigger (ie that it passed filters)
+    decoderState.validTrigger = true; //Flag this pulse as being a valid trigger (ie that it passed filters)
 
     // LCOV_EXCL_START
     // This is untestable ATM
@@ -101,7 +101,7 @@ uint32_t getRevolutionTime(const statuses &current, shared::state_t &decoderStat
 
 int16_t getCrankAngle(uint32_t currMicros, const shared::state_t &decoderState, const config4 &page4)
 {
-  auto data = atomic_copy(decoderState.toothLastToothTime, decoderState.toothLastMinusOneToothTime, decoderState.revolutionOne, decoderState.toothCurrentCount, decoderState.triggerToothAngle, decoderState.decoderStatus.toothAngleIsCorrect);
+  auto data = atomic_copy(decoderState.toothLastToothTime, decoderState.toothLastMinusOneToothTime, decoderState.revolutionOne, decoderState.toothCurrentCount, decoderState.triggerToothAngle, decoderState.toothAngleIsValid);
   return decoders::shared::clampCrankAngle(decoders::shared::compute_crank_angle_calculator_tooth_interval_t(data).calculateCrankAngle(currMicros, page4));
 }
 

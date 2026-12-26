@@ -2,6 +2,7 @@
 #include "shared/perToothIgnition.h"
 #include "shared/rev_time_calcs.h"
 #include "src/math/FractionalMath.h"
+#include "crankMaths.h"
 
 namespace decoders {
 
@@ -26,7 +27,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
   if ( decoderState.curGap >= decoderState.triggerFilterTime ) //Pulses should never be less than decoderState.triggerFilterTime, so if they are it means a false trigger. (A 36-1 wheel at 8000pm will have triggers approx. every 200uS)
   {
     decoderState.toothCurrentCount++; //Increment the tooth counter
-    decoderState.decoderStatus.validTrigger = true; //Flag this pulse as being a valid trigger (ie that it passed filters)
+    decoderState.validTrigger = true; //Flag this pulse as being a valid trigger (ie that it passed filters)
 
     //Begin the missing tooth detection
     //If the time between the current tooth and the last is greater than 2x the time between the last tooth and the tooth before that, we make the assertion that we must be at the first tooth after a gap
@@ -42,16 +43,16 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
       {
           //we are at the tooth after the single gap
           decoderState.toothCurrentCount = 20; //it's either 19 or 20, need to clarify engine direction!
-          decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+          decoderState.syncStatus = SyncStatus::Full;
       }
       else 
       {
         //we are at the tooth after the double gap
         decoderState.toothCurrentCount = 1; 
-        decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+        decoderState.syncStatus = SyncStatus::Full;
       }
 
-      decoderState.decoderStatus.toothAngleIsCorrect = false; //The tooth angle is double at this point
+      decoderState.toothAngleIsValid = false; //The tooth angle is double at this point
       decoderState.triggerFilterTime = 0; //This is used to prevent a condition where serious intermittent signals (Eg someone furiously plugging the sensor wire in and out) can leave the filter in an unrecoverable state
     }
   }
@@ -70,7 +71,7 @@ void triggerPrimary(uint32_t curTime, statuses &current, shared::state_t &decode
     //Filter can only be recalculated for the regular teeth, not the missing one.
     decoderState.setFilter(decoderState.curGap, page4);
 
-    decoderState.decoderStatus.toothAngleIsCorrect = true;
+    decoderState.toothAngleIsValid = true;
   }
 
   decoderState.toothLastMinusOneToothTime = decoderState.toothLastToothTime;
@@ -89,7 +90,7 @@ uint32_t getRevolutionTime(const statuses &current, const shared::state_t &decod
   uint32_t revolutionTime = 0;
   if( current.RPM < current.crankRPM)
   {
-    if( (decoderState.toothCurrentCount != 20) && (decoderState.decoderStatus.toothAngleIsCorrect) )
+    if( (decoderState.toothCurrentCount != 20) && (decoderState.toothAngleIsValid) )
     {
       revolutionTime = crankingGetRevolutionTime(current, decoderState, page4, 36, CRANK_SPEED);
     }

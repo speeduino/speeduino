@@ -1,5 +1,6 @@
 #include "../test_utils.h"
 #include "src/decoders/miata9905.h"
+#include "crankMaths.h"
 
 static void test_getCrankAngle(void)
 {
@@ -10,7 +11,7 @@ static void test_getCrankAngle(void)
   auto run_case = [&](int toothNum, int16_t expected, int trigAngle = 0) {
     decoderState.toothLastToothTime = 2000;
     decoderState.toothCurrentCount = toothNum;
-    // decoderState.decoderStatus.toothAngleIsCorrect = true;
+    // decoderState.toothAngleIsCorrect = true;
     page4.triggerAngle = trigAngle;
     CRANK_ANGLE_MAX_IGN = CRANK_ANGLE_MAX_INJ = 720;
     setAngleConverterRevolutionTime(2000);
@@ -40,7 +41,7 @@ static void test_getRevolutionTime(void)
   auto decoderState = decoders::miata9905::initialise(1000, current);
 
   // --- Cranking branch: current.RPM < current.crankRPM and sync full
-  decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  decoderState.syncStatus = SyncStatus::Full;
   current.setRpm(0);
   current.crankRPM = 400;
   current.revolutionTime = 99999UL;
@@ -56,13 +57,13 @@ static void test_getRevolutionTime(void)
 
   // --- Running path: should call stdGetRevolutionTime(CAM_SPEED)
   current.setRpm(2000);
-  decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  decoderState.syncStatus = SyncStatus::Full;
   decoderState.toothOneMinusOneTime = 2000UL;
   decoderState.toothOneTime = decoderState.toothOneMinusOneTime + 120000UL; // >>1 -> 60000
   TEST_ASSERT_EQUAL_UINT32(60000UL, decoders::miata9905::getRevolutionTime(current, decoderState));
 
   // --- Fallback: when the revolution time can't be calculated, stdGetRevolutionTime returns current.revolutionTime
-  decoderState.decoderStatus.syncStatus = SyncStatus::None;
+  decoderState.syncStatus = SyncStatus::None;
   TEST_ASSERT_EQUAL_UINT32(99999UL, decoders::miata9905::getRevolutionTime(current, decoderState));
 }
 

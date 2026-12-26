@@ -1,5 +1,6 @@
 #include "../test_utils.h"
 #include "src/decoders/hondad17.h"
+#include "crankMaths.h"
 
 static void test_getCrankAngle(void)
 {
@@ -48,8 +49,8 @@ static void test_primary_updates_regular_unsynced_tooth(void)
   TEST_ASSERT_EQUAL_UINT32(500, decoderState.curGap);
   TEST_ASSERT_EQUAL_UINT32(200, decoderState.targetGap);
   TEST_ASSERT_EQUAL_UINT16(5, decoderState.toothCurrentCount);
-  TEST_ASSERT_EQUAL(SyncStatus::None, decoderState.decoderStatus.syncStatus);
-  TEST_ASSERT_TRUE(decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_EQUAL(SyncStatus::None, decoderState.syncStatus);
+  TEST_ASSERT_TRUE(decoderState.validTrigger);
   TEST_ASSERT_EQUAL_UINT32(1000, decoderState.toothLastMinusOneToothTime);
   TEST_ASSERT_EQUAL_UINT32(1500, decoderState.toothLastToothTime);
 }
@@ -66,8 +67,8 @@ static void test_primary_acquires_sync_on_short_gap(void)
 
   TEST_ASSERT_EQUAL_UINT32(500, decoderState.targetGap);
   TEST_ASSERT_EQUAL_UINT16(0, decoderState.toothCurrentCount);
-  TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.decoderStatus.syncStatus);
-  TEST_ASSERT_TRUE(decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_EQUAL(SyncStatus::Full, decoderState.syncStatus);
+  TEST_ASSERT_TRUE(decoderState.validTrigger);
   TEST_ASSERT_EQUAL_UINT32(1000, decoderState.toothLastToothTime);
 }
 
@@ -75,7 +76,7 @@ static void test_primary_skips_timestamp_update_on_synced_tooth_13(void)
 {
   statuses current{};
   auto decoderState = decoders::hondad17::initialise();
-  decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  decoderState.syncStatus = SyncStatus::Full;
   decoderState.toothCurrentCount = 12;
   decoderState.toothLastToothTime = 1000;
   decoderState.toothLastMinusOneToothTime = 800;
@@ -83,7 +84,7 @@ static void test_primary_skips_timestamp_update_on_synced_tooth_13(void)
   decoders::hondad17::triggerPrimary(1200, current, decoderState);
 
   TEST_ASSERT_EQUAL_UINT16(0, decoderState.toothCurrentCount);
-  TEST_ASSERT_TRUE(decoderState.decoderStatus.validTrigger);
+  TEST_ASSERT_TRUE(decoderState.validTrigger);
   TEST_ASSERT_EQUAL_UINT32(1000, decoderState.toothLastToothTime);
   TEST_ASSERT_EQUAL_UINT32(800, decoderState.toothLastMinusOneToothTime);
   TEST_ASSERT_EQUAL_UINT32(0, current.startRevolutions);
@@ -93,7 +94,7 @@ static void test_primary_starts_new_revolution_at_tooth_one(void)
 {
   statuses current{};
   auto decoderState = decoders::hondad17::initialise();
-  decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+  decoderState.syncStatus = SyncStatus::Full;
   decoderState.toothCurrentCount = 0;
   decoderState.toothLastToothTime = 1000;
   decoderState.toothOneMinusOneTime = 200;

@@ -2,6 +2,7 @@
 #include "scheduledIO_ign.h"
 #include "shared/rev_time_calcs.h"
 #include "src/math/FractionalMath.h"
+#include "crankMaths.h"
 
 namespace decoders {
 
@@ -11,8 +12,7 @@ shared::state_t __attribute__((optimize("Os"), noinline)) initialise(const confi
 {
   shared::state_t state = {};
 
-  state.decoderStatus.toothAngleIsCorrect = true; //This is always true for this pattern
-
+  state.toothAngleIsValid = true; //This is always true for this pattern
   state.triggerToothAngle = 360 / page4.triggerTeeth; //The number of degrees that passes from tooth to tooth
   if(page4.TrigSpeed == 1) { state.triggerToothAngle = 720 / page4.triggerTeeth; } //Account for cam speed
   state.toothCurrentCount = UINT8_MAX; //Default value
@@ -30,13 +30,13 @@ void triggerSecondary(uint32_t curTime, statuses &current, shared::state_t &deco
   {
     decoderState.toothLastSecToothTime = curTime;
 
-    if(decoderState.decoderStatus.syncStatus!=SyncStatus::Full)
+    if(decoderState.syncStatus!=SyncStatus::Full)
     {
       decoderState.toothLastToothTime = curTime;
       decoderState.toothLastMinusOneToothTime = curTime - ((MICROS_PER_MIN/10U) / page4.triggerTeeth); //Fixes RPM at 10rpm until a full revolution has taken place
       decoderState.toothCurrentCount = page4.triggerTeeth;
       current.syncLossCounter++;
-      decoderState.decoderStatus.syncStatus = SyncStatus::Full;
+      decoderState.syncStatus = SyncStatus::Full;
     }
     else 
     {

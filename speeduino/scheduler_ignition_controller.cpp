@@ -498,17 +498,17 @@ static inline bool isSwitchableCylinderCount(const config2 &page2)
       ;
 }
 
-static inline bool isSemiSequentialIgnition(const config2 &page2, const config4 &page4, const decoder_status_t &decoderStatus)
+static inline bool isSemiSequentialIgnition(const config2 &page2, const config4 &page4, const decoder_t &decoder)
 {
   return (page4.sparkMode == IGN_MODE_SEQUENTIAL) 
       && isSwitchableCylinderCount(page2)
-      && decoderStatus.syncStatus==SyncStatus::Partial;
+      && decoder.getSyncStatus()==SyncStatus::Partial;
 }
 
-static inline bool isFullSequentialIgnition(const config4 &page4, const decoder_status_t &decoderStatus)
+static inline bool isFullSequentialIgnition(const config4 &page4, const decoder_t &decoder)
 {
   return (page4.sparkMode == IGN_MODE_SEQUENTIAL) 
-      && decoderStatus.syncStatus==SyncStatus::Full;
+      && decoder.getSyncStatus()==SyncStatus::Full;
 }
 
 TESTABLE_STATIC void changeIgnitionToHalfSync(const config2 &page2, statuses &current)
@@ -537,9 +537,9 @@ TESTABLE_STATIC void changeIgnitionToFullSequential(const config2 &page2, status
 
 TESTABLE_INLINE_STATIC void matchIgnitionSchedulersToSyncState(const config2 &page2, const config4 &page4, statuses &current)
 {
-  if (isFullSequentialIgnition(page4, current.decoder.getStatus()) && ( CRANK_ANGLE_MAX_IGN != 720 )) {
+  if (isFullSequentialIgnition(page4, current.decoder) && ( CRANK_ANGLE_MAX_IGN != 720 )) {
     changeIgnitionToFullSequential(page2, current);
-  } else if(isSemiSequentialIgnition(page2, page4, current.decoder.getStatus()) && (CRANK_ANGLE_MAX_IGN != 360) ) { 
+  } else if(isSemiSequentialIgnition(page2, page4, current.decoder) && (CRANK_ANGLE_MAX_IGN != 360) ) { 
     changeIgnitionToHalfSync(page2, current);
   } else {
     // Ignition layout matches current sync - nothing to do but keep MISRA checker happy
@@ -586,7 +586,7 @@ static inline void calculateRotaryIgnitionAngles(uint16_t dwellAngle, const stat
 
 static inline void calculateNonRotaryIgnitionAngles(const config4 &page4, const config13 &page13, uint16_t dwellAngle, const statuses &current)
 {
-  const bool useIndividualTrim = isFullSequentialIgnition(page4, current.decoder.getStatus());
+  const bool useIndividualTrim = isFullSequentialIgnition(page4, current.decoder);
 
   switch (current.maxIgnOutputs)
   {
