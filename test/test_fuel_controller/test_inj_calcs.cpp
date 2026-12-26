@@ -375,7 +375,7 @@ static void test_updatePwAngleCache_basic(void)
   TEST_ASSERT_EQUAL(72, cache.pwDegrees);
 }
 
-static void test_updatePwAngleCache_within_threshoold(void)
+static void test_updatePwAngleCache_within_threshold(void)
 {
   injectorAngleCalcCache cache = { 3000, 1 };
   // Within threshold - positive
@@ -446,7 +446,7 @@ void testInjCalcs(void)
     RUN_TEST_P(test_calculateOpenAngle_preserves_720_maxAngle);
     RUN_TEST_P(test_calculateOpenAngle_large_pw);
     RUN_TEST_P(test_updatePwAngleCache_basic);
-    RUN_TEST_P(test_updatePwAngleCache_within_threshoold);
+    RUN_TEST_P(test_updatePwAngleCache_within_threshold);
     RUN_TEST_P(test_calculateInjectorTimeout);
     RUN_TEST_P(test_calculateAngularTime_eventcrank_equal);
     RUN_TEST_P(test_calculateAngularTime_event_lessthan_crank);
