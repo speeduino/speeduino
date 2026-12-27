@@ -3,7 +3,6 @@
 #include "units.h"
 #include "table2d.h"
 #include "globals.h"
-#include "elapsed_time.h"
 
 FuelSchedule fuelSchedule1(FUEL1_COUNTER, FUEL1_COMPARE); //cppcheck-suppress misra-c2012-8.4
 #if (INJ_CHANNELS >= 2)
