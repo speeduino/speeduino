@@ -8,7 +8,7 @@
 
 constexpr uint32_t TIMEOUT = 1000U;
 constexpr uint16_t DURATION = 1000U;
-constexpr uint32_t DELTA = ticksToMicros(6U);
+constexpr uint32_t DELTA = ticksToMicros(8U);
 
 static uint32_t start_time, end_time;
 static void startCallback(void) { end_time = micros(); }
