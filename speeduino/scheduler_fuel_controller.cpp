@@ -238,7 +238,7 @@ TESTABLE_INLINE_STATIC void setFuelChannelSchedule(FuelSchedule &schedule, uint8
     // A PENDING squirt may be corrected, but never moved by more than half a cycle beyond the time left on its timer.
     // A jump that big is the same squirt seen across the angle wrap: the crank angle passed the wrap point just before
     // the timer fired, so the angle calculation puts it almost a full cycle away. Rescheduling it would skip this squirt.
-    if ((timeOut>0U) && (schedule._status == PENDING))
+    if ((schedule._status == PENDING) && (timeOut > pCache->halfCycleMicros))
     {
       uint32_t remaining = 0U;
       ATOMIC() { remaining = ticksToMicros((COMPARE_TYPE)(schedule._compare - schedule._counter)); }
