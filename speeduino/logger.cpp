@@ -174,17 +174,17 @@ byte getTSLogEntry(const statuses &current, uint16_t byteNum)
     case 5: statusValue = highByte(current.MAP); break;
     case 6: statusValue = temperatureAddOffset(current.IAT); break; //mat
     case 7: statusValue = temperatureAddOffset(current.coolant); break; //Coolant ADC
-    case 8: statusValue = current.batCorrection; break; //Battery voltage correction (%)
+    case 8: statusValue = current.fuelCorrections.battery; break; //Battery voltage correction (%)
     case 9: statusValue = current.battery10; break; //battery voltage
     case 10: statusValue = current.O2; break; //O2
-    case 11: statusValue = current.egoCorrection; break; //Exhaust gas correction (%)
-    case 12: statusValue = current.iatCorrection; break; //Air temperature Correction (%)
-    case 13: statusValue = current.wueCorrection; break; //Warmup enrichment (%)
+    case 11: statusValue = current.fuelCorrections.closedLoopAFR; break; //Exhaust gas correction (%)
+    case 12: statusValue = current.fuelCorrections.iat; break; //Air temperature Correction (%)
+    case 13: statusValue = current.fuelCorrections.wue; break; //Warmup enrichment (%)
     case 14: statusValue = lowByte(current.RPM); break; //rpm HB
     case 15: statusValue = highByte(current.RPM); break; //rpm LB
-    case 16: statusValue = lowByte(current.AEamount >> 1U); break; //TPS acceleration enrichment (%) divided by 2 (Can exceed 255)
-    case 17: statusValue = lowByte(current.corrections); break; //Total GammaE (%)
-    case 18: statusValue = highByte(current.corrections); break; //Total GammaE (%)
+    case 16: statusValue = lowByte(current.fuelCorrections.acceleration >> 1U); break; //TPS acceleration enrichment (%) divided by 2 (Can exceed 255)
+    case 17: statusValue = lowByte(current.totalFuelCorrectionPct); break; //Total GammaE (%)
+    case 18: statusValue = highByte(current.totalFuelCorrectionPct); break; //Total GammaE (%)
     case 19: statusValue = current.VE1; break; //VE 1 (%)
     case 20: statusValue = current.VE2; break; //VE 2 (%)
     case 21: statusValue = current.afrTarget; break;
@@ -212,7 +212,7 @@ byte getTSLogEntry(const statuses &current, uint16_t byteNum)
     case 34: statusValue = highByte(current.rpmDOT); break;
 
     case 35: statusValue = current.ethanolPct; break; //Flex sensor value (or 0 if not used)
-    case 36: statusValue = current.flexCorrection; break; //Flex fuel correction (% above or below 100)
+    case 36: statusValue = current.fuelCorrections.flex; break; //Flex fuel correction (% above or below 100)
     case 37: statusValue = current.flexIgnCorrection; break; //Ignition correction (Increased degrees of advance) for flex fuel
 
     case 38: statusValue = current.idleLoad; break;
@@ -289,9 +289,9 @@ byte getTSLogEntry(const statuses &current, uint16_t byteNum)
     case 98: statusValue = current.vvt1.duty; break;
     case 99: statusValue = lowByte(current.flexBoostCorrection); break;
     case 100: statusValue = highByte(current.flexBoostCorrection); break;
-    case 101: statusValue = current.baroCorrection; break;
+    case 101: statusValue = current.fuelCorrections.baro; break;
     case 102: statusValue = current.VE; break; //Current VE (%). Can be equal to VE1 or VE2 or a calculated value from both of them
-    case 103: statusValue = current.ASEValue; break; //Current ASE (%)
+    case 103: statusValue = current.fuelCorrections.ase; break; //Current ASE (%)
     case 104: statusValue = lowByte(current.vss); break;
     case 105: statusValue = highByte(current.vss); break;
     case 106: statusValue = current.gear; break;
@@ -305,7 +305,7 @@ byte getTSLogEntry(const statuses &current, uint16_t byteNum)
     case 114: statusValue = current.vvt2.duty; break;
     case 115: statusValue = getProgrammableIOOutputStatus(); break;
     case 116: statusValue = temperatureAddOffset(current.fuelTemp); break; //Fuel temperature from flex sensor
-    case 117: statusValue = current.fuelTempCorrection; break; //Fuel temperature Correction (%)
+    case 117: statusValue = current.fuelCorrections.fuelTemp; break; //Fuel temperature Correction (%)
     case 118: statusValue = current.advance1; break; //advance 1 (%)
     case 119: statusValue = current.advance2; break; //advance 2 (%)
     case 120: statusValue = buildSdCardStatus(current); break; //SD card status
@@ -361,15 +361,15 @@ TESTABLE_STATIC int16_t getReadableLogEntry(const statuses &current, uint16_t lo
     case 4: statusValue = current.MAP; break; //2 bytes for MAP
     case 5: statusValue = current.IAT; break; //mat
     case 6: statusValue = current.coolant; break; //Coolant ADC
-    case 7: statusValue = current.batCorrection; break; //Battery voltage correction (%)
+    case 7: statusValue = current.fuelCorrections.battery; break; //Battery voltage correction (%)
     case 8: statusValue = current.battery10; break; //battery voltage
     case 9: statusValue = current.O2; break; //O2
-    case 10: statusValue = current.egoCorrection; break; //Exhaust gas correction (%)
-    case 11: statusValue = current.iatCorrection; break; //Air temperature Correction (%)
-    case 12: statusValue = current.wueCorrection; break; //Warmup enrichment (%)
+    case 10: statusValue = current.fuelCorrections.closedLoopAFR; break; //Exhaust gas correction (%)
+    case 11: statusValue = current.fuelCorrections.iat; break; //Air temperature Correction (%)
+    case 12: statusValue = current.fuelCorrections.wue; break; //Warmup enrichment (%)
     case 13: statusValue = current.RPM; break; //rpm HB
-    case 14: statusValue = current.AEamount; break; //TPS acceleration enrichment (%)
-    case 15: statusValue = current.corrections; break; //Total GammaE (%)
+    case 14: statusValue = current.fuelCorrections.acceleration; break; //TPS acceleration enrichment (%)
+    case 15: statusValue = current.totalFuelCorrectionPct; break; //Total GammaE (%)
     case 16: statusValue = current.VE1; break; //VE 1 (%)
     case 17: statusValue = current.VE2; break; //VE 2 (%)
     case 18: statusValue = current.afrTarget; break;
@@ -385,7 +385,7 @@ TESTABLE_STATIC int16_t getReadableLogEntry(const statuses &current, uint16_t lo
     case 26: statusValue = buildStatus2(current); break; //Spark related bitfield
     case 27: statusValue = current.rpmDOT; break;
     case 28: statusValue = current.ethanolPct; break; //Flex sensor value (or 0 if not used)
-    case 29: statusValue = current.flexCorrection; break; //Flex fuel correction (% above or below 100)
+    case 29: statusValue = current.fuelCorrections.flex; break; //Flex fuel correction (% above or below 100)
     case 30: statusValue = current.flexIgnCorrection; break; //Ignition correction (Increased degrees of advance) for flex fuel
     case 31: statusValue = current.idleLoad; break;
     case 32: statusValue = buildTestOutput(current); break;
@@ -437,9 +437,9 @@ TESTABLE_STATIC int16_t getReadableLogEntry(const statuses &current, uint16_t lo
     case 66: statusValue = current.vvt1.targetAngle; break;
     case 67: statusValue = current.vvt1.duty; break;
     case 68: statusValue = current.flexBoostCorrection; break;
-    case 69: statusValue = current.baroCorrection; break;
+    case 69: statusValue = current.fuelCorrections.baro; break;
     case 70: statusValue = current.VE; break; //Current VE (%). Can be equal to VE1 or VE2 or a calculated value from both of them
-    case 71: statusValue = current.ASEValue; break; //Current ASE (%)
+    case 71: statusValue = current.fuelCorrections.ase; break; //Current ASE (%)
     case 72: statusValue = current.vss; break;
     case 73: statusValue = current.gear; break;
     case 74: statusValue = current.fuelPressure; break;
@@ -451,7 +451,7 @@ TESTABLE_STATIC int16_t getReadableLogEntry(const statuses &current, uint16_t lo
     case 80: statusValue = current.vvt2.duty; break;
     case 81: statusValue = getProgrammableIOOutputStatus(); break;
     case 82: statusValue = current.fuelTemp; break; //Fuel temperature from flex sensor
-    case 83: statusValue = current.fuelTempCorrection; break; //Fuel temperature Correction (%)
+    case 83: statusValue = current.fuelCorrections.fuelTemp; break; //Fuel temperature Correction (%)
     case 84: statusValue = current.advance1; break; //advance 1 (%)
     case 85: statusValue = current.advance2; break; //advance 2 (%)
     case 86: statusValue = buildSdCardStatus(current); break; //SD card status
@@ -542,16 +542,16 @@ TESTABLE_STATIC uint8_t getLegacySecondarySerialLogEntry(const statuses &current
     case 5: statusValue = highByte(current.MAP); break;
     case 6: statusValue = temperatureAddOffset(current.IAT); break; //mat
     case 7: statusValue = temperatureAddOffset(current.coolant); break; //Coolant ADC
-    case 8: statusValue = current.batCorrection; break; //Battery voltage correction (%)
+    case 8: statusValue = current.fuelCorrections.battery; break; //Battery voltage correction (%)
     case 9: statusValue = current.battery10; break; //battery voltage
     case 10: statusValue = current.O2; break; //O2
-    case 11: statusValue = current.egoCorrection; break; //Exhaust gas correction (%)
-    case 12: statusValue = current.iatCorrection; break; //Air temperature Correction (%)
-    case 13: statusValue = current.wueCorrection; break; //Warmup enrichment (%)
+    case 11: statusValue = current.fuelCorrections.closedLoopAFR; break; //Exhaust gas correction (%)
+    case 12: statusValue = current.fuelCorrections.iat; break; //Air temperature Correction (%)
+    case 13: statusValue = current.fuelCorrections.wue; break; //Warmup enrichment (%)
     case 14: statusValue = lowByte(current.RPM); break; //rpm HB
     case 15: statusValue = highByte(current.RPM); break; //rpm LB
-    case 16: statusValue = current.AEamount; break; //acceleration enrichment (%)
-    case 17: statusValue = current.corrections; break; //Total GammaE (%)
+    case 16: statusValue = current.fuelCorrections.acceleration; break; //acceleration enrichment (%)
+    case 17: statusValue = current.totalFuelCorrectionPct; break; //Total GammaE (%)
     case 18: statusValue = current.VE; break; //Current VE 1 (%)
     case 19: statusValue = current.afrTarget; break;
     case 20: statusValue = lowByte(fuelSchedule1.pw); break; //Pulsewidth 1 multiplied by 10 in ms. Have to convert from uS to mS.
@@ -571,7 +571,7 @@ TESTABLE_STATIC uint8_t getLegacySecondarySerialLogEntry(const statuses &current
     case 32: statusValue = lowByte(current.rpmDOT); break;
     case 33: statusValue = highByte(current.rpmDOT); break;
     case 34: statusValue = current.ethanolPct; break; //Flex sensor value (or 0 if not used)
-    case 35: statusValue = current.flexCorrection; break; //Flex fuel correction (% above or below 100)
+    case 35: statusValue = current.fuelCorrections.flex; break; //Flex fuel correction (% above or below 100)
     case 36: statusValue = current.flexIgnCorrection; break; //Ignition correction (Increased degrees of advance) for flex fuel
     case 37: statusValue = current.idleLoad; break;
     case 38: statusValue = buildTestOutput(current); break; // testEnabled(0), testActive(1)
@@ -613,7 +613,7 @@ TESTABLE_STATIC uint8_t getLegacySecondarySerialLogEntry(const statuses &current
     case 73: statusValue = current.tpsADC; break;
     case 74: statusValue = 0U /*getNextError()*/; break; // errorNum (0:1), currentError(2:7)
 
-    case 75: statusValue = current.launchCorrection; break;
+    case 75: statusValue = current.fuelCorrections.launch; break;
 #if INJ_CHANNELS>=2
     case 76: statusValue = lowByte(fuelSchedule2.pw); break; //Pulsewidth 2 multiplied by 10 in ms. Have to convert from uS to mS.
     case 77: statusValue = highByte(fuelSchedule2.pw); break; //Pulsewidth 2 multiplied by 10 in ms. Have to convert from uS to mS.
@@ -643,8 +643,8 @@ TESTABLE_STATIC uint8_t getLegacySecondarySerialLogEntry(const statuses &current
     case 95: statusValue = current.vvt1.duty; break;
     case 96: statusValue = lowByte(current.flexBoostCorrection); break;
     case 97: statusValue = highByte(current.flexBoostCorrection); break;
-    case 98: statusValue = current.baroCorrection; break;
-    case 99: statusValue = current.ASEValue; break; //Current ASE (%)
+    case 98: statusValue = current.fuelCorrections.baro; break;
+    case 99: statusValue = current.fuelCorrections.ase; break; //Current ASE (%)
     case 100: statusValue = lowByte(current.vss); break; //speed reading from the speed sensor
     case 101: statusValue = highByte(current.vss); break;
     case 102: statusValue = current.gear; break; 
@@ -657,7 +657,7 @@ TESTABLE_STATIC uint8_t getLegacySecondarySerialLogEntry(const statuses &current
     case 109: statusValue = current.vvt2.duty; break;
     case 110: statusValue = getProgrammableIOOutputStatus(); break;
     case 111: statusValue = temperatureAddOffset(current.fuelTemp); break; //Fuel temperature from flex sensor
-    case 112: statusValue = current.fuelTempCorrection; break; //Fuel temperature Correction (%)
+    case 112: statusValue = current.fuelCorrections.fuelTemp; break; //Fuel temperature Correction (%)
     case 113: statusValue = current.VE1; break; //VE 1 (%)
     case 114: statusValue = current.VE2; break; //VE 2 (%)
     case 115: statusValue = current.advance1; break; //advance 1 
