@@ -490,13 +490,13 @@ TESTABLE_STATIC void legacySerialCommand(char cmd, Stream &serial)
         logItemsTransmitted = 0;
         if (currentStatus.toothLog.logType!=decoders::tooth_logger::LogType::None)
         {
-          if(currentStatus.toothLog.logType==decoders::tooth_logger::LogType::Tooth) 
+          if (isComposite(currentStatus.toothLog.logType))
           { 
-            serialStatusFlag = sendToothLog_legacy(serial, logItemsTransmitted);
+            serialStatusFlag = sendCompositeLog_legacy(serial, logItemsTransmitted); 
           }
           else 
           {
-            serialStatusFlag = sendCompositeLog_legacy(serial, logItemsTransmitted); 
+            serialStatusFlag = sendToothLog_legacy(serial, logItemsTransmitted);
           }
         }
         else
