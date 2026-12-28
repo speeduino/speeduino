@@ -4,6 +4,7 @@
 #include "table2d.h"
 #include "globals.h"
 #include "prog_mem_support.h"
+#include "src/utils/static_for.hpp"
 
 FuelSchedule fuelSchedules[INJ_CHANNELS] = {
   FuelSchedule(FUEL1_COUNTER, FUEL1_COMPARE),
@@ -234,9 +235,11 @@ TESTABLE_INLINE_STATIC uint16_t setFuelChannelSchedules(uint16_t crankAngle, byt
 {
   injectorAngleCalcCache angleCalcCache;
 
-  for (uint8_t i=0; i<_countof(fuelSchedules); ++i) {
+  auto setSchedule = [crankAngle, injChannelMask, injAngle, &angleCalcCache](uint8_t i) __attribute__((always_inline)) {
     setFuelChannelSchedule(fuelSchedules[i], i+1, crankAngle, injChannelMask, injAngle, &angleCalcCache);
-  }
+  };
+
+  static_for<_countof(fuelSchedules)>(setSchedule);
 
   return injAngle;
 }
