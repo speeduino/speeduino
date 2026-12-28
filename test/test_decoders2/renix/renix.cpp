@@ -63,49 +63,49 @@ static void test_setEndTeeth_44_channel_1()
     context.page4.sparkMode = IGN_MODE_SINGLE;
 
     context.page4.triggerAngle = 0; //No trigger offset
-    assert_setEndTeeth(4, context, ignitionSchedule1, 0, -10);
-    assert_setEndTeeth(1, context, ignitionSchedule1, 0, 0);
-    assert_setEndTeeth(1, context, ignitionSchedule1, 0, 10);
+    assert_setEndTeeth(4, context, ignitionSchedules[0], 0, -10);
+    assert_setEndTeeth(1, context, ignitionSchedules[0], 0, 0);
+    assert_setEndTeeth(1, context, ignitionSchedules[0], 0, 10);
 
     context.page4.triggerAngle = 90;
-    assert_setEndTeeth(3, context, ignitionSchedule1, 0, -10);
-    assert_setEndTeeth(4, context, ignitionSchedule1, 0, 0);
-    assert_setEndTeeth(4, context, ignitionSchedule1, 0, 10);
+    assert_setEndTeeth(3, context, ignitionSchedules[0], 0, -10);
+    assert_setEndTeeth(4, context, ignitionSchedules[0], 0, 0);
+    assert_setEndTeeth(4, context, ignitionSchedules[0], 0, 10);
 
     context.page4.triggerAngle = 180;
-    assert_setEndTeeth(3, context, ignitionSchedule1, 0, -10);
-    assert_setEndTeeth(3, context, ignitionSchedule1, 0, 0);
-    assert_setEndTeeth(3, context, ignitionSchedule1, 0, 10);
+    assert_setEndTeeth(3, context, ignitionSchedules[0], 0, -10);
+    assert_setEndTeeth(3, context, ignitionSchedules[0], 0, 0);
+    assert_setEndTeeth(3, context, ignitionSchedules[0], 0, 10);
 
     context.page4.triggerAngle = 270;
-    assert_setEndTeeth(2, context, ignitionSchedule1, 0, -10);
-    assert_setEndTeeth(2, context, ignitionSchedule1, 0, 0);
-    assert_setEndTeeth(3, context, ignitionSchedule1, 0, 10);
+    assert_setEndTeeth(2, context, ignitionSchedules[0], 0, -10);
+    assert_setEndTeeth(2, context, ignitionSchedules[0], 0, 0);
+    assert_setEndTeeth(3, context, ignitionSchedules[0], 0, 10);
 
     context.page4.triggerAngle = 360;
-    assert_setEndTeeth(1, context, ignitionSchedule1, 0, -10);
-    assert_setEndTeeth(1, context, ignitionSchedule1, 0, 0);
-    assert_setEndTeeth(2, context, ignitionSchedule1, 0, 10);
+    assert_setEndTeeth(1, context, ignitionSchedules[0], 0, -10);
+    assert_setEndTeeth(1, context, ignitionSchedules[0], 0, 0);
+    assert_setEndTeeth(2, context, ignitionSchedules[0], 0, 10);
 
     context.page4.triggerAngle = -90;
-    assert_setEndTeeth(1, context, ignitionSchedule1, 0, -10);
-    assert_setEndTeeth(2, context, ignitionSchedule1, 0, 0);
-    assert_setEndTeeth(2, context, ignitionSchedule1, 0, 10);
+    assert_setEndTeeth(1, context, ignitionSchedules[0], 0, -10);
+    assert_setEndTeeth(2, context, ignitionSchedules[0], 0, 0);
+    assert_setEndTeeth(2, context, ignitionSchedules[0], 0, 10);
 
     context.page4.triggerAngle = -180;
-    assert_setEndTeeth(2, context, ignitionSchedule1, 0, -10);
-    assert_setEndTeeth(3, context, ignitionSchedule1, 0, 0);
-    assert_setEndTeeth(3, context, ignitionSchedule1, 0, 10);
+    assert_setEndTeeth(2, context, ignitionSchedules[0], 0, -10);
+    assert_setEndTeeth(3, context, ignitionSchedules[0], 0, 0);
+    assert_setEndTeeth(3, context, ignitionSchedules[0], 0, 10);
 
     context.page4.triggerAngle = -270;
-    assert_setEndTeeth(3, context, ignitionSchedule1, 0, -10);
-    assert_setEndTeeth(4, context, ignitionSchedule1, 0, 0);
-    assert_setEndTeeth(4, context, ignitionSchedule1, 0, 10);
+    assert_setEndTeeth(3, context, ignitionSchedules[0], 0, -10);
+    assert_setEndTeeth(4, context, ignitionSchedules[0], 0, 0);
+    assert_setEndTeeth(4, context, ignitionSchedules[0], 0, 10);
 
     context.page4.triggerAngle = -360;
-    assert_setEndTeeth(4, context, ignitionSchedule1, 0, -10);
-    assert_setEndTeeth(1, context, ignitionSchedule1, 0, 0);
-    assert_setEndTeeth(1, context, ignitionSchedule1, 0, 10);
+    assert_setEndTeeth(4, context, ignitionSchedules[0], 0, -10);
+    assert_setEndTeeth(1, context, ignitionSchedules[0], 0, 0);
+    assert_setEndTeeth(1, context, ignitionSchedules[0], 0, 10);
 }
 
 static void test_setEndTeeth_66_channel_1()
@@ -114,49 +114,49 @@ static void test_setEndTeeth_66_channel_1()
     context.page4.sparkMode = IGN_MODE_SINGLE;
 
     context.page4.triggerAngle = 0; //No trigger offset
-    assert_setEndTeeth(1, context, ignitionSchedule1, 0, -10);
-    assert_setEndTeeth(2, context, ignitionSchedule1, 0, 0);
-    assert_setEndTeeth(2, context, ignitionSchedule1, 0, 10);
+    assert_setEndTeeth(1, context, ignitionSchedules[0], 0, -10);
+    assert_setEndTeeth(2, context, ignitionSchedules[0], 0, 0);
+    assert_setEndTeeth(2, context, ignitionSchedules[0], 0, 10);
 
     context.page4.triggerAngle = 90;
-    assert_setEndTeeth(6, context, ignitionSchedule1, 0, -10);
-    assert_setEndTeeth(6, context, ignitionSchedule1, 0, 0);
-    assert_setEndTeeth(6, context, ignitionSchedule1, 0, 10);
+    assert_setEndTeeth(6, context, ignitionSchedules[0], 0, -10);
+    assert_setEndTeeth(6, context, ignitionSchedules[0], 0, 0);
+    assert_setEndTeeth(6, context, ignitionSchedules[0], 0, 10);
 
     context.page4.triggerAngle = 180;
-    assert_setEndTeeth(5, context, ignitionSchedule1, 0, -10);
-    assert_setEndTeeth(5, context, ignitionSchedule1, 0, 0);
-    assert_setEndTeeth(5, context, ignitionSchedule1, 0, 10);
+    assert_setEndTeeth(5, context, ignitionSchedules[0], 0, -10);
+    assert_setEndTeeth(5, context, ignitionSchedules[0], 0, 0);
+    assert_setEndTeeth(5, context, ignitionSchedules[0], 0, 10);
 
     context.page4.triggerAngle = 270;
-    assert_setEndTeeth(4, context, ignitionSchedule1, 0, -10);
-    assert_setEndTeeth(4, context, ignitionSchedule1, 0, 0);
-    assert_setEndTeeth(4, context, ignitionSchedule1, 0, 10);
+    assert_setEndTeeth(4, context, ignitionSchedules[0], 0, -10);
+    assert_setEndTeeth(4, context, ignitionSchedules[0], 0, 0);
+    assert_setEndTeeth(4, context, ignitionSchedules[0], 0, 10);
 
     context.page4.triggerAngle = 360;
-    assert_setEndTeeth(2, context, ignitionSchedule1, 0, -10);
-    assert_setEndTeeth(2, context, ignitionSchedule1, 0, 0);
-    assert_setEndTeeth(3, context, ignitionSchedule1, 0, 10);
+    assert_setEndTeeth(2, context, ignitionSchedules[0], 0, -10);
+    assert_setEndTeeth(2, context, ignitionSchedules[0], 0, 0);
+    assert_setEndTeeth(3, context, ignitionSchedules[0], 0, 10);
 
     context.page4.triggerAngle = -90;
-    assert_setEndTeeth(3, context, ignitionSchedule1, 0, -10);
-    assert_setEndTeeth(3, context, ignitionSchedule1, 0, 0);
-    assert_setEndTeeth(3, context, ignitionSchedule1, 0, 10);
+    assert_setEndTeeth(3, context, ignitionSchedules[0], 0, -10);
+    assert_setEndTeeth(3, context, ignitionSchedules[0], 0, 0);
+    assert_setEndTeeth(3, context, ignitionSchedules[0], 0, 10);
 
     context.page4.triggerAngle = -180;
-    assert_setEndTeeth(4, context, ignitionSchedule1, 0, -10);
-    assert_setEndTeeth(5, context, ignitionSchedule1, 0, 0);
-    assert_setEndTeeth(5, context, ignitionSchedule1, 0, 10);
+    assert_setEndTeeth(4, context, ignitionSchedules[0], 0, -10);
+    assert_setEndTeeth(5, context, ignitionSchedules[0], 0, 0);
+    assert_setEndTeeth(5, context, ignitionSchedules[0], 0, 10);
 
     context.page4.triggerAngle = -270;
-    assert_setEndTeeth(6, context, ignitionSchedule1, 0, -10);
-    assert_setEndTeeth(6, context, ignitionSchedule1, 0, 0);
-    assert_setEndTeeth(6, context, ignitionSchedule1, 0, 10);
+    assert_setEndTeeth(6, context, ignitionSchedules[0], 0, -10);
+    assert_setEndTeeth(6, context, ignitionSchedules[0], 0, 0);
+    assert_setEndTeeth(6, context, ignitionSchedules[0], 0, 10);
 
     context.page4.triggerAngle = -360;
-    assert_setEndTeeth(1, context, ignitionSchedule1, 0, -10);
-    assert_setEndTeeth(2, context, ignitionSchedule1, 0, 0);
-    assert_setEndTeeth(2, context, ignitionSchedule1, 0, 10);
+    assert_setEndTeeth(1, context, ignitionSchedules[0], 0, -10);
+    assert_setEndTeeth(2, context, ignitionSchedules[0], 0, 0);
+    assert_setEndTeeth(2, context, ignitionSchedules[0], 0, 10);
 }
 
 static void test_triggerPrimary_rejects_filtered_pulse(void)
@@ -265,16 +265,16 @@ static void setup_perTooth(context_renix_t &context)
   context.current.rotationStatus = EngineRotationStatus::Running;
   context.current.startRevolutions = 99;
 
-  ignitionSchedule1._status = PENDING;
-  ignitionSchedule1._counter = 100;
-  ignitionSchedule1._compare = 100;
-  ignitionSchedule1.chargeAngle = 577;
+  ignitionSchedules[0]._status = PENDING;
+  ignitionSchedules[0]._counter = 100;
+  ignitionSchedules[0]._compare = 100;
+  ignitionSchedules[0].chargeAngle = 577;
 }
 
 static void assert_pertoothign(context_renix_t &context, uint16_t newCrankAngle)
 {
   context.triggerPrimary(calcNextTimePassPrimaryFilter(context.decoderState));
-  TEST_ASSERT_UINT32_WITHIN(10, ignitionSchedule1._counter + angleToTimerTicks(ignitionSchedule1.chargeAngle - newCrankAngle), ignitionSchedule1._compare);
+  TEST_ASSERT_UINT32_WITHIN(10, ignitionSchedules[0]._counter + angleToTimerTicks(ignitionSchedules[0].chargeAngle - newCrankAngle), ignitionSchedules[0]._compare);
 }
 
 static void assert_pertoothign360(context_renix_t &context)

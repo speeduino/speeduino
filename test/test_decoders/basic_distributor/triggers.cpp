@@ -131,15 +131,15 @@ static void test_primary_applies_per_tooth_timing_for_normalized_tooth(void)
     decoderState.triggerToothAngle = 180;
     decoderState.syncStatus = SyncStatus::Full;
     decoderState.ignitionEndTeeth[0] = 1;
-    ignitionSchedule1._status = PENDING;
-    ignitionSchedule1._counter = 100;
-    ignitionSchedule1._compare = 100;
-    ignitionSchedule1.chargeAngle = 500;
+    ignitionSchedules[0]._status = PENDING;
+    ignitionSchedules[0]._counter = 100;
+    ignitionSchedules[0]._compare = 100;
+    ignitionSchedules[0].chargeAngle = 500;
 
     triggerPrimary(1000, current, decoderState, page2, page4);
 
     TEST_ASSERT_EQUAL_UINT16(3, decoderState.toothCurrentCount);
-    TEST_ASSERT_NOT_EQUAL(100, ignitionSchedule1._compare);
+    TEST_ASSERT_NOT_EQUAL(100, ignitionSchedules[0]._compare);
 }
 
 static void test_primary_skips_per_tooth_timing_when_disabled(void)
@@ -160,15 +160,15 @@ static void test_primary_skips_per_tooth_timing_when_disabled(void)
     decoderState.triggerToothAngle = 180;
     decoderState.syncStatus = SyncStatus::Full;
     decoderState.ignitionEndTeeth[0] = 1;
-    ignitionSchedule1._status = PENDING;
-    ignitionSchedule1._counter = 100;
-    ignitionSchedule1._compare = 100;
-    ignitionSchedule1.chargeAngle = 500;
+    ignitionSchedules[0]._status = PENDING;
+    ignitionSchedules[0]._counter = 100;
+    ignitionSchedules[0]._compare = 100;
+    ignitionSchedules[0].chargeAngle = 500;
 
     triggerPrimary(1000, current, decoderState, page2, page4);
 
     TEST_ASSERT_EQUAL_UINT16(3, decoderState.toothCurrentCount);
-    TEST_ASSERT_EQUAL(100, ignitionSchedule1._compare);
+    TEST_ASSERT_EQUAL(100, ignitionSchedules[0]._compare);
 }
 
 

@@ -9,7 +9,7 @@ static void assert_end_teeth(uint8_t cylinderCount, int16_t dischargeAngle, cons
     config4 page4{};
 
     page2.nCylinders = cylinderCount;
-    ignitionSchedule1.dischargeAngle = dischargeAngle;
+    ignitionSchedules[0].dischargeAngle = dischargeAngle;
 
     decoders::basic_distributor::setEndTeeth(decoderState, page2, page4);
 

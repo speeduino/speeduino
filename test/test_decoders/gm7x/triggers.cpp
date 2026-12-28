@@ -100,15 +100,15 @@ static void test_primary_skips_per_tooth_adjustment_on_reference_tooth(void)
     decoderState.toothLastMinusOneToothTime = 500;
     decoderState.toothLastToothTime = 1000;
     decoderState.toothCurrentCount = 2;
-    ignitionSchedule1._status = PENDING;
-    ignitionSchedule1._counter = 100;
-    ignitionSchedule1._compare = 100;
-    ignitionSchedule1.chargeAngle = 500;
+    ignitionSchedules[0]._status = PENDING;
+    ignitionSchedules[0]._counter = 100;
+    ignitionSchedules[0]._compare = 100;
+    ignitionSchedules[0].chargeAngle = 500;
 
     decoders::gm7x::triggerPrimary(1300, current, decoderState, page2, page4);
 
     TEST_ASSERT_EQUAL_UINT16(3, decoderState.toothCurrentCount);
-    TEST_ASSERT_EQUAL(100, ignitionSchedule1._compare);
+    TEST_ASSERT_EQUAL(100, ignitionSchedules[0]._compare);
 }
 
 static void test_primary_adjusts_per_tooth_timing_for_regular_tooth(void)
@@ -128,15 +128,15 @@ static void test_primary_adjusts_per_tooth_timing_for_regular_tooth(void)
     decoderState.toothLastToothTime = 1000;
     decoderState.toothCurrentCount = 3;
     decoderState.ignitionEndTeeth[0] = 4;
-    ignitionSchedule1._status = PENDING;
-    ignitionSchedule1._counter = 100;
-    ignitionSchedule1._compare = 100;
-    ignitionSchedule1.chargeAngle = 500;
+    ignitionSchedules[0]._status = PENDING;
+    ignitionSchedules[0]._counter = 100;
+    ignitionSchedules[0]._compare = 100;
+    ignitionSchedules[0].chargeAngle = 500;
 
     decoders::gm7x::triggerPrimary(1300, current, decoderState, page2, page4);
 
     TEST_ASSERT_EQUAL_UINT16(4, decoderState.toothCurrentCount);
-    TEST_ASSERT_NOT_EQUAL(100, ignitionSchedule1._compare);
+    TEST_ASSERT_NOT_EQUAL(100, ignitionSchedules[0]._compare);
 }
 
 static void test_primary_uses_early_tooth_per_tooth_angle(void)
@@ -160,15 +160,15 @@ static void test_primary_uses_early_tooth_per_tooth_angle(void)
     decoderState.ignitionEndTeeth[0] = 2;
     ATOMIC() {
       stopIgnitionSchedulers();
-      ignitionSchedule1._status = PENDING;
-      ignitionSchedule1._counter = 100;
-      ignitionSchedule1._compare = 100;
-      ignitionSchedule1.chargeAngle = 200;
+      ignitionSchedules[0]._status = PENDING;
+      ignitionSchedules[0]._counter = 100;
+      ignitionSchedules[0]._compare = 100;
+      ignitionSchedules[0].chargeAngle = 200;
 
       decoders::gm7x::triggerPrimary(1300, current, decoderState, page2, page4);
 
       TEST_ASSERT_EQUAL_UINT16(2, decoderState.toothCurrentCount);
-      TEST_ASSERT_UINT32_WITHIN(10, ignitionSchedule1._counter + angleToTimerTicks(200 - (60 + 42 + 10)), ignitionSchedule1._compare);
+      TEST_ASSERT_UINT32_WITHIN(10, ignitionSchedules[0]._counter + angleToTimerTicks(200 - (60 + 42 + 10)), ignitionSchedules[0]._compare);
     }
 }
 

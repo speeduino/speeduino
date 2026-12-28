@@ -1,3 +1,4 @@
+#include <iterator>
 #include "missingTooth.h"
 #include "shared/perToothIgnition.h"
 #include "shared/rev_time_calcs.h"
@@ -277,42 +278,32 @@ uint32_t getRevolutionTime(const statuses &current, const shared::state_t &decod
   return revolutionTime;
 }
 
-static uint16_t __attribute__((noinline)) calcEndTooth(shared::state_t &decoderState, const config4 &page4, const IgnitionSchedule &schedule, uint8_t toothAdder) {
-  auto tooth = decoderState.toothNumFromScheduleAngles(page4, schedule);
-  //For higher tooth count triggers, add a 1 tooth margin to allow for calculation time. 
-  if(page4.triggerTeeth > 12U) { --tooth; }
-  
-  // Clamp to tooth count
-  return decoderState.clampToActualTeeth(page4, shared::clampToToothCount(page4, tooth, toothAdder), toothAdder);
+static inline uint8_t calcToothAdder(const config4 &page4) 
+{
+  uint8_t toothAdder = 0;
+  if( ((page4.sparkMode == IGN_MODE_SEQUENTIAL) || (page4.sparkMode == IGN_MODE_SINGLE)) 
+    && (page4.TrigSpeed == CRANK_SPEED) )
+  {
+    toothAdder = page4.triggerTeeth; 
+  }
+  return toothAdder;
 }
 
 void setEndTeeth(shared::state_t &decoderState, const config4 &page4)
 {
-  uint8_t toothAdder = 0;
-  if( ((page4.sparkMode == IGN_MODE_SEQUENTIAL) || (page4.sparkMode == IGN_MODE_SINGLE)) && (page4.TrigSpeed == CRANK_SPEED)) { toothAdder = page4.triggerTeeth; }
+  uint8_t toothAdder = calcToothAdder(page4);
 
-  decoderState.ignitionEndTeeth[0] = calcEndTooth(decoderState, page4, ignitionSchedule1, toothAdder);
-#if (IGN_CHANNELS >= 2)
-  decoderState.ignitionEndTeeth[1] = calcEndTooth(decoderState, page4, ignitionSchedule2, toothAdder);
-#endif
-#if (IGN_CHANNELS >= 3)
-  decoderState.ignitionEndTeeth[2] = calcEndTooth(decoderState, page4, ignitionSchedule3, toothAdder);
-#endif
-#if (IGN_CHANNELS >= 4)
-  decoderState.ignitionEndTeeth[3] = calcEndTooth(decoderState, page4, ignitionSchedule4, toothAdder);
-#endif
-#if IGN_CHANNELS >= 5
-  decoderState.ignitionEndTeeth[4] = calcEndTooth(decoderState, page4, ignitionSchedule5, toothAdder);
-#endif
-#if IGN_CHANNELS >= 6
-  decoderState.ignitionEndTeeth[5] = calcEndTooth(decoderState, page4, ignitionSchedule6, toothAdder);
-#endif
-#if IGN_CHANNELS >= 7
-  decoderState.ignitionEndTeeth[6] = calcEndTooth(decoderState, page4, ignitionSchedule7, toothAdder);
-#endif
-#if IGN_CHANNELS >= 8
-  decoderState.ignitionEndTeeth[7] = calcEndTooth(decoderState, page4, ignitionSchedule8, toothAdder);
-#endif 
+  auto calculator = [toothAdder, &decoderState, &page4](const IgnitionSchedule & schedule) __attribute__((noinline)) { 
+    auto tooth = decoderState.toothNumFromScheduleAngles(page4, schedule);
+    //For higher tooth count triggers, add a 1 tooth margin to allow for calculation time. 
+    if(page4.triggerTeeth > 12U) { --tooth; }
+    
+    // Clamp to tooth count
+    return decoderState.clampToActualTeeth(page4, shared::clampToToothCount(page4, tooth, toothAdder), toothAdder);
+  };
+  (void)std::transform( std::begin(ignitionSchedules), std::end(ignitionSchedules),
+                        std::begin(decoderState.ignitionEndTeeth),
+                        calculator);    
 }
 
 int16_t getCrankAngle(uint32_t currMicros, const shared::state_t &decoderState, const config4 &page4)

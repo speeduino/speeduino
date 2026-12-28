@@ -84,10 +84,10 @@ static void setup_perTooth(trigger_context_nis360_t &context)
   context.current.rotationStatus = EngineRotationStatus::Running;
   context.current.startRevolutions = 99;
 
-  ignitionSchedule1._status = PENDING;
-  ignitionSchedule1._counter = 100;
-  ignitionSchedule1._compare = 100;
-  ignitionSchedule1.chargeAngle = 200;
+  ignitionSchedules[0]._status = PENDING;
+  ignitionSchedules[0]._counter = 100;
+  ignitionSchedules[0]._compare = 100;
+  ignitionSchedules[0].chargeAngle = 200;
 }
 
 static void test_primary_applies_per_tooth_timing(void)
@@ -105,17 +105,17 @@ static void test_primary_applies_per_tooth_timing(void)
     CRANK_ANGLE_MAX_IGN = 360;
     auto newCrankAngle = context.decoderState.toothCurrentCount * 2U;
     context.triggerPrimary(calcNextTimePassPrimaryFilter(context.decoderState));
-    TEST_ASSERT_UINT32_WITHIN(10, ignitionSchedule1._counter + angleToTimerTicks(ignitionSchedule1.chargeAngle - newCrankAngle), ignitionSchedule1._compare);
+    TEST_ASSERT_UINT32_WITHIN(10, ignitionSchedules[0]._counter + angleToTimerTicks(ignitionSchedules[0].chargeAngle - newCrankAngle), ignitionSchedules[0]._compare);
 
     setup_perTooth(context);
     context.decoderState.toothCurrentCount = 359;
     context.decoderState.ignitionEndTeeth[0] = (context.decoderState.toothCurrentCount+1)/2;
     newCrankAngle = context.decoderState.toothCurrentCount * 2U;
-    ignitionSchedule1.chargeAngle = 400;
+    ignitionSchedules[0].chargeAngle = 400;
     TEST_ASSERT_LESS_THAN(newCrankAngle, CRANK_ANGLE_MAX_IGN);
     newCrankAngle -= CRANK_ANGLE_MAX_IGN;
     context.triggerPrimary(calcNextTimePassPrimaryFilter(context.decoderState));
-    TEST_ASSERT_UINT32_WITHIN(10, ignitionSchedule1._counter + angleToTimerTicks(ignitionSchedule1.chargeAngle - newCrankAngle), ignitionSchedule1._compare);
+    TEST_ASSERT_UINT32_WITHIN(10, ignitionSchedules[0]._counter + angleToTimerTicks(ignitionSchedules[0].chargeAngle - newCrankAngle), ignitionSchedules[0]._compare);
   }
 }
 
@@ -134,7 +134,7 @@ static void test_primary_skips_per_tooth_timing_when_disabled(void)
     setup_perTooth(context);
     context.page2.perToothIgn = false;
     context.triggerPrimary(calcNextTimePassPrimaryFilter(context.decoderState));
-    TEST_ASSERT_EQUAL(100, ignitionSchedule1._compare);
+    TEST_ASSERT_EQUAL(100, ignitionSchedules[0]._compare);
   }
 }
 

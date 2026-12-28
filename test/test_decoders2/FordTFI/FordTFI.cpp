@@ -136,16 +136,16 @@ static void setup_perTooth(context_ford_tfi_t &context)
   context.current.rotationStatus = EngineRotationStatus::Running;
   context.current.startRevolutions = 99;
 
-  ignitionSchedule1._status = PENDING;
-  ignitionSchedule1._counter = 100;
-  ignitionSchedule1._compare = 100;
-  ignitionSchedule1.chargeAngle = 577;
+  ignitionSchedules[0]._status = PENDING;
+  ignitionSchedules[0]._counter = 100;
+  ignitionSchedules[0]._compare = 100;
+  ignitionSchedules[0].chargeAngle = 577;
 }
 
 static void assert_pertoothign(context_ford_tfi_t &context, uint16_t newCrankAngle)
 {
   context.triggerPrimary(calcNextTimePassPrimaryFilter(context.decoderState));
-  TEST_ASSERT_UINT32_WITHIN(10, ignitionSchedule1._counter + angleToTimerTicks(ignitionSchedule1.chargeAngle - newCrankAngle), ignitionSchedule1._compare);
+  TEST_ASSERT_UINT32_WITHIN(10, ignitionSchedules[0]._counter + angleToTimerTicks(ignitionSchedules[0].chargeAngle - newCrankAngle), ignitionSchedules[0]._compare);
 }
 
 static void assert_pertoothign360(context_ford_tfi_t &context)
@@ -289,7 +289,7 @@ static void assert_set_end_teeth(uint8_t cylinders, uint16_t dischargeAngle,
   context_ford_tfi_t ctx;
   ctx.init(cylinders);
   ctx.page4.triggerAngle = 0;
-  ignitionSchedule1.dischargeAngle = dischargeAngle;
+  ignitionSchedules[0].dischargeAngle = dischargeAngle;
 
   ctx.setEndTeeth();
 

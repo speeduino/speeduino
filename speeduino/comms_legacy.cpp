@@ -81,13 +81,22 @@ static uint8_t writeLegacyS16(Stream &serial, int16_t value)
   return sizeof(value);
 }
 
+static constexpr uint16_t lookupSchedulePw(uint8_t index)
+{
+  if (index<_countof(fuelSchedules))
+  {
+    return fuelSchedules[index].pw;
+  }
+  return 0;
+}
+
 TESTABLE_STATIC void sendValuesLegacy(Stream &serial, const statuses &current)
 {
   int bytestosend = 114;
 
   bytestosend -= writeLegacyU16(serial, current.secl);
-  bytestosend -= writeLegacyU16(serial, fuelSchedule1.pw);
-  bytestosend -= writeLegacyU16(serial, fuelSchedule2.pw);
+  bytestosend -= writeLegacyU16(serial, lookupSchedulePw(0));
+  bytestosend -= writeLegacyU16(serial, lookupSchedulePw(1));
   bytestosend -= writeLegacyU16(serial, current.RPM);
   bytestosend -= writeLegacyS16(serial, current.advance * INT16_C(10));
   bytestosend -= writeLegacyU8(serial, current.nSquirts);

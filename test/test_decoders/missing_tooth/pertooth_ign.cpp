@@ -48,49 +48,49 @@ static void test_missingtooth_newIgn_36_1()
     auto decoderState = decoders::missing_tooth::initialise(page4);
     
     page4.triggerAngle = 0; //No trigger offset
-    assert_setEndTeeth(34, decoderState, page4, ignitionSchedule1, 0, -10);
-    assert_setEndTeeth(35, decoderState, page4, ignitionSchedule1, 0, 0);
-    assert_setEndTeeth(35, decoderState, page4, ignitionSchedule1, 0, 10);
+    assert_setEndTeeth(34, decoderState, page4, ignitionSchedules[0], 0, -10);
+    assert_setEndTeeth(35, decoderState, page4, ignitionSchedules[0], 0, 0);
+    assert_setEndTeeth(35, decoderState, page4, ignitionSchedules[0], 0, 10);
     
     page4.triggerAngle = 90;
-    assert_setEndTeeth(25, decoderState, page4, ignitionSchedule1, 0, -10);
-    assert_setEndTeeth(26, decoderState, page4, ignitionSchedule1, 0, 0);
-    assert_setEndTeeth(27, decoderState, page4, ignitionSchedule1, 0, 10);
+    assert_setEndTeeth(25, decoderState, page4, ignitionSchedules[0], 0, -10);
+    assert_setEndTeeth(26, decoderState, page4, ignitionSchedules[0], 0, 0);
+    assert_setEndTeeth(27, decoderState, page4, ignitionSchedules[0], 0, 10);
     
     page4.triggerAngle = 180;
-    assert_setEndTeeth(16, decoderState, page4, ignitionSchedule1, 0, -10);
-    assert_setEndTeeth(17, decoderState, page4, ignitionSchedule1, 0, 0);
-    assert_setEndTeeth(18, decoderState, page4, ignitionSchedule1, 0, 10);
+    assert_setEndTeeth(16, decoderState, page4, ignitionSchedules[0], 0, -10);
+    assert_setEndTeeth(17, decoderState, page4, ignitionSchedules[0], 0, 0);
+    assert_setEndTeeth(18, decoderState, page4, ignitionSchedules[0], 0, 10);
     
     page4.triggerAngle = 270;
-    assert_setEndTeeth(7, decoderState, page4, ignitionSchedule1, 0, -10);
-    assert_setEndTeeth(8, decoderState, page4, ignitionSchedule1, 0, 0);
-    assert_setEndTeeth(9, decoderState, page4, ignitionSchedule1, 0, 10);
+    assert_setEndTeeth(7, decoderState, page4, ignitionSchedules[0], 0, -10);
+    assert_setEndTeeth(8, decoderState, page4, ignitionSchedules[0], 0, 0);
+    assert_setEndTeeth(9, decoderState, page4, ignitionSchedules[0], 0, 10);
     
     page4.triggerAngle = 360;
-    assert_setEndTeeth(34, decoderState, page4, ignitionSchedule1, 0, -10);
-    assert_setEndTeeth(35, decoderState, page4, ignitionSchedule1, 0, 0);
-    assert_setEndTeeth(35, decoderState, page4, ignitionSchedule1, 0, 10);
+    assert_setEndTeeth(34, decoderState, page4, ignitionSchedules[0], 0, -10);
+    assert_setEndTeeth(35, decoderState, page4, ignitionSchedules[0], 0, 0);
+    assert_setEndTeeth(35, decoderState, page4, ignitionSchedules[0], 0, 10);
     
     page4.triggerAngle = -90;
-    assert_setEndTeeth(7, decoderState, page4, ignitionSchedule1, 0, -10);
-    assert_setEndTeeth(8, decoderState, page4, ignitionSchedule1, 0, 0);
-    assert_setEndTeeth(9, decoderState, page4, ignitionSchedule1, 0, 10);
+    assert_setEndTeeth(7, decoderState, page4, ignitionSchedules[0], 0, -10);
+    assert_setEndTeeth(8, decoderState, page4, ignitionSchedules[0], 0, 0);
+    assert_setEndTeeth(9, decoderState, page4, ignitionSchedules[0], 0, 10);
     
     page4.triggerAngle = -180;
-    assert_setEndTeeth(16, decoderState, page4, ignitionSchedule1, 0, -10);
-    assert_setEndTeeth(17, decoderState, page4, ignitionSchedule1, 0, 0);
-    assert_setEndTeeth(18, decoderState, page4, ignitionSchedule1, 0, 10);
+    assert_setEndTeeth(16, decoderState, page4, ignitionSchedules[0], 0, -10);
+    assert_setEndTeeth(17, decoderState, page4, ignitionSchedules[0], 0, 0);
+    assert_setEndTeeth(18, decoderState, page4, ignitionSchedules[0], 0, 10);
     
     page4.triggerAngle = -270;
-    assert_setEndTeeth(25, decoderState, page4, ignitionSchedule1, 0, -10);
-    assert_setEndTeeth(26, decoderState, page4, ignitionSchedule1, 0, 0);
-    assert_setEndTeeth(27, decoderState, page4, ignitionSchedule1, 0, 10);
+    assert_setEndTeeth(25, decoderState, page4, ignitionSchedules[0], 0, -10);
+    assert_setEndTeeth(26, decoderState, page4, ignitionSchedules[0], 0, 0);
+    assert_setEndTeeth(27, decoderState, page4, ignitionSchedules[0], 0, 10);
     
     page4.triggerAngle = -360;
-    assert_setEndTeeth(34, decoderState, page4, ignitionSchedule1, 0, -10);
-    assert_setEndTeeth(35, decoderState, page4, ignitionSchedule1, 0, 0);
-    assert_setEndTeeth(35, decoderState, page4, ignitionSchedule1, 0, 10);
+    assert_setEndTeeth(34, decoderState, page4, ignitionSchedules[0], 0, -10);
+    assert_setEndTeeth(35, decoderState, page4, ignitionSchedules[0], 0, 0);
+    assert_setEndTeeth(35, decoderState, page4, ignitionSchedules[0], 0, 10);
 }
 
 static void test_missingtooth_newIgn_60_2()
@@ -100,49 +100,49 @@ static void test_missingtooth_newIgn_60_2()
     auto decoderState = decoders::missing_tooth::initialise(page4);
     
     page4.triggerAngle = 0; //No trigger offset
-    assert_setEndTeeth(57, decoderState, page4, ignitionSchedule1, 0, -7);
-    assert_setEndTeeth(58, decoderState, page4, ignitionSchedule1, 0, 0);
-    assert_setEndTeeth(58, decoderState, page4, ignitionSchedule1, 0, 6);
+    assert_setEndTeeth(57, decoderState, page4, ignitionSchedules[0], 0, -7);
+    assert_setEndTeeth(58, decoderState, page4, ignitionSchedules[0], 0, 0);
+    assert_setEndTeeth(58, decoderState, page4, ignitionSchedules[0], 0, 6);
     
     page4.triggerAngle = 90;
-    assert_setEndTeeth(43, decoderState, page4, ignitionSchedule1, 0, -6);
-    assert_setEndTeeth(44, decoderState, page4, ignitionSchedule1, 0, 0);
-    assert_setEndTeeth(45, decoderState, page4, ignitionSchedule1, 0, 6);
+    assert_setEndTeeth(43, decoderState, page4, ignitionSchedules[0], 0, -6);
+    assert_setEndTeeth(44, decoderState, page4, ignitionSchedules[0], 0, 0);
+    assert_setEndTeeth(45, decoderState, page4, ignitionSchedules[0], 0, 6);
     
     page4.triggerAngle = 180;
-    assert_setEndTeeth(28, decoderState, page4, ignitionSchedule1, 0, -6);
-    assert_setEndTeeth(29, decoderState, page4, ignitionSchedule1, 0, 0);
-    assert_setEndTeeth(30, decoderState, page4, ignitionSchedule1, 0, 6);
+    assert_setEndTeeth(28, decoderState, page4, ignitionSchedules[0], 0, -6);
+    assert_setEndTeeth(29, decoderState, page4, ignitionSchedules[0], 0, 0);
+    assert_setEndTeeth(30, decoderState, page4, ignitionSchedules[0], 0, 6);
     
     page4.triggerAngle = 270;
-    assert_setEndTeeth(13, decoderState, page4, ignitionSchedule1, 0, -6);
-    assert_setEndTeeth(14, decoderState, page4, ignitionSchedule1, 0, 0);
-    assert_setEndTeeth(15, decoderState, page4, ignitionSchedule1, 0, 6);
+    assert_setEndTeeth(13, decoderState, page4, ignitionSchedules[0], 0, -6);
+    assert_setEndTeeth(14, decoderState, page4, ignitionSchedules[0], 0, 0);
+    assert_setEndTeeth(15, decoderState, page4, ignitionSchedules[0], 0, 6);
     
     page4.triggerAngle = 360;
-    assert_setEndTeeth(58, decoderState, page4, ignitionSchedule1, 0, -7);
-    assert_setEndTeeth(58, decoderState, page4, ignitionSchedule1, 0, 0);
-    assert_setEndTeeth(58, decoderState, page4, ignitionSchedule1, 0, 6);
+    assert_setEndTeeth(58, decoderState, page4, ignitionSchedules[0], 0, -7);
+    assert_setEndTeeth(58, decoderState, page4, ignitionSchedules[0], 0, 0);
+    assert_setEndTeeth(58, decoderState, page4, ignitionSchedules[0], 0, 6);
     
     page4.triggerAngle = -90;
-    assert_setEndTeeth(13, decoderState, page4, ignitionSchedule1, 0, -6);
-    assert_setEndTeeth(14, decoderState, page4, ignitionSchedule1, 0, 0);
-    assert_setEndTeeth(15, decoderState, page4, ignitionSchedule1, 0, 6);
+    assert_setEndTeeth(13, decoderState, page4, ignitionSchedules[0], 0, -6);
+    assert_setEndTeeth(14, decoderState, page4, ignitionSchedules[0], 0, 0);
+    assert_setEndTeeth(15, decoderState, page4, ignitionSchedules[0], 0, 6);
     
     page4.triggerAngle = -180;
-    assert_setEndTeeth(28, decoderState, page4, ignitionSchedule1, 0, -6);
-    assert_setEndTeeth(29, decoderState, page4, ignitionSchedule1, 0, 0);
-    assert_setEndTeeth(30, decoderState, page4, ignitionSchedule1, 0, 6);
+    assert_setEndTeeth(28, decoderState, page4, ignitionSchedules[0], 0, -6);
+    assert_setEndTeeth(29, decoderState, page4, ignitionSchedules[0], 0, 0);
+    assert_setEndTeeth(30, decoderState, page4, ignitionSchedules[0], 0, 6);
     
     page4.triggerAngle = -270;
-    assert_setEndTeeth(43, decoderState, page4, ignitionSchedule1, 0, -6);
-    assert_setEndTeeth(44, decoderState, page4, ignitionSchedule1, 0, 0);
-    assert_setEndTeeth(45, decoderState, page4, ignitionSchedule1, 0, 6);
+    assert_setEndTeeth(43, decoderState, page4, ignitionSchedules[0], 0, -6);
+    assert_setEndTeeth(44, decoderState, page4, ignitionSchedules[0], 0, 0);
+    assert_setEndTeeth(45, decoderState, page4, ignitionSchedules[0], 0, 6);
     
     page4.triggerAngle = -360;
-    assert_setEndTeeth(57, decoderState, page4, ignitionSchedule1, 0, -7);
-    assert_setEndTeeth(58, decoderState, page4, ignitionSchedule1, 0, 0);
-    assert_setEndTeeth(58, decoderState, page4, ignitionSchedule1, 0, 6);
+    assert_setEndTeeth(57, decoderState, page4, ignitionSchedules[0], 0, -7);
+    assert_setEndTeeth(58, decoderState, page4, ignitionSchedules[0], 0, 0);
+    assert_setEndTeeth(58, decoderState, page4, ignitionSchedules[0], 0, 6);
 }
 
 static void test_primary_per_tooth_ignition_adjusts_timing(void)
@@ -184,12 +184,12 @@ static void test_primary_per_tooth_ignition_adjusts_timing(void)
                 {
                     decoderState.ignitionEndTeeth[0] += page4.triggerTeeth;
                 }
-                ignitionSchedule1._status = PENDING;
-                ignitionSchedule1._compare = 100;
-                ignitionSchedule1.chargeAngle = 9999;
+                ignitionSchedules[0]._status = PENDING;
+                ignitionSchedules[0]._compare = 100;
+                ignitionSchedules[0].chargeAngle = 9999;
 
                 decoders::missing_tooth::applyPerToothIgnition(current, decoderState, page2, page4);
-                TEST_ASSERT_NOT_EQUAL(100, ignitionSchedule1._compare);
+                TEST_ASSERT_NOT_EQUAL(100, ignitionSchedules[0]._compare);
            }
         }
     }
@@ -214,14 +214,14 @@ static void test_primary_skips_per_tooth_ignition_while_cranking(void)
     decoderState.triggerActualTeeth = 36;
     decoderState.syncStatus = SyncStatus::Full;
     decoderState.ignitionEndTeeth[0] = 3;
-    ignitionSchedule1._status = PENDING;
-    ignitionSchedule1._counter = 100;
-    ignitionSchedule1._compare = 100;
-    ignitionSchedule1.chargeAngle = 500;
+    ignitionSchedules[0]._status = PENDING;
+    ignitionSchedules[0]._counter = 100;
+    ignitionSchedules[0]._compare = 100;
+    ignitionSchedules[0].chargeAngle = 500;
 
     decoders::missing_tooth::triggerPrimary(1000, current, decoderState, page2, page4);
 
-    TEST_ASSERT_EQUAL(100, ignitionSchedule1._compare);
+    TEST_ASSERT_EQUAL(100, ignitionSchedules[0]._compare);
 }
 
 void testMissingToothPerToothIgn(void)

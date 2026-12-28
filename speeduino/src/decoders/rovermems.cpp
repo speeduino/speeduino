@@ -1,3 +1,4 @@
+#include <iterator>
 #include "rovermems.h"
 #include "shared/perToothIgnition.h"
 #include "shared/rev_time_calcs.h"
@@ -301,62 +302,61 @@ uint32_t getRevolutionTime(const statuses &current, const shared::state_t &decod
   return revolutionTime;
 }
 
-static int16_t __attribute__((noinline)) calcEndTooth(const IgnitionSchedule &schedule, uint8_t toothAdder, const config4 &page4) {
-  int16_t channelToothAdder = 36 + (int16_t)toothAdder;
-  int16_t tempIgnitionEndTooth = ( (schedule.dischargeAngle - page4.triggerAngle) / (int16_t)(10) ) - 1;
-  if(tempIgnitionEndTooth > channelToothAdder) { tempIgnitionEndTooth -= channelToothAdder; }
-  if(tempIgnitionEndTooth <= 0) { tempIgnitionEndTooth += channelToothAdder; }
-  if(tempIgnitionEndTooth > channelToothAdder) { tempIgnitionEndTooth = channelToothAdder; }
- return tempIgnitionEndTooth;
+static inline uint8_t calcToothAdder(const config4 &page4) 
+{
+  uint8_t toothAdder = 36;
+  if( (page4.sparkMode == IGN_MODE_SEQUENTIAL) && (page4.TrigSpeed == CRANK_SPEED) )
+  {
+    toothAdder = toothAdder + 36; 
+  }
+  return toothAdder;
+}
+
+// Take into account the missing teeth on the Rover flywheels
+// Check the calculated trigger tooth exists, if it doesn't use the previous tooth
+static inline uint16_t adjustToothIfMissing(const shared::state_t &decoderState, const config4 &page4, int16_t toothNum)
+{
+  // nb the toothAngles[x] holds the tooth after the gap, hence the '-1' to see if it matches a gap
+  if (toothNum>0)
+  {
+    if (page4.sparkMode == IGN_MODE_SEQUENTIAL)
+    {
+      if(  (toothNum == decoderState.toothAngles[1]) 
+        || (toothNum == decoderState.toothAngles[2]) 
+        || (toothNum == decoderState.toothAngles[3])
+        || (toothNum == decoderState.toothAngles[4]) 
+        || (toothNum == 36 + decoderState.toothAngles[1])
+        || (toothNum == 36 + decoderState.toothAngles[2]) 
+        || (toothNum == 36 + decoderState.toothAngles[3])
+        || (toothNum == 36 + decoderState.toothAngles[4])  )
+      {
+        --toothNum;
+      }
+    }
+    else
+    {
+      if ( (toothNum == decoderState.toothAngles[1]) 
+        || (toothNum == decoderState.toothAngles[2]) )
+      { 
+        --toothNum;
+      }  
+    }
+  }
+  return toothNum;
 }
 
 void setEndTeeth(shared::state_t &decoderState, const config4 &page4)
 {
-  int16_t tempIgnitionEndTooth[5] = {}; // cheating with the array - location 1 is spark 1, location 0 not used.   
-  int16_t toothAdder = 0;
+  uint8_t toothAdder = calcToothAdder(page4);
 
-  if( (page4.sparkMode == IGN_MODE_SEQUENTIAL) && (page4.TrigSpeed == CRANK_SPEED) ) { toothAdder = 36; }
-
-  tempIgnitionEndTooth[1] = calcEndTooth(ignitionSchedule1, toothAdder, page4);
-#if (IGN_CHANNELS >= 2)
-  tempIgnitionEndTooth[2] = calcEndTooth(ignitionSchedule2, toothAdder, page4);
-#endif
-#if (IGN_CHANNELS >= 3)
-  tempIgnitionEndTooth[3] = calcEndTooth(ignitionSchedule3, toothAdder, page4);
-#endif
-#if (IGN_CHANNELS >= 4)
-  tempIgnitionEndTooth[4] = calcEndTooth(ignitionSchedule4, toothAdder, page4);
-#endif
-
-  // take into account the missing teeth on the Rover flywheels
-  if(page4.sparkMode == IGN_MODE_SEQUENTIAL)
-  {
-    // check the calculated trigger tooth exists, if it doesn't use the previous tooth
-    // nb the decoderState.toothAngles[x] holds the tooth after the gap, hence the '-1' to see if it matches a gap
- 
-    for(uint8_t tempCount=1;tempCount <5;tempCount++)
-    {
-      if(tempIgnitionEndTooth[tempCount] == (decoderState.toothAngles[1]) || tempIgnitionEndTooth[tempCount] == (decoderState.toothAngles[2]) ||
-         tempIgnitionEndTooth[tempCount] == (decoderState.toothAngles[3]) || tempIgnitionEndTooth[tempCount] == (decoderState.toothAngles[4]) ||
-         tempIgnitionEndTooth[tempCount] == (36 + decoderState.toothAngles[1]) || tempIgnitionEndTooth[tempCount] == (36 + decoderState.toothAngles[2]) ||
-         tempIgnitionEndTooth[tempCount] == (36 + decoderState.toothAngles[3]) || tempIgnitionEndTooth[tempCount] == (36 + decoderState.toothAngles[4])  )
-      { tempIgnitionEndTooth[tempCount]--; }
-    }
-  }
-  else
-  {
-    for(uint8_t tempCount=1;tempCount<5;tempCount++)
-    {
-      if(tempIgnitionEndTooth[tempCount] == (decoderState.toothAngles[1]) || tempIgnitionEndTooth[tempCount] == (decoderState.toothAngles[2]) )
-      { tempIgnitionEndTooth[tempCount]--; }  
-    }
-  }
-  
-  
-  decoderState.ignitionEndTeeth[0] = tempIgnitionEndTooth[1];  
-  decoderState.ignitionEndTeeth[1] = tempIgnitionEndTooth[2];
-  decoderState.ignitionEndTeeth[2] = tempIgnitionEndTooth[3];
-  decoderState.ignitionEndTeeth[3] = tempIgnitionEndTooth[4];
+  auto calculator = [toothAdder, &decoderState, &page4](const IgnitionSchedule & schedule) __attribute__((noinline)) { 
+    int16_t tooth = ( (schedule.dischargeAngle - page4.triggerAngle) / (int16_t)(10) ) - 1;
+    tooth = normalize((int16_t)0, (int16_t)toothAdder, tooth);
+    return adjustToothIfMissing(decoderState, page4, tooth);
+  };
+  (void)std::transform( std::begin(ignitionSchedules), std::end(ignitionSchedules),
+                        std::begin(decoderState.ignitionEndTeeth),
+                        calculator);    
 }
 
 }

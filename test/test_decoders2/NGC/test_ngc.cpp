@@ -423,8 +423,8 @@ static void test_setEndTeeth_skips_missing_teeth_and_offsets_sequential(void)
   context_ngc_t context;
   context.init(4);
 
-  const auto originalAngle = ignitionSchedule1.dischargeAngle;
-  ignitionSchedule1.dischargeAngle = 180;
+  const auto originalAngle = ignitionSchedules[0].dischargeAngle;
+  ignitionSchedules[0].dischargeAngle = 180;
 
   context.setup_ign_inj(IGN_MODE_WASTED, INJ_PAIRED);
   decoders::ngc::setEndTeeth(context.decoderState, context.page4);
@@ -432,13 +432,13 @@ static void test_setEndTeeth_skips_missing_teeth_and_offsets_sequential(void)
 
   context.setup_ign_inj(IGN_MODE_SEQUENTIAL, INJ_PAIRED);
   context.page4.TrigSpeed = CRANK_SPEED;
-  ignitionSchedule1.dischargeAngle = 180 + 360;
+  ignitionSchedules[0].dischargeAngle = 180 + 360;
   decoders::ngc::setEndTeeth(context.decoderState, context.page4);
   const uint16_t sequentialTooth = context.decoderState.ignitionEndTeeth[0];
 
   TEST_ASSERT_EQUAL_UINT16(crankTooth + 36, sequentialTooth);
 
-  ignitionSchedule1.dischargeAngle = originalAngle;
+  ignitionSchedules[0].dischargeAngle = originalAngle;
 }
 
 static void setup_sequential_primary_missing_tooth(context_ngc_t &context,

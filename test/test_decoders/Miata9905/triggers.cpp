@@ -172,10 +172,10 @@ static void setup_perTooth(statuses &current, decoders::shared::state_t &decoder
   current.advance = 5;
   current.startRevolutions = 99;
 
-  ignitionSchedule1._status = PENDING;
-  ignitionSchedule1._counter = 100;
-  ignitionSchedule1._compare = 100;
-  ignitionSchedule1.chargeAngle = 200;
+  ignitionSchedules[0]._status = PENDING;
+  ignitionSchedules[0]._counter = 100;
+  ignitionSchedules[0]._compare = 100;
+  ignitionSchedules[0].chargeAngle = 200;
 }
 
 static void test_primary_applies_per_tooth_timing(void)
@@ -195,13 +195,13 @@ static void test_primary_applies_per_tooth_timing(void)
 
       setup_perTooth(current, decoderState, page2, page4);
       decoders::miata9905::triggerPrimary(calcNextTimePassPrimaryFilter(decoderState), current, decoderState, page2, page4);
-      TEST_ASSERT_UINT32_WITHIN(10, ignitionSchedule1._counter + angleToTimerTicks(200 - 100), ignitionSchedule1._compare);
+      TEST_ASSERT_UINT32_WITHIN(10, ignitionSchedules[0]._counter + angleToTimerTicks(200 - 100), ignitionSchedules[0]._compare);
 
       setup_perTooth(current, decoderState, page2, page4);
       page4.sparkMode = IGN_MODE_SEQUENTIAL;
       decoderState.toothCurrentCount += page2.nCylinders;
       decoders::miata9905::triggerPrimary(calcNextTimePassPrimaryFilter(decoderState), current, decoderState, page2, page4);
-      TEST_ASSERT_UINT32_WITHIN(10, ignitionSchedule1._counter + angleToTimerTicks(200 - 100), ignitionSchedule1._compare);
+      TEST_ASSERT_UINT32_WITHIN(10, ignitionSchedules[0]._counter + angleToTimerTicks(200 - 100), ignitionSchedules[0]._compare);
     }
 }
 
@@ -223,17 +223,17 @@ static void test_primary_skips_per_tooth_timing_when_disabled(void)
       setup_perTooth(current, decoderState, page2, page4);
       page2.perToothIgn = false;
       decoders::miata9905::triggerPrimary(calcNextTimePassPrimaryFilter(decoderState), current, decoderState, page2, page4);
-      TEST_ASSERT_EQUAL(100, ignitionSchedule1._compare);
+      TEST_ASSERT_EQUAL(100, ignitionSchedules[0]._compare);
 
       setup_perTooth(current, decoderState, page2, page4);
       page4.triggerAngle = 1;
       decoders::miata9905::triggerPrimary(calcNextTimePassPrimaryFilter(decoderState), current, decoderState, page2, page4);
-      TEST_ASSERT_EQUAL(100, ignitionSchedule1._compare);
+      TEST_ASSERT_EQUAL(100, ignitionSchedules[0]._compare);
 
       setup_perTooth(current, decoderState, page2, page4);
       current.advance = 0;
       decoders::miata9905::triggerPrimary(calcNextTimePassPrimaryFilter(decoderState), current, decoderState, page2, page4);
-      TEST_ASSERT_EQUAL(100, ignitionSchedule1._compare);
+      TEST_ASSERT_EQUAL(100, ignitionSchedules[0]._compare);
     }
 }
 

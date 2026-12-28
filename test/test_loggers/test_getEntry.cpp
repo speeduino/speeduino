@@ -250,27 +250,27 @@ static statuses initialiseLogEntries(void)
   current.acStatus.cltLockoutActive = true;
   current.acStatus.fanOn = true;
 
-  fuelSchedule1.pw = UINT16_MAX;
+  fuelSchedules[0].pw = UINT16_MAX;
 #if (INJ_CHANNELS >= 2)
-  fuelSchedule2.pw = UINT16_MAX;
+  fuelSchedules[1].pw = UINT16_MAX;
 #endif
 #if (INJ_CHANNELS >= 3)
-  fuelSchedule3.pw = UINT16_MAX;
+  fuelSchedules[2].pw = UINT16_MAX;
 #endif
 #if (INJ_CHANNELS >= 4)
-  fuelSchedule4.pw = UINT16_MAX;
+  fuelSchedules[3].pw = UINT16_MAX;
 #endif
 #if (INJ_CHANNELS >= 5)
-  fuelSchedule5.pw = UINT16_MAX;
+  fuelSchedules[4].pw = UINT16_MAX;
 #endif
 #if (INJ_CHANNELS >= 6)
-  fuelSchedule6.pw = UINT16_MAX;
+  fuelSchedules[5].pw = UINT16_MAX;
 #endif
 #if (INJ_CHANNELS >= 7)
-  fuelSchedule7.pw = UINT16_MAX;
+  fuelSchedules[6].pw = UINT16_MAX;
 #endif
 #if (INJ_CHANNELS >= 8)
-  fuelSchedule8.pw = UINT16_MAX;
+  fuelSchedules[7].pw = UINT16_MAX;
 #endif
   
   return current;

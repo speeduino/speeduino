@@ -185,17 +185,17 @@ static void setup_perTooth(trigger_context_sub67_t &context)
   context.current.rotationStatus = EngineRotationStatus::Running;
   context.current.startRevolutions = 99;
 
-  ignitionSchedule1._status = PENDING;
-  ignitionSchedule1._counter = 100;
-  ignitionSchedule1._compare = 100;
-  ignitionSchedule1.chargeAngle = 577;
+  ignitionSchedules[0]._status = PENDING;
+  ignitionSchedules[0]._counter = 100;
+  ignitionSchedules[0]._compare = 100;
+  ignitionSchedules[0].chargeAngle = 577;
 }
 
 static void assert_pertoothign(trigger_context_sub67_t &context)
 {
   auto newCrankAngle = context.decoderState.toothAngles[context.decoderState.toothCurrentCount];
   context.triggerPrimary(calcNextTimePassPrimaryFilter(context.decoderState));
-  TEST_ASSERT_UINT32_WITHIN(10, ignitionSchedule1._counter + angleToTimerTicks(ignitionSchedule1.chargeAngle - newCrankAngle), ignitionSchedule1._compare);
+  TEST_ASSERT_UINT32_WITHIN(10, ignitionSchedules[0]._counter + angleToTimerTicks(ignitionSchedules[0].chargeAngle - newCrankAngle), ignitionSchedules[0]._compare);
 }
 
 static void test_primary_applies_per_tooth_timing(void)
