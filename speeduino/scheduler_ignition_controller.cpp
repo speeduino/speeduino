@@ -5,6 +5,7 @@
 #include "globals.h"
 #include "unit_testing.h"
 #include "prog_mem_support.h"
+#include "src/utils/static_for.hpp"
 
 IgnitionSchedule ignitionSchedules[IGN_CHANNELS] = {
   IgnitionSchedule(IGN1_COUNTER, IGN1_COMPARE),
@@ -534,11 +535,12 @@ BEGIN_LTO_ALWAYS_INLINE(void) __attribute__((flatten)) setIgnitionChannels(const
   uint16_t dwellTime = current.dwell + applyFixedCrankingOverride(current, page4);
   auto channelMask = current.schedulerCutState.ignitionChannels;
 
-  for (uint8_t i=0; i<_countof(ignitionSchedules); ++i) {
+  auto setDuration = [crankAngle, dwellTime, channelMask](uint8_t i) __attribute__((always_inline)) {
     if (BIT_CHECK(channelMask, i)) {
       setIgnitionScheduleDuration(ignitionSchedules[i], _calculateIgnitionTimeout(ignitionSchedules[i], crankAngle), dwellTime);
     }
-  }
+  };
+  static_for<_countof(ignitionSchedules)>(setDuration);
 }
 END_LTO_INLINE()
 
