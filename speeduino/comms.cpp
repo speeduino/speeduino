@@ -471,7 +471,7 @@ void serialTransmit(Stream &serial)
       break;
 
     case SERIAL_TRANSMIT_TOOTH_INPROGRESS:
-      if (isComposite(currentStatus.toothLog.logType))
+      if (currentStatus.toothLog.isCompositeActive())
       {
         sendCompositeLog(serial);
       }
@@ -851,9 +851,9 @@ static void processSerialCommand(Stream &serial)
 
     case 'T': //Send 256 tooth log entries to Tuner Studios tooth logger
       logItemsTransmitted = 0;
-      if (currentStatus.toothLog.logType!=decoders::tooth_logger::LogType::None)
+      if (currentStatus.toothLog.isLoggingActive())
       {
-        if (isComposite(currentStatus.toothLog.logType))
+        if (currentStatus.toothLog.isCompositeActive())
         { 
           sendCompositeLog(serial); 
         }

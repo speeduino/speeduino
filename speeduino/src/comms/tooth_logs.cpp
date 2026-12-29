@@ -13,15 +13,14 @@ static void clearToothLog(tooth_log_t &toothLog, uint8_t &startIndex)
   toothLog.clear();
 }
 
-static bool writeLogEntry(Stream &serial, const log_entry_t &entry, LogType type)
+static bool writeLogEntry(Stream &serial, const log_entry_t &entry, bool isComposite)
 {
-  const bool composite = isComposite(type);
-  const uint16_t needed = composite ? tooth_log_t::COMPOSITE_LOG_ITEM_BYTES
+  const uint16_t needed = isComposite ? tooth_log_t::COMPOSITE_LOG_ITEM_BYTES
                                : tooth_log_t::TOOTH_LOG_ITEM_BYTES;
   if (serial.availableForWrite() < (int)needed) { return false; }
 
   (void)writeBigEndian(serial, entry.toothTime);
-  if (composite) { writeByteReliableBlocking(serial, entry.flags); }
+  if (isComposite) { writeByteReliableBlocking(serial, entry.flags); }
   return true;
 }
 
@@ -31,7 +30,7 @@ SerialStatus writeToothLog(Stream &serial, tooth_log_t &toothLog, uint8_t &start
   static_assert(tooth_log_t::TOOTH_LOG_ITEM_BYTES == sizeof(log_entry_t::toothTime), "size mismatch");
   static_assert(tooth_log_t::COMPOSITE_LOG_ITEM_BYTES == sizeof(log_entry_t::toothTime) + sizeof(log_entry_t::flags), "size mismatch");
 
-  while ((startIndex < toothLog.log.size()) && writeLogEntry(serial, toothLog.log[startIndex], toothLog.logType))
+  while ((startIndex < toothLog.log.size()) && writeLogEntry(serial, toothLog.log[startIndex], toothLog.isCompositeActive()))
   {
     ++startIndex;
   }

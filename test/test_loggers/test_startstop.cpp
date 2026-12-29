@@ -28,7 +28,7 @@ static void test_start_stop(void)
     currentStatus.decoder.secondary.edge = CHANGE;
 
     startToothLogger();
-    TEST_ASSERT_EQUAL(decoders::tooth_logger::LogType::Tooth, currentStatus.toothLog.logType);
+    TEST_ASSERT_EQUAL(decoders::tooth_logger::LogType::Tooth, currentStatus.toothLog._logType);
     TEST_ASSERT_FALSE(currentStatus.toothLog.isFull());
     TEST_ASSERT_EQUAL(0, currentStatus.toothLog.log.size());
 
@@ -41,10 +41,10 @@ static void test_start_stop(void)
     TEST_ASSERT_EQUAL(1, currentStatus.toothLog.log.size());
 
     stopToothLogger();
-    TEST_ASSERT_EQUAL(decoders::tooth_logger::LogType::None, currentStatus.toothLog.logType);
+    TEST_ASSERT_FALSE(currentStatus.toothLog.isLoggingActive());
 
     startCompositeLogger();
-    TEST_ASSERT_EQUAL(decoders::tooth_logger::LogType::Composite, currentStatus.toothLog.logType);
+    TEST_ASSERT_EQUAL(decoders::tooth_logger::LogType::Composite, currentStatus.toothLog._logType);
     TEST_ASSERT_FALSE(currentStatus.toothLog.isFull());
     TEST_ASSERT_EQUAL(0, currentStatus.toothLog.log.size());
 
@@ -52,10 +52,10 @@ static void test_start_stop(void)
     TEST_ASSERT_EQUAL(1, currentStatus.toothLog.log.size());
     
     stopCompositeLogger();
-    TEST_ASSERT_EQUAL(decoders::tooth_logger::LogType::None, currentStatus.toothLog.logType);
+    TEST_ASSERT_FALSE(currentStatus.toothLog.isLoggingActive());
     
     startCompositeLoggerTertiary();
-    TEST_ASSERT_EQUAL(decoders::tooth_logger::LogType::Composite2ndCam, currentStatus.toothLog.logType);
+    TEST_ASSERT_EQUAL(decoders::tooth_logger::LogType::Composite2ndCam, currentStatus.toothLog._logType);
     TEST_ASSERT_FALSE(currentStatus.toothLog.isFull());
     TEST_ASSERT_EQUAL(0, currentStatus.toothLog.log.size());
 
@@ -63,10 +63,10 @@ static void test_start_stop(void)
     TEST_ASSERT_EQUAL(1, currentStatus.toothLog.log.size());
     
     stopCompositeLoggerTertiary();
-    TEST_ASSERT_EQUAL(decoders::tooth_logger::LogType::None, currentStatus.toothLog.logType);
+    TEST_ASSERT_FALSE(currentStatus.toothLog.isLoggingActive());
 
     startCompositeLoggerCams();
-    TEST_ASSERT_EQUAL(decoders::tooth_logger::LogType::CompositeBothCams, currentStatus.toothLog.logType);
+    TEST_ASSERT_EQUAL(decoders::tooth_logger::LogType::CompositeBothCams, currentStatus.toothLog._logType);
     TEST_ASSERT_FALSE(currentStatus.toothLog.isFull());
     TEST_ASSERT_EQUAL(0, currentStatus.toothLog.log.size());
 
@@ -74,7 +74,7 @@ static void test_start_stop(void)
     TEST_ASSERT_EQUAL(1, currentStatus.toothLog.log.size());
     
     stopCompositeLoggerCams();
-    TEST_ASSERT_EQUAL(decoders::tooth_logger::LogType::None, currentStatus.toothLog.logType);
+    TEST_ASSERT_FALSE(currentStatus.toothLog.isLoggingActive());
 }
 
 void testStartStop(void)

@@ -488,9 +488,9 @@ TESTABLE_STATIC void legacySerialCommand(char cmd, Stream &serial)
       {
         drain(serial, 6); // Ignore first 6 bytes
         logItemsTransmitted = 0;
-        if (currentStatus.toothLog.logType!=decoders::tooth_logger::LogType::None)
+        if (currentStatus.toothLog.isLoggingActive())
         {
-          if (isComposite(currentStatus.toothLog.logType))
+          if (currentStatus.toothLog.isCompositeActive())
           { 
             serialStatusFlag = sendCompositeLog_legacy(serial, logItemsTransmitted); 
           }

@@ -77,11 +77,11 @@ static auto getLogEntryTimestamp(uint32_t curTime, decoders::tooth_logger::LogTy
 
 void tooth_log_t::addLogEntry(uint32_t curTime, LogTooth whichTooth, const decoder_t &decoder, const decoders::shared::state_t &decoderState)
 {
-  if (logType!=LogType::None)
+  if (isLoggingActive())
   {
     log.push_back({
-      getLogEntryTimestamp(curTime, logType, decoderState),
-      generateLogFlags(logType, whichTooth, decoder, decoderState)
+      getLogEntryTimestamp(curTime, _logType, decoderState),
+      generateLogFlags(_logType, whichTooth, decoder, decoderState)
     });
   }
 }

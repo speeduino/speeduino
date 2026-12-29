@@ -30,15 +30,6 @@ namespace tooth_logger {
     CompositeBothCams,
   };
 
-  static inline bool isComposite(LogType logType)
-  {
-    return 
-         (logType==LogType::Composite)
-      || (logType==LogType::Composite2ndCam)
-      || (logType==LogType::CompositeBothCams)
-      ;
-  }
-
   /** @brief The tooth that triggered the new entry */
   enum class LogTooth : uint8_t
   {
@@ -66,7 +57,7 @@ namespace tooth_logger {
 #endif
 
     StaticVector<log_entry_t, TOOTH_LOG_SIZE> log;
-    LogType logType = LogType::None;
+    LogType _logType = LogType::None;
 
     /**
      * @brief Add a log entry
@@ -86,13 +77,28 @@ namespace tooth_logger {
 
     void startLogging(LogType logType)
     {
-      this->logType = logType;
+      _logType = logType;
       log.clear();
     }
 
     void stopLogging(void)
     {
-      logType = LogType::None;
+      _logType = LogType::None;
+    }
+
+    bool isLoggingActive(void) const
+    {
+      return _logType != LogType::None;
+    }
+
+    bool isToothActive(void) const
+    {
+      return isLoggingActive() && _logType==LogType::Tooth;
+    }
+
+    bool isCompositeActive(void) const
+    {
+      return isLoggingActive() && !isToothActive();
     }
 
     /** @brief Is the log full? */

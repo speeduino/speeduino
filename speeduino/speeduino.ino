@@ -247,7 +247,7 @@ BEGIN_LTO_ALWAYS_INLINE(void) loop(void)
       //This is a safety check. If for some reason the interrupts have got screwed up (Leading to 0rpm), this resets them.
       //It can possibly be run much less frequently.
       //This should only be run if the high speed logger are off because it will change the trigger interrupts back to defaults rather than the logger versions
-      if( currentStatus.toothLog.logType==decoders::tooth_logger::LogType::None ) { 
+      if( !currentStatus.toothLog.isLoggingActive() ) { 
         currentStatus.decoder = buildDecoder(configPage4.TrigPattern);
       }
     }

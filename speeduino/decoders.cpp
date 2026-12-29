@@ -83,9 +83,9 @@ state_t _decoderState;
 static inline bool isPrimaryLogActive(const decoders::tooth_logger::tooth_log_t &toothLog, const state_t &decoderState)
 {
           // Tooth log requires a valid pulse
-  return (toothLog.logType==decoders::tooth_logger::LogType::Tooth && decoderState.validTrigger)
-          // Other log types
-      || (isComposite(toothLog.logType));
+  return (toothLog.isToothActive() && decoderState.validTrigger)
+          // Other log types do not
+      || toothLog.isCompositeActive();
 }
 
 /** Interrupt handler for primary trigger.
@@ -119,7 +119,7 @@ void loggerSecondaryISR(void)
     currentStatus.decoder.secondary.callback();
   }
 
-  if (isComposite(currentStatus.toothLog.logType))
+  if (currentStatus.toothLog.isCompositeActive())
   {
     currentStatus.toothLog.addLogEntry(micros(), decoders::tooth_logger::LogTooth::Secondary, currentStatus.decoder, _decoderState);
   }
@@ -136,7 +136,7 @@ void loggerTertiaryISR(void)
     currentStatus.decoder.tertiary.callback();
   }
 
-  if (isComposite(currentStatus.toothLog.logType))
+  if (currentStatus.toothLog.isCompositeActive())
   {
     currentStatus.toothLog.addLogEntry(micros(), decoders::tooth_logger::LogTooth::Tertiary, currentStatus.decoder, _decoderState);
   }
