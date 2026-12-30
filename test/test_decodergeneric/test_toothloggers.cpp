@@ -93,17 +93,14 @@ static void test_start_stop_toothLogger(void)
   for (decoderToTest = 0; decoderToTest < DECODER_MAX; ++decoderToTest)
   {
     auto decoderName = getDecoderName(decoderToTest);
-    if (DECODER_RENIX!=decoderToTest   // See issue #1347
-        && DECODER_ROVERMEMS!=decoderToTest) // See issue #1348
+
+    for(decoderConfigEdge=0; decoderConfigEdge<2; ++decoderConfigEdge)
     {
-      for(decoderConfigEdge=0; decoderConfigEdge<2; ++decoderConfigEdge)
+      for (triggerEdge=CHANGE; triggerEdge<=RISING; ++triggerEdge)
       {
-        for (triggerEdge=CHANGE; triggerEdge<=RISING; ++triggerEdge)
-        {
-          char szPostfix[128] = {};
-          snprintf(szPostfix, _countof(szPostfix)-1, "%s_%" PRIu8 "_%s", decoderName, decoderConfigEdge, edgeName(triggerEdge));
-          RUN_TEST_POSTFIX_P(test_toothLogger, szPostfix);
-        }
+        char szPostfix[128] = {};
+        snprintf(szPostfix, _countof(szPostfix)-1, "%s_%" PRIu8 "_%s", decoderName, decoderConfigEdge, edgeName(triggerEdge));
+        RUN_TEST_POSTFIX_P(test_toothLogger, szPostfix);
       }
     }
   }
