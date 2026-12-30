@@ -4,6 +4,9 @@
 #include "rtc_common.h"
 #include "globals.h"
 
+extern void checkForSDStart(uint32_t curMillis);
+extern void checkForSDStop(uint32_t curMillis);
+
 static void test_initSuccess(void)
 {
 #ifdef SD_LOGGING
@@ -66,6 +69,200 @@ static void test_getLogFileDetails(void)
 #endif
 }
 
+static void resetSDLogTriggers(void)
+{
+#ifdef SD_LOGGING
+  configPage13 = {};
+  configPage13.onboard_log_file_style = 1U;
+  currentStatus.RPMdiv100 = 0U;
+  currentStatus.engineProtect.reset();
+  manualLogActive = false;
+  SD_status = SD_STATUS_READY;
+#endif
+}
+
+static void test_checkForSDStartDisabled(void)
+{
+#ifdef SD_LOGGING
+  resetSDLogTriggers();
+  configPage13.onboard_log_file_style = 0U;
+
+  checkForSDStart(1000);
+
+  TEST_ASSERT_EQUAL(SD_STATUS_READY, SD_status);
+#else
+  TEST_IGNORE_MESSAGE("SD card logging is disabled");
+#endif
+}
+
+static void test_checkForSDStartBoot(void)
+{
+#ifdef SD_LOGGING
+  resetSDLogTriggers();
+  configPage13.onboard_log_trigger_boot = 1U;
+  configPage13.onboard_log_tr1_duration = UINT16_MAX;
+
+  checkForSDStart(1000);
+
+  TEST_ASSERT_EQUAL(SD_STATUS_ACTIVE, SD_status);
+#else
+  TEST_IGNORE_MESSAGE("SD card logging is disabled");
+#endif
+}
+
+static void test_checkForSDStartRPM(void)
+{
+#ifdef SD_LOGGING
+  resetSDLogTriggers();
+  configPage13.onboard_log_trigger_RPM = 1U;
+  configPage13.onboard_log_tr2_thr_on = 20U;
+  configPage13.onboard_log_tr2_thr_off = 40U;
+  currentStatus.RPMdiv100 = 30U;
+
+  checkForSDStart(1000);
+
+  TEST_ASSERT_EQUAL(SD_STATUS_ACTIVE, SD_status);
+#else
+  TEST_IGNORE_MESSAGE("SD card logging is disabled");
+#endif
+}
+
+static void test_checkForSDStartProtection(void)
+{
+#ifdef SD_LOGGING
+  resetSDLogTriggers();
+  configPage13.onboard_log_trigger_prot = 1U;
+  currentStatus.engineProtect.rpm = true;
+
+  checkForSDStart(1000);
+
+  TEST_ASSERT_EQUAL(SD_STATUS_ACTIVE, SD_status);
+#else
+  TEST_IGNORE_MESSAGE("SD card logging is disabled");
+#endif
+}
+
+static void test_checkForSDStopNoConditions(void)
+{
+#ifdef SD_LOGGING
+  resetSDLogTriggers();
+  initSD();
+  beginSDLogging();
+
+  checkForSDStop(1000);
+
+  TEST_ASSERT_EQUAL(SD_STATUS_READY, SD_status);
+#else
+  TEST_IGNORE_MESSAGE("SD card logging is disabled");
+#endif
+}
+
+static void test_checkForSDStopBootWithinDuration(void)
+{
+#ifdef SD_LOGGING
+  resetSDLogTriggers();
+  configPage13.onboard_log_trigger_boot = 1U;
+  configPage13.onboard_log_tr1_duration = 10U;
+  initSD();
+  beginSDLogging();
+
+  checkForSDStop(5000);
+
+  TEST_ASSERT_EQUAL(SD_STATUS_ACTIVE, SD_status);
+  endSDLogging();
+#else
+  TEST_IGNORE_MESSAGE("SD card logging is disabled");
+#endif
+}
+
+static void test_checkForSDStopBootDurationExpired(void)
+{
+#ifdef SD_LOGGING
+  resetSDLogTriggers();
+  configPage13.onboard_log_trigger_boot = 1U;
+  configPage13.onboard_log_tr1_duration = 10U;
+  initSD();
+  beginSDLogging();
+
+  checkForSDStop(11000);
+
+  TEST_ASSERT_EQUAL(SD_STATUS_READY, SD_status);
+#else
+  TEST_IGNORE_MESSAGE("SD card logging is disabled");
+#endif
+}
+
+static void test_checkForSDStopRPMCondition(void)
+{
+#ifdef SD_LOGGING
+  resetSDLogTriggers();
+  configPage13.onboard_log_trigger_RPM = 1U;
+  configPage13.onboard_log_tr2_thr_on = 20U;
+  configPage13.onboard_log_tr2_thr_off = 40U;
+  currentStatus.RPMdiv100 = 30U;
+  initSD();
+  beginSDLogging();
+
+  checkForSDStop(1000);
+
+  TEST_ASSERT_EQUAL(SD_STATUS_ACTIVE, SD_status);
+  endSDLogging();
+#else
+  TEST_IGNORE_MESSAGE("SD card logging is disabled");
+#endif
+}
+
+static void test_checkForSDStopProtectionCondition(void)
+{
+#ifdef SD_LOGGING
+  resetSDLogTriggers();
+  configPage13.onboard_log_trigger_prot = 1U;
+  currentStatus.engineProtect.rpm = true;
+  initSD();
+  beginSDLogging();
+
+  checkForSDStop(1000);
+
+  TEST_ASSERT_EQUAL(SD_STATUS_ACTIVE, SD_status);
+  endSDLogging();
+#else
+  TEST_IGNORE_MESSAGE("SD card logging is disabled");
+#endif
+}
+
+static void test_checkForSDStopManualLogging(void)
+{
+#ifdef SD_LOGGING
+  resetSDLogTriggers();
+  manualLogActive = true;
+  initSD();
+  beginSDLogging();
+
+  checkForSDStop(1000);
+
+  TEST_ASSERT_EQUAL(SD_STATUS_ACTIVE, SD_status);
+  endSDLogging();
+#else
+  TEST_IGNORE_MESSAGE("SD card logging is disabled");
+#endif
+}
+
+static void test_checkForSDStopDisabled(void)
+{
+#ifdef SD_LOGGING
+  resetSDLogTriggers();
+  initSD();
+  beginSDLogging();
+  configPage13.onboard_log_file_style = 0U;
+
+  checkForSDStop(1000);
+
+  TEST_ASSERT_EQUAL(SD_STATUS_READY, SD_status);
+#else
+  TEST_IGNORE_MESSAGE("SD card logging is disabled");
+#endif
+}
+
 void testinitSd(void) 
 {
   SET_UNITY_FILENAME() {
@@ -73,5 +270,16 @@ void testinitSd(void)
     RUN_TEST_P(test_beginSdLogging);
     RUN_TEST_P(test_writeSDLogEntry);
     RUN_TEST_P(test_getLogFileDetails);
+    RUN_TEST_P(test_checkForSDStartDisabled);
+    RUN_TEST_P(test_checkForSDStartBoot);
+    RUN_TEST_P(test_checkForSDStartRPM);
+    RUN_TEST_P(test_checkForSDStartProtection);
+    RUN_TEST_P(test_checkForSDStopNoConditions);
+    RUN_TEST_P(test_checkForSDStopBootWithinDuration);
+    RUN_TEST_P(test_checkForSDStopBootDurationExpired);
+    RUN_TEST_P(test_checkForSDStopRPMCondition);
+    RUN_TEST_P(test_checkForSDStopProtectionCondition);
+    RUN_TEST_P(test_checkForSDStopManualLogging);
+    RUN_TEST_P(test_checkForSDStopDisabled);
   }
 }

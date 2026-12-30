@@ -489,8 +489,8 @@ void endSDLogging()
 }
 
 // Forward declare
-void checkForSDStart();
-void checkForSDStop();
+TESTABLE_STATIC void checkForSDStart(uint32_t curMillis);
+TESTABLE_STATIC void checkForSDStop(uint32_t curMillis);
 
 void writeSDLogEntry()
 {
@@ -498,7 +498,7 @@ void writeSDLogEntry()
   if(SD_status == SD_STATUS_READY)
   {
     //Log not currently running, check if it should be
-    checkForSDStart();
+    checkForSDStart(millis());
   }
 
   if(SD_status == SD_STATUS_ACTIVE)
@@ -551,7 +551,7 @@ void writeSDLogEntry()
     }
 
     //Check whether we should stop logging
-    checkForSDStop();
+    checkForSDStop(millis());
 
     //Check whether the file is full (IE When there is not enough room to write 1 more sector)
     if( (logFile.dataLength() - logFile.curPosition()) < SD_SECTOR_SIZE)
@@ -600,7 +600,7 @@ void setTS_SD_status()
 /** 
  * Checks whether the SD logging should be started based on the logging trigger conditions
  */
-void checkForSDStart()
+TESTABLE_STATIC void checkForSDStart(uint32_t curMillis)
 {
   //Logging can only start if we're in the ready state
   //We must check the SD_status each time to prevent trying to init a new log file multiple times
@@ -611,7 +611,7 @@ void checkForSDStart()
     if( (configPage13.onboard_log_trigger_boot) && (SD_status == SD_STATUS_READY) )
     {
       //Check that we're not already finished the logging
-      if((millis() / 1000) <= configPage13.onboard_log_tr1_duration)
+      if((curMillis / 1000) <= configPage13.onboard_log_tr1_duration)
       {
         beginSDLogging(); //Setup the log file, preallocation, header row
       }    
@@ -653,7 +653,7 @@ void checkForSDStart()
 /** 
  * Checks whether the SD logging should be stopped, based on the logging trigger conditions
  */
-void checkForSDStop()
+TESTABLE_STATIC void checkForSDStop(uint32_t curMillis)
 {
   //Check the various conditions to see if we should stop logging
   bool log_boot = false;
@@ -669,7 +669,7 @@ void checkForSDStop()
     if(configPage13.onboard_log_trigger_boot)
     {
       //Check if we're past the logging duration
-      if((millis() / 1000) <= configPage13.onboard_log_tr1_duration)
+      if((curMillis / 1000) <= configPage13.onboard_log_tr1_duration)
       {
         log_boot = true;
       }
