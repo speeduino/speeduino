@@ -6,6 +6,7 @@
 #include <limits>
 #include <USBAPI.h>
 #include "../lib/ArduinoFake/SoftwareTimer.h"
+#include "../lib/ArduinoFake/HostSdExtFat.h"
 
 /*
 ***********************************************************************************************************
@@ -163,5 +164,10 @@ constexpr uint8_t ANALOG_PINS[] = { _ANALOG_PINS_A0_A14 };
  * in order to avoid it overflowing. 
  */
 constexpr uint8_t SERIAL_BUFFER_THRESHOLD = 0U;
+
+#if defined SD_LOGGING
+#define SD_CONFIG  SdioConfig()
+using sd_fat_t = HostSdExFat;
+#endif
 
 #endif // NATIVE_BOARD
