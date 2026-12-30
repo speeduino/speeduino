@@ -30,6 +30,7 @@ static void testLegacyInProgress(void)
 static void testToothInProgress(void)
 {
   StreamFake<5, 5> serial;
+  currentStatus.toothLog.startLogging(decoders::tooth_logger::LogType::Tooth);
 
   serialStatusFlag = SERIAL_TRANSMIT_TOOTH_INPROGRESS;
   serialTransmit(serial);
@@ -40,8 +41,9 @@ static void testToothInProgress(void)
 
 static void testToothInProgressLegacy(void)
 {
-  StreamFake<3, sizeof(toothHistory)> serial;
-
+  StreamFake<3, decoders::tooth_logger::tooth_log_t::TOOTH_HISTORY_BYTES> serial;
+  currentStatus.toothLog.startLogging(decoders::tooth_logger::LogType::Tooth);
+ 
   serialStatusFlag = SERIAL_TRANSMIT_TOOTH_INPROGRESS_LEGACY;
   serialTransmit(serial);
 
@@ -52,8 +54,9 @@ static void testToothInProgressLegacy(void)
 static void testCompositeInProgress(void)
 {
   StreamFake<3, 11> serial;
+  currentStatus.toothLog.startLogging(decoders::tooth_logger::LogType::Composite);
 
-  serialStatusFlag = SERIAL_TRANSMIT_COMPOSITE_INPROGRESS;
+  serialStatusFlag = SERIAL_TRANSMIT_TOOTH_INPROGRESS;
   serialTransmit(serial);
 
   TEST_ASSERT_EQUAL(8, serial.writeIndex);

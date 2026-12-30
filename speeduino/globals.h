@@ -57,9 +57,6 @@ extern trimTable3d trimTables[INJ_CHANNELS]; //6x6 Fuel trim maps
 extern struct table3d4RpmLoad dwellTable; //4x4 Dwell map
 
 extern uint8_t softLimitTime; //The time (in 0.1 seconds, based on seclx10) that the soft limiter started
-extern volatile uint32_t toothHistory[TOOTH_LOG_SIZE];
-extern volatile uint8_t compositeLogHistory[TOOTH_LOG_SIZE];
-extern volatile unsigned int toothHistoryIndex;
 extern volatile uint16_t ignitionCount; /**< The count of ignition events that have taken place since the engine started */
 extern volatile uint32_t runSecsX10;  /**< Counter of seconds since cranking commenced (similar to runSecs) but in increments of 0.1 seconds */
 extern volatile uint32_t seclx10;     /**< Counter of seconds since powered commenced (similar to secl) but in increments of 0.1 seconds */

@@ -247,7 +247,7 @@ BEGIN_LTO_ALWAYS_INLINE(void) loop(void)
       //This is a safety check. If for some reason the interrupts have got screwed up (Leading to 0rpm), this resets them.
       //It can possibly be run much less frequently.
       //This should only be run if the high speed logger are off because it will change the trigger interrupts back to defaults rather than the logger versions
-      if( (currentStatus.toothLogEnabled == false) && (currentStatus.compositeTriggerUsed == 0) ) { 
+      if( !currentStatus.toothLog.isLoggingActive() ) { 
         currentStatus.decoder = buildDecoder(configPage4.TrigPattern);
       }
     }
@@ -298,9 +298,6 @@ BEGIN_LTO_ALWAYS_INLINE(void) loop(void)
       #if defined(NATIVE_CAN_AVAILABLE)
       sendCANBroadcast(15);
       #endif
-
-      //And check whether the tooth log buffer is ready
-      if(toothHistoryIndex > _countof(toothHistory)) { currentStatus.isToothLog1Full = true; }
     }
     if(BIT_CHECK(currentStatus.LOOP_TIMER, BIT_TIMER_10HZ)) //10 hertz
     {

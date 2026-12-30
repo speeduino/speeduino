@@ -26,12 +26,11 @@ static void test_start_stop(void)
     currentStatus.decoder = buildDecoder(decoderToTest);
     currentStatus.decoder.primary.edge = CHANGE;
     currentStatus.decoder.secondary.edge = CHANGE;
-    
+
     startToothLogger();
-    TEST_ASSERT_TRUE(currentStatus.toothLogEnabled);
-    TEST_ASSERT_EQUAL(0, currentStatus.compositeTriggerUsed);
-    TEST_ASSERT_FALSE(currentStatus.isToothLog1Full);
-    TEST_ASSERT_EQUAL(0, toothHistoryIndex);
+    TEST_ASSERT_EQUAL(decoders::tooth_logger::LogType::Tooth, currentStatus.toothLog._logType);
+    TEST_ASSERT_FALSE(currentStatus.toothLog.isFull());
+    TEST_ASSERT_EQUAL(0, currentStatus.toothLog.log.size());
 
     if (decoderToTest == DECODER_OPTISPARK_8)
     {
@@ -39,48 +38,43 @@ static void test_start_stop(void)
         primeOptispark8BeforeNextEdge(micros());
     }
     loggerPrimaryISR();
-    TEST_ASSERT_EQUAL(1, toothHistoryIndex);
+    TEST_ASSERT_EQUAL(1, currentStatus.toothLog.log.size());
 
     stopToothLogger();
-    TEST_ASSERT_FALSE(currentStatus.toothLogEnabled);
+    TEST_ASSERT_FALSE(currentStatus.toothLog.isLoggingActive());
 
     startCompositeLogger();
-    TEST_ASSERT_FALSE(currentStatus.toothLogEnabled);
-    TEST_ASSERT_EQUAL(2, currentStatus.compositeTriggerUsed);
-    TEST_ASSERT_FALSE(currentStatus.isToothLog1Full);
-    TEST_ASSERT_EQUAL(0, toothHistoryIndex);
+    TEST_ASSERT_EQUAL(decoders::tooth_logger::LogType::Composite, currentStatus.toothLog._logType);
+    TEST_ASSERT_FALSE(currentStatus.toothLog.isFull());
+    TEST_ASSERT_EQUAL(0, currentStatus.toothLog.log.size());
 
     loggerPrimaryISR();
-    TEST_ASSERT_EQUAL(1, toothHistoryIndex);
+    TEST_ASSERT_EQUAL(1, currentStatus.toothLog.log.size());
     
     stopCompositeLogger();
-    TEST_ASSERT_EQUAL(0, currentStatus.compositeTriggerUsed);
+    TEST_ASSERT_FALSE(currentStatus.toothLog.isLoggingActive());
     
     startCompositeLoggerTertiary();
-    TEST_ASSERT_FALSE(currentStatus.toothLogEnabled);
-    TEST_ASSERT_EQUAL(3, currentStatus.compositeTriggerUsed);
-    TEST_ASSERT_FALSE(currentStatus.isToothLog1Full);
-    TEST_ASSERT_EQUAL(0, toothHistoryIndex);
+    TEST_ASSERT_EQUAL(decoders::tooth_logger::LogType::Composite2ndCam, currentStatus.toothLog._logType);
+    TEST_ASSERT_FALSE(currentStatus.toothLog.isFull());
+    TEST_ASSERT_EQUAL(0, currentStatus.toothLog.log.size());
 
     loggerPrimaryISR();
-    TEST_ASSERT_EQUAL(1, toothHistoryIndex);
+    TEST_ASSERT_EQUAL(1, currentStatus.toothLog.log.size());
     
     stopCompositeLoggerTertiary();
-    TEST_ASSERT_EQUAL(0, currentStatus.compositeTriggerUsed);
+    TEST_ASSERT_FALSE(currentStatus.toothLog.isLoggingActive());
 
     startCompositeLoggerCams();
-    TEST_ASSERT_FALSE(currentStatus.toothLogEnabled);
-    TEST_ASSERT_EQUAL(4, currentStatus.compositeTriggerUsed);
-    TEST_ASSERT_FALSE(currentStatus.isToothLog1Full);
-    TEST_ASSERT_EQUAL(0, toothHistoryIndex);
+    TEST_ASSERT_EQUAL(decoders::tooth_logger::LogType::CompositeBothCams, currentStatus.toothLog._logType);
+    TEST_ASSERT_FALSE(currentStatus.toothLog.isFull());
+    TEST_ASSERT_EQUAL(0, currentStatus.toothLog.log.size());
 
     loggerPrimaryISR();
-    TEST_ASSERT_EQUAL(1, toothHistoryIndex);
+    TEST_ASSERT_EQUAL(1, currentStatus.toothLog.log.size());
     
     stopCompositeLoggerCams();
-    TEST_ASSERT_EQUAL(0, currentStatus.compositeTriggerUsed);
-
-    TEST_PASS(); // Coverege only
+    TEST_ASSERT_FALSE(currentStatus.toothLog.isLoggingActive());
 }
 
 void testStartStop(void)

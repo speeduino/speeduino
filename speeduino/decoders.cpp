@@ -80,92 +80,12 @@ using namespace decoders::shared;
 
 state_t _decoderState;
 
-#define TOOTH_CRANK 0
-#define TOOTH_CAM_SECONDARY 1
-#define TOOTH_CAM_TERTIARY  2
-
-// note the sequence of these defines which reference the bits used in a byte has moved when the third trigger & engine cycle was incorporated
-constexpr uint8_t COMPOSITE_LOG_PRI = 0;
-constexpr uint8_t COMPOSITE_LOG_SEC = 1;
-constexpr uint8_t COMPOSITE_LOG_THIRD = 2;
-constexpr uint8_t COMPOSITE_LOG_TRIG = 3;
-constexpr uint8_t COMPOSITE_LOG_SYNC = 4;
-constexpr uint8_t COMPOSITE_ENGINE_CYCLE = 5;
-
-/** Universal (shared between decoders) decoder routines. */
-// whichTooth - 0 for Primary (Crank), 1 for Secondary (Cam)
-
-/** Add tooth log entry to toothHistory (array).
- * Enabled by (either) currentStatus.toothLogEnabled and currentStatus.compositeTriggerUsed.
- * @param toothTime - Tooth Time
- * @param whichTooth - 0 for Primary (Crank), 2 for Secondary (Cam) 3 for Tertiary (Cam)
- */
-static inline void addToothLogEntry(unsigned long toothTime, byte whichTooth)
+static inline bool isPrimaryLogActive(const decoders::tooth_logger::tooth_log_t &toothLog, const state_t &decoderState)
 {
-  // cppcheck-suppress misra-c2012-14.4 ; False positive - volatile is messing up the check
-  if(currentStatus.isToothLog1Full) { return; }
-  //High speed tooth logging history
-  if( (currentStatus.toothLogEnabled == true) || (currentStatus.compositeTriggerUsed > 0) ) 
-  {
-    bool valueLogged = false;
-    if(currentStatus.toothLogEnabled == true)
-    {
-      //Tooth log only works on the Crank tooth
-      if(whichTooth == TOOTH_CRANK)
-      { 
-        toothHistory[toothHistoryIndex] = toothTime; //Set the value in the log. 
-        valueLogged = true;
-      } 
-    }
-    else if(currentStatus.compositeTriggerUsed > 0)
-    {
-      compositeLogHistory[toothHistoryIndex] = 0;
-      if(currentStatus.compositeTriggerUsed == 4)
-      {
-        // we want to display both cams so swap the values round to display primary as cam1 and secondary as cam2, include the crank in the data as the third output
-        if(currentStatus.decoder.secondary.isPinHigh()) { BIT_SET(compositeLogHistory[toothHistoryIndex], COMPOSITE_LOG_PRI); }
-        if(currentStatus.decoder.tertiary.isPinHigh()) { BIT_SET(compositeLogHistory[toothHistoryIndex], COMPOSITE_LOG_SEC); }
-        if(currentStatus.decoder.primary.isPinHigh()) { BIT_SET(compositeLogHistory[toothHistoryIndex], COMPOSITE_LOG_THIRD); }
-        if(whichTooth > TOOTH_CAM_SECONDARY) { BIT_SET(compositeLogHistory[toothHistoryIndex], COMPOSITE_LOG_TRIG); }
-      }
-      else
-      {
-        // we want to display crank and one of the cams
-        if(currentStatus.decoder.primary.isPinHigh()) { BIT_SET(compositeLogHistory[toothHistoryIndex], COMPOSITE_LOG_PRI); }
-        if(currentStatus.compositeTriggerUsed == 3)
-        { 
-          // display cam2 and also log data for cam 1
-          if(currentStatus.decoder.tertiary.isPinHigh()) { BIT_SET(compositeLogHistory[toothHistoryIndex], COMPOSITE_LOG_SEC); } // only the COMPOSITE_LOG_SEC value is visualised hence the swapping of the data
-          if(currentStatus.decoder.secondary.isPinHigh()) { BIT_SET(compositeLogHistory[toothHistoryIndex], COMPOSITE_LOG_THIRD); } 
-        } 
-        else
-        { 
-          // display cam1 and also log data for cam 2 - this is the historic composite view
-          if(currentStatus.decoder.secondary.isPinHigh()) { BIT_SET(compositeLogHistory[toothHistoryIndex], COMPOSITE_LOG_SEC); } 
-          if(currentStatus.decoder.tertiary.isPinHigh()) { BIT_SET(compositeLogHistory[toothHistoryIndex], COMPOSITE_LOG_THIRD); }
-        }
-        if(whichTooth > TOOTH_CRANK) { BIT_SET(compositeLogHistory[toothHistoryIndex], COMPOSITE_LOG_TRIG); }
-      }  
-      if(_decoderState.syncStatus==SyncStatus::Full) { BIT_SET(compositeLogHistory[toothHistoryIndex], COMPOSITE_LOG_SYNC); }
-
-      if(_decoderState.revolutionOne == 1)
-      { BIT_SET(compositeLogHistory[toothHistoryIndex], COMPOSITE_ENGINE_CYCLE);}
-      else
-      { BIT_CLEAR(compositeLogHistory[toothHistoryIndex], COMPOSITE_ENGINE_CYCLE);}
-
-      toothHistory[toothHistoryIndex] = micros();
-      valueLogged = true;
-    }
-
-    //If there has been a value logged above, update the indexes
-    if(valueLogged == true)
-    {
-      currentStatus.isToothLog1Full = toothHistoryIndex >= (_countof(toothHistory)-1);
-      if (!currentStatus.isToothLog1Full) { ++toothHistoryIndex; }
-    }
-
-
-  } //Tooth/Composite log enabled
+          // Tooth log requires a valid pulse
+  return (toothLog.isToothActive() && decoderState.validTrigger)
+          // Other log types do not
+      || toothLog.isCompositeActive();
 }
 
 /** Interrupt handler for primary trigger.
@@ -175,31 +95,16 @@ static inline void addToothLogEntry(unsigned long toothTime, byte whichTooth)
 void loggerPrimaryISR(void)
 {
   _decoderState.validTrigger = false; //This value will be set to the return value of the decoder function, indicating whether or not this pulse passed the filters
-  bool validEdge = false; //This is set true below if the edge 
-  /* 
-  Need to still call the standard decoder trigger. 
-  Two checks here:
-  1) If the primary trigger is RISING, then check whether the primary is currently HIGH
-  2) If the primary trigger is FALLING, then check whether the primary is currently LOW
-  If either of these are true, the primary decoder function is called
-  */
+
+  // **Must** call the standard decoder trigger if conditions match
   if(currentStatus.decoder.primary.isTriggered())
   {
     currentStatus.decoder.primary.callback();
-    validEdge = true;
   }
-  if( (currentStatus.toothLogEnabled == true) && (_decoderState.validTrigger) )
+
+  if (isPrimaryLogActive(currentStatus.toothLog, _decoderState))
   {
-    //Tooth logger only logs when the edge was correct
-    if(validEdge == true) 
-    { 
-      addToothLogEntry(_decoderState.curGap, TOOTH_CRANK);
-    }
-  }
-  else if( (currentStatus.compositeTriggerUsed > 0) )
-  {
-    //Composite logger adds an entry regardless of which edge it was
-    addToothLogEntry(_decoderState.curGap, TOOTH_CRANK);
+    currentStatus.toothLog.addLogEntry(micros(), decoders::tooth_logger::LogTooth::Primary, currentStatus.decoder, _decoderState);
   }
 }
 
@@ -208,22 +113,15 @@ void loggerPrimaryISR(void)
 */
 void loggerSecondaryISR(void)
 {
-  _decoderState.validTrigger = true; //This value will be set to the return value of the decoder function, indicating whether or not this pulse passed the filters
-  /* 3 checks here:
-  1) If the primary trigger is RISING, then check whether the primary is currently HIGH
-  2) If the primary trigger is FALLING, then check whether the primary is currently LOW
-  3) The secondary trigger is CHANGING
-  If any of these are true, the primary decoder function is called
-  */
+  // **Must** call the standard decoder trigger if conditions match
   if (currentStatus.decoder.secondary.isTriggered())
   {
     currentStatus.decoder.secondary.callback();
   }
-  //No tooth logger for the secondary input
-  if( (currentStatus.compositeTriggerUsed > 0) && (_decoderState.validTrigger) )
+
+  if (currentStatus.toothLog.isCompositeActive())
   {
-    //Composite logger adds an entry regardless of which edge it was
-    addToothLogEntry(_decoderState.curGap2, TOOTH_CAM_SECONDARY);
+    currentStatus.toothLog.addLogEntry(micros(), decoders::tooth_logger::LogTooth::Secondary, currentStatus.decoder, _decoderState);
   }
 }
 
@@ -232,26 +130,16 @@ void loggerSecondaryISR(void)
 */
 void loggerTertiaryISR(void)
 {
-  _decoderState.validTrigger = false; //This value will be set to the return value of the decoder function, indicating whether or not this pulse passed the filters
-  _decoderState.validTrigger = true; //This value will be set to the return value of the decoder function, indicating whether or not this pulse passed the filters
-  /* 3 checks here:
-  1) If the primary trigger is RISING, then check whether the primary is currently HIGH
-  2) If the primary trigger is FALLING, then check whether the primary is currently LOW
-  3) The secondary trigger is CHANGING
-  If any of these are true, the primary decoder function is called
-  */
-
-
+  // **Must** call the standard decoder trigger if conditions match
   if(currentStatus.decoder.tertiary.isTriggered())
   {
     currentStatus.decoder.tertiary.callback();
   }
-  //No tooth logger for the secondary input
-  if( (currentStatus.compositeTriggerUsed > 0) && (_decoderState.validTrigger) )
+
+  if (currentStatus.toothLog.isCompositeActive())
   {
-    //Composite logger adds an entry regardless of which edge it was
-    addToothLogEntry(_decoderState.curGap3, TOOTH_CAM_TERTIARY);
-  }  
+    currentStatus.toothLog.addLogEntry(micros(), decoders::tooth_logger::LogTooth::Tertiary, currentStatus.decoder, _decoderState);
+  }
 }
 
 static bool sharedEngineIsRunning(uint32_t curTime) {
