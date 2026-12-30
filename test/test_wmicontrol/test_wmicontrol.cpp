@@ -223,6 +223,34 @@ static void test_disabled(void)
     setup_assert_wmipw(context, 0);
 }
 
+static void clear_wmi_pins(void)
+{
+    wmiTankEmptyPin.setPin(NOT_A_PIN);
+    wmiIsEnabledPin.setPin(NOT_A_PIN);
+}
+
+static void test_disabled_pins_not_claimed(void)
+{
+    clear_wmi_pins();
+    auto context = setup_wmi_tune(WMI_MODE_SIMPLE);
+    context.page10.wmiEnabled = false;
+    context.initialise();
+
+    TEST_ASSERT_FALSE(wmiIsEnabledPin.isValid());
+    TEST_ASSERT_FALSE(wmiTankEmptyPin.isValid());
+}
+
+static void test_tank_empty_disabled_pin_not_claimed(void)
+{
+    clear_wmi_pins();
+    auto context = setup_wmi_tune(WMI_MODE_SIMPLE);
+    context.page10.wmiEmptyEnabled = false;
+    context.initialise();
+
+    TEST_ASSERT_TRUE(wmiIsEnabledPin.isValid());
+    TEST_ASSERT_FALSE(wmiTankEmptyPin.isValid());
+}
+
 static void test_vvt2_enabled(void)
 {
     auto context = setup_wmi_tune(WMI_MODE_SIMPLE);
@@ -245,6 +273,8 @@ void testWmiControl(void)
     RUN_TEST_P(test_mode_cl);
     RUN_TEST_P(test_mode_other);
     RUN_TEST_P(test_disabled);
+    RUN_TEST_P(test_disabled_pins_not_claimed);
+    RUN_TEST_P(test_tank_empty_disabled_pin_not_claimed);
     RUN_TEST_P(test_vvt2_enabled);
     RUN_TEST_P(test_calc_conditions);
   }
