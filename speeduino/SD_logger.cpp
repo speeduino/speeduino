@@ -268,7 +268,7 @@ constexpr const char* header_table[] PROGMEM = {  header_0,\
 
 static_assert(sizeof(header_table) == (sizeof(char*) * SD_LOG_NUM_FIELDS), "Number of header table titles must match number of log fields");
 
-SdExFat sd;
+sd_fat_t sd;
 ExFile logFile;
 RingBuf<ExFile, RING_BUF_CAPACITY> rb;
 uint8_t SD_status = SD_STATUS_OFF;

@@ -120,6 +120,8 @@ inline uint32_t  digitalPinToInterrupt(uint32_t Interrupt_pin) { return Interrup
   #define SD_CONFIG SdSpiConfig(SD_CS_PIN, DEDICATED_SPI, SD_SCK_MHZ(50), &SD_SPI)
   //Alternatively same SPI bus can be used as there is for SPI flash. But this is not recommended due to slower speed and other possible problems.
   //#define SD_CONFIG SdSpiConfig(SD_CS_PIN, SHARED_SPI, SD_SCK_MHZ(50), &SPI_for_flash)
+  class SdExFat;
+  using sd_fat_t = SdExFat;
 #endif
 
 //When building for Black board Serial1 is instantiated,building generic STM32F4x7 has serial2 and serial 1 must be done here

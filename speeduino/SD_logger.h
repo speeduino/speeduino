@@ -55,7 +55,6 @@ FsFile logFile;
 RingBuf<ExFile, RING_BUF_CAPACITY> rb;
 */
 //ExFat
-extern SdExFat sd;
 extern ExFile logFile;
 extern RingBuf<ExFile, RING_BUF_CAPACITY> rb;
 
