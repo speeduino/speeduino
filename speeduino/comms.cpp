@@ -64,7 +64,7 @@ static constexpr byte SERIAL_RC_BUSY_ERR   = 0x85U; //!< TS will wait and retry
 
 static constexpr uint8_t SEND_OUTPUT_CHANNELS = 48U; //!< Code for the "send output channels command"
 
-#if defined(RTC_ENABLED) && defined(SD_LOGGING)
+#if defined(RTC_ENABLED) && defined(SD_LOGGING) && !defined(UNIT_TEST)
   #define COMMS_SD            
 #endif
 
