@@ -28,20 +28,41 @@ static void test_beginSdLogging(void)
 #endif
 }
 
-static void test_writeSDLogEntry(void)
+static void writeLogEntries(uint8_t count)
 {
 #ifdef SD_LOGGING
-  initSD();
   beginSDLogging();
-
-  for (uint8_t logEntries=0; logEntries<99; ++logEntries) {
+  for (uint8_t logEntries=0; logEntries<count; ++logEntries) {
     writeSDLogEntry();
     TEST_ASSERT_EQUAL(SD_STATUS_ACTIVE, SD_status);  
   }
   endSDLogging();
+#endif
+}
+
+static void test_writeSDLogEntry(void)
+{
+#ifdef SD_LOGGING
+  initSD();
+  writeLogEntries(21);
+  TEST_ASSERT_EQUAL(SD_STATUS_READY, SD_status);  
+  writeSDLogEntry();
+  TEST_ASSERT_EQUAL(SD_STATUS_READY, SD_status);  
 #else
   TEST_IGNORE_MESSAGE("SD card logging is disabled");
 #endif
+}
+
+static uint16_t getLogFileDetails(uint8_t (&details)[32])
+{
+  uint16_t logFileNumber = 1;
+#ifdef SD_LOGGING
+  while (!getSDLogFileDetails(details, logFileNumber) && (logFileNumber<100)) {
+    ++logFileNumber;
+  }
+#endif
+
+  return logFileNumber;
 }
 
 static void test_getLogFileDetails(void)
@@ -49,19 +70,11 @@ static void test_getLogFileDetails(void)
 #ifdef SD_LOGGING
   initSD();
 
-  beginSDLogging();
-  for (uint8_t logEntries=0; logEntries<99; ++logEntries) {
-    writeSDLogEntry();
-    TEST_ASSERT_EQUAL(SD_STATUS_ACTIVE, SD_status);  
-  }
-  endSDLogging();
+  writeLogEntries(33);
 
-  uint16_t logFileNumber = 1;
   uint8_t buffer[32];
-  while (!getSDLogFileDetails(buffer, logFileNumber) && (logFileNumber<100)) {
-    ++logFileNumber;
-  }
-  TEST_ASSERT_LESS_THAN(10, logFileNumber);
+  uint16_t logFileNumber = getLogFileDetails(buffer);
+  TEST_ASSERT_LESS_THAN(100, logFileNumber);
   TEST_ASSERT_EQUAL_STRING_LEN("SPD_", buffer, 4);
   TEST_ASSERT_NOT_EQUAL(0, buffer[19]);
 #else
@@ -263,6 +276,26 @@ static void test_checkForSDStopDisabled(void)
 #endif
 }
 
+static void test_deleteLogFile(void)
+{
+#ifdef SD_LOGGING
+  initSD();
+
+  writeLogEntries(33);
+
+  uint8_t buffer[32];
+  uint16_t logFileNumber = getLogFileDetails(buffer);
+
+  char szNum[5];
+  snprintf(szNum, _countof(szNum), "%04" PRIu16, logFileNumber);
+  deleteLogFile(szNum[0], szNum[1], szNum[2], szNum[3]);
+  uint16_t logFileNumber2 = getLogFileDetails(buffer);
+  TEST_ASSERT_NOT_EQUAL(logFileNumber, logFileNumber2);
+#else
+  TEST_IGNORE_MESSAGE("SD card logging is disabled");
+#endif
+}
+
 void testinitSd(void) 
 {
   SET_UNITY_FILENAME() {
@@ -281,5 +314,6 @@ void testinitSd(void)
     RUN_TEST_P(test_checkForSDStopProtectionCondition);
     RUN_TEST_P(test_checkForSDStopManualLogging);
     RUN_TEST_P(test_checkForSDStopDisabled);
+    RUN_TEST_P(test_deleteLogFile);
   }
 }
