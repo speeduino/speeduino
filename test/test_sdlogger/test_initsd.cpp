@@ -296,6 +296,27 @@ static void test_deleteLogFile(void)
 #endif
 }
 
+static void test_syncSDLog_success(void)
+{
+#ifdef SD_LOGGING
+  initSD();
+  beginSDLogging();
+  TEST_ASSERT_TRUE(syncSDLog());  
+#else
+  TEST_IGNORE_MESSAGE("SD card logging is disabled");
+#endif
+}
+
+static void test_syncSDLog_fail(void)
+{
+#ifdef SD_LOGGING
+  initSD();
+  TEST_ASSERT_FALSE(syncSDLog());  
+#else
+  TEST_IGNORE_MESSAGE("SD card logging is disabled");
+#endif
+}
+
 void testinitSd(void) 
 {
   SET_UNITY_FILENAME() {
@@ -315,5 +336,7 @@ void testinitSd(void)
     RUN_TEST_P(test_checkForSDStopManualLogging);
     RUN_TEST_P(test_checkForSDStopDisabled);
     RUN_TEST_P(test_deleteLogFile);
+    RUN_TEST_P(test_syncSDLog_success);
+    RUN_TEST_P(test_syncSDLog_fail);
   }
 }
