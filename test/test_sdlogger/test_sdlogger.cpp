@@ -317,7 +317,7 @@ static void test_syncSDLog_fail(void)
 #endif
 }
 
-void testinitSd(void) 
+void testSdLogger(void) 
 {
   SET_UNITY_FILENAME() {
     RUN_TEST_P(test_initSuccess);

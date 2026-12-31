@@ -3,9 +3,9 @@
 
 void runAllTests(void)
 {
-  extern void testinitSd(void);
+  extern void testSdLogger(void);
 
-  testinitSd();
+  testSdLogger();
 }
 
 TEST_HARNESS(runAllTests)
