@@ -42,6 +42,8 @@ static constexpr uint32_t ticksToMicros(COMPARE_TYPE ticks)
 #define TS_SERIAL_BUFFER_SIZE 517 //Size of the serial buffer used by new comms protocol. For SD transfers this must be at least 512 + 1 (flag) + 4 (sector)
 #define FPU_MAX_SIZE 32 //Size of the FPU buffer. 0 means no FPU.
 #define SD_LOGGING //SD logging enabled by default for Teensy 3.5 as it has the slot built in
+class SdExFat;
+using sd_fat_t = SdExFat;
 #define BOARD_MAX_DIGITAL_PINS 57
 #define BOARD_MAX_IO_PINS 57
 #define RTC_ENABLED
