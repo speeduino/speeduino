@@ -297,6 +297,23 @@ void initSD()
   setTS_SD_status();
 }
 
+static void buildFilename(char (&filenameBuffer)[13], const char *rootName)
+{
+  (void)snprintf(filenameBuffer, _countof(filenameBuffer), LOG_FILE_PREFIX "%s." LOG_FILE_EXTENSION, rootName);
+}
+static void buildFilename(char (&filenameBuffer)[13], uint16_t fileNumber)
+{
+  char rootName[5]={};
+  (void)snprintf(rootName, _countof(rootName), "%04" PRIu16, fileNumber);
+  buildFilename(filenameBuffer, rootName);
+}
+static void buildFilename(char (&filenameBuffer)[13], char log1, char log2, char log3, char log4)
+{
+  char rootName[5]={};
+  (void)snprintf(rootName, _countof(rootName), "%c%c%c%c", log1, log2, log3, log4);
+  buildFilename(filenameBuffer, rootName);
+}
+
 bool createLogFile()
 {
   //TunerStudio only supports 8.3 filename format. 
@@ -331,9 +348,8 @@ bool createLogFile()
   currentLogFileNumber = getNextSDLogFileNumber();
 
   //Create the filename
-  //sprintf(filenameBuffer, "%s%04d.%s", LOG_FILE_PREFIX, currentLogFileNumber, LOG_FILE_EXTENSION);
   if(currentLogFileNumber > MAX_LOG_FILES) { currentLogFileNumber = 1; } //If we've run out of file numbers, start again from 1
-  snprintf(filenameBuffer, 13, "%s%04d.%s", LOG_FILE_PREFIX, currentLogFileNumber, LOG_FILE_EXTENSION);
+  buildFilename(filenameBuffer, currentLogFileNumber);
 
   logFile.close();
   if (logFile.open(filenameBuffer, O_RDWR | O_CREAT | O_TRUNC)) 
@@ -348,13 +364,13 @@ uint16_t getNextSDLogFileNumber()
 {
   uint16_t nextFileNumber = 1;
   char filenameBuffer[13]; //8 + 1 + 3 + 1
-  sprintf(filenameBuffer, "%s%04d.%s", LOG_FILE_PREFIX, nextFileNumber, LOG_FILE_EXTENSION);
+  buildFilename(filenameBuffer, nextFileNumber);
 
   //Lookup the next available file number
   while( (nextFileNumber < MAX_LOG_FILES) && (sd.exists(filenameBuffer)) )
   {
     nextFileNumber++;
-    sprintf(filenameBuffer, "%s%04d.%s", LOG_FILE_PREFIX, nextFileNumber, LOG_FILE_EXTENSION);
+    buildFilename(filenameBuffer, nextFileNumber);
   }
 
   return nextFileNumber;
@@ -368,7 +384,7 @@ bool getSDLogFileDetails(uint8_t* buffer, uint16_t logNumber)
 
   char filenameBuffer[13]; //8 + 1 + 3 + 1
   if(logNumber > MAX_LOG_FILES) { logNumber = MAX_LOG_FILES; } //If we've run out of file numbers, start again from 1
-  snprintf(filenameBuffer, 13, "%s%04d.%s", LOG_FILE_PREFIX, logNumber, LOG_FILE_EXTENSION);
+  buildFilename(filenameBuffer, logNumber);
   
   if(sd.exists(filenameBuffer))
   {
@@ -770,14 +786,7 @@ void formatExFat()
 void deleteLogFile(char log1, char log2, char log3, char log4)
 {
   char logFileName[13];
-  strcpy(logFileName, LOG_FILE_PREFIX);
-  logFileName[4] = log1;
-  logFileName[5] = log2;
-  logFileName[6] = log3;
-  logFileName[7] = log4;
-  logFileName[8] = '.';
-  strcpy(logFileName + 9, LOG_FILE_EXTENSION);
-  //logFileName[8] = '\0';
+  buildFilename(logFileName, log1, log2, log3, log4);
 
   if(sd.exists(logFileName))
   {
