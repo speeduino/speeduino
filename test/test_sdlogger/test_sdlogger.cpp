@@ -76,6 +76,11 @@ static void test_getLogFileDetails(void)
   uint16_t logFileNumber = getLogFileDetails(buffer);
   TEST_ASSERT_LESS_THAN(100, logFileNumber);
   TEST_ASSERT_EQUAL_STRING_LEN("SPD_", buffer, 4);
+  TEST_ASSERT_TRUE(isdigit(buffer[4]));
+  TEST_ASSERT_TRUE(isdigit(buffer[5]));
+  TEST_ASSERT_TRUE(isdigit(buffer[6]));
+  TEST_ASSERT_TRUE(isdigit(buffer[7]));
+  TEST_ASSERT_EQUAL_STRING_LEN("csv", buffer+8, 3);
   TEST_ASSERT_NOT_EQUAL(0, buffer[19]);
 #else
   TEST_IGNORE_MESSAGE("SD card logging is disabled");
