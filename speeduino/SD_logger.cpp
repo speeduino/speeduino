@@ -642,10 +642,12 @@ TESTABLE_STATIC void checkForSDStart(uint32_t curMillis)
 
     if((configPage13.onboard_log_trigger_Epin) && (SD_status == SD_STATUS_READY) )
     {
+      // LCOV_EXCL_START
       if(digitalRead(pinNumbers.pinSDEnable) == LOW)
       {
         beginSDLogging(); //Setup the log file, preallocation, header row
       }
+      // LCOV_EXCL_STOP
     }
   }
 }
@@ -696,10 +698,12 @@ TESTABLE_STATIC void checkForSDStop(uint32_t curMillis)
     //External Pin
     if(configPage13.onboard_log_trigger_Epin)
     {
+      // LCOV_EXCL_START
       if(digitalRead(pinNumbers.pinSDEnable) == LOW)
       {
         log_Epin = true;
       }
+      // LCOV_EXCL_STOP
     }
 
     //Check all conditions to see if we should stop logging
