@@ -14,8 +14,6 @@ static_assert(
   "Primary and secondary log getters must be interchangeable"
 );
 
-#pragma GCC optimize("Os")
-
 static byte compressStatusBits(const bool *bits, uint8_t count) noexcept
 {
   byte status = 0;
