@@ -1,6 +1,6 @@
 #include <unity.h>
-#include "logger.h"
 #include "../test_utils.h"
+#include "src/comms/tsOutputChannels.h"
 
 extern byte buildEngineStatus(const statuses &current);
 extern byte buildSdCardStatus(const statuses &current);

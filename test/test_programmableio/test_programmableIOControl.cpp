@@ -5,6 +5,7 @@
 #include "units.h"
 #include "logger.h"
 #include "globals.h"
+#include "src/comms/tsOutputChannels.h"
 
 using namespace programmableIOControl_details;
 
@@ -13,7 +14,7 @@ extern state_t state;
 
 // Forward declare the testable functions
 extern void programmableIOControl(const config13& page13, int16_t (*getData)(uint16_t index));
-extern int16_t programmableIOGetData(uint16_t index, byte (*pGetLogEntry)(uint16_t byteNum));
+extern int16_t programmableIOGetData(uint16_t index, pLogFunction_t pGetLogEntry);
 extern bool applyOutputTimeLimit(const processing_channel_t& channel, bool ruleActive);
 
 struct programmableIOTestContext_t {
@@ -46,7 +47,7 @@ static int16_t mockGetData(uint16_t index)
 }
 
 static const byte *mockLogEntryData = nullptr;
-static byte mockGetLogEntry(uint16_t byteNum)
+static byte mockGetLogEntry(const statuses &current, uint8_t byteNum)
 {
     return mockLogEntryData[byteNum];
 }
@@ -78,7 +79,7 @@ static void test_ProgrammableIOGetData_special_indices(void)
     TEST_ASSERT_EQUAL_INT16(temperatureRemoveOffset(logData[6]), programmableIOGetData(6, mockGetLogEntry));
     TEST_ASSERT_EQUAL_INT16(temperatureRemoveOffset(logData[7]), programmableIOGetData(7, mockGetLogEntry));
 
-    TEST_ASSERT_EQUAL_INT16(-1, programmableIOGetData(LOG_ENTRY_SIZE, mockGetLogEntry));
+    TEST_ASSERT_EQUAL_INT16(-1, programmableIOGetData(TS_PRIMARY_OUTPUT_CHANNELS, mockGetLogEntry));
 }
 
 static void test_initialiseProgrammableIO_disabled(void)

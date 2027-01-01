@@ -12,6 +12,7 @@
 #include "storage.h"
 #include "fake_storage.h"
 #include "sensors.h"
+#include "src/comms/tsOutputChannels.h"
 
 extern void sendValuesLegacy(Stream &serial, const statuses &current);
 extern void sendPage(Stream &serial, uint8_t pageNum);
@@ -114,7 +115,7 @@ static void test_sendValuesLegacy(void)
   }
 }
 
-static uint8_t testLogValue(uint16_t offset)
+static uint8_t testLogValue(const statuses&, uint8_t offset)
 {
   return static_cast<uint8_t>(offset + 0x10U);
 }
@@ -299,23 +300,24 @@ static void test_legacySerialCommand_m(void)
 
 static void test_legacySerialCommand_A(void)
 {
-  StreamFake<2, LOG_ENTRY_SIZE> serial;
+  StreamFake<2, TS_PRIMARY_OUTPUT_CHANNELS> serial;
   serial.readBuffer = {0xA5U, 0x5AU};
   serialStatusFlag = SERIAL_INACTIVE;
   firstCommsRequest = true;
   currentStatus.secl = 42U;
   currentStatus.vssUiRefresh = true;
-  std::array<uint8_t, LOG_ENTRY_SIZE> expected;currentStatus.secl = 0U;
-  for (uint16_t i = 0U; i < LOG_ENTRY_SIZE; ++i)
+  std::array<uint8_t, TS_PRIMARY_OUTPUT_CHANNELS> expected;
+  currentStatus.secl = 0U;
+  for (uint16_t i = 0U; i < expected.size(); ++i)
   {
-    expected[i] = getTSLogEntry(i);
+    expected[i] = getPrimaryTSLogEntry(currentStatus, i);
   }
   currentStatus.secl = 42U;
 
   legacySerialCommand('A', serial);
 
   TEST_ASSERT_EQUAL_UINT16(serial.writeBuffer.size(), serial.writeIndex);
-  for (uint16_t i = 0U; i < LOG_ENTRY_SIZE; ++i)
+  for (uint16_t i = 0U; i < expected.size(); ++i)
   {
     if ((i == 28U) || (i == 29U)) { continue; }
     TEST_ASSERT_EQUAL_UINT8(expected[i], serial.writeBuffer[i]);
